@@ -9,7 +9,7 @@ options approved; character creator built; all
 1,000 sentences written and checked blind (1,000 of 1,000 solved); review page at `tools/review.html`. three monsters, abilities and earned gear drawn;
 practice mode with five bosses and passives; leaderboard and saving across devices (the real Sheet runs version 3
 of the script since 12/14); sounds made in code (`js/sound.js`, all of them at `tools/sounds.html`) with an on/off button.
-The daily quiz makes no right or wrong sounds. No music. Not started: timer helpers, three more monsters.
+The daily quiz makes no right or wrong sounds. No music. Timer helpers built. Not started: three more monsters.
 Checks: `node tools/test.js`, `node tools/test-send.js`, `node tools/test-practice.js`.
 
 ## 1. What it is
@@ -141,9 +141,12 @@ on the choice buttons. Missed words and gear are shown a page at a time. With th
 - **Freeze:** stops the timer for one question.
 - **Longer timer:** more seconds per question for a while.
 - **Second chance:** one wrong answer or time-out does not end the streak.
+- Built 12/14: these three are bought once and work by themselves, so there is nothing extra to press in a fight. They are under
+  "Helpers" in the passives list: 1 to 10 extra seconds; no timer on every 8th question (down to every 4th); a saved streak,
+  ready again after 20 right answers (down to 8).
 - These cost a lot of gold, so they are a treat to save for, not a way round the words.
 
-**Saving:** on the device and in the Sheet, so a new phone picks up where they left off. (Device only so far.)
+**Saving:** on the device and in the Sheet, so a new phone picks up where they left off. (Built 12/14.)
 
 **Pace** (pretend students, 12/14): 20 minutes a day at 80% right reaches about stage 29 on day 1 and 85 on day 14;
 10 minutes at 60% right reaches about 8 and 65.

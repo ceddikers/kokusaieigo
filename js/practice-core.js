@@ -3,7 +3,7 @@
 const PracticeCore=(()=>{
   const PER_STAGE=5,MAX_STARS=3,TIME={pick:15,type:20};
   const SKILLS={frost:{level:3,need:6},cocoa:{level:5,need:8},bell:{level:8,need:12}}; // unlock level, right answers to charge
-  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,hp:0,gold:0},charge:{frost:0,cocoa:0,bell:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false});
+  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,hp:0,gold:0},charge:{frost:0,cocoa:0,bell:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false,help:{},guard:0});
   // old or damaged saves fall back to a fresh value for anything missing
   function load(s){const f=fresh();if(!s||typeof s!=='object')return f;for(const k of Object.keys(f))if(s[k]!=null&&typeof s[k]===typeof f[k])f[k]=Array.isArray(f[k])?(Array.isArray(s[k])?s[k]:f[k]):typeof f[k]==='object'?{...f[k],...s[k]}:s[k];return f}
   // two devices, one student: the one with more questions answered leads, and for every word the newer stars count
@@ -38,6 +38,15 @@ const PracticeCore=(()=>{
   // what one hit sets off, or null. word = a right answer, fifth = the 5th in a row (the fireworks), r = random 0-1
   function passRoll(s,word,fifth,r){if(fifth&&s.pass.fire)return'fire';for(const k in PS){const l=s.pass[k];if(!l||!PS[k].chance)continue;r-=PS[k].chance(l)*(word?BOOST:1);if(r<0)return k}return null}
 
+  // ---- helpers: bought with gold, they work by themselves. n(level) is what each one gives
+  const HELP={time:{price:100,grow:1.6,max:10,n:l=>l},ice:{price:300,grow:2,max:5,n:l=>9-l},save:{price:500,grow:2,max:5,n:l=>23-l*3}};
+  const helpCost=(s,k)=>Math.round(HELP[k].price*Math.pow(HELP[k].grow,s.help[k]||0)),helpFull=(s,k)=>(s.help[k]||0)>=HELP[k].max;
+  function buyHelp(s,k){const c=helpCost(s,k);if(helpFull(s,k)||!(s.gold>=c))return false;s.gold-=c;s.help[k]=(s.help[k]||0)+1;if(k==='save')s.guard=99;return true} // a new one is ready at once
+  const seconds=(s,q)=>q.time+(s.help.time?HELP.time.n(s.help.time):0);
+  const frozen=s=>!!s.help.ice&&(s.asked+1)%HELP.ice.n(s.help.ice)===0; // every 8th question, then every 7th...
+  const guarded=s=>!!s.help.save&&s.guard>=HELP.save.n(s.help.save);
+  function useGuard(s){if(!guarded(s))return false;s.guard=0;return true}
+
   // a word's stars: the 2nd needs 10 minutes since the last star, the 3rd most of a day, so cramming is not enough
   const WAIT=[0,10*60e3,18*3600e3];
   const stars=(s,n)=>(s.words[n]||[0])[0],mastered=s=>Object.values(s.words).filter(w=>w[0]>=MAX_STARS).length;
@@ -50,7 +59,7 @@ const PracticeCore=(()=>{
   function answer(s,q,ok,streak,at){
     const out={levels:0,skills:[]};learn(s,q.n,ok,at);s.asked=(s.asked||0)+1;
     if(!ok)return out;
-    s.right++;for(const k of bigOwned(s))s.heat[k]=(s.heat[k]||0)+1;s.fed=true;s.best=Math.max(s.best,streak);s.xp+=q.k==='type'?2:1;
+    s.right++;s.guard=Math.min(99,s.guard+1);for(const k of bigOwned(s))s.heat[k]=(s.heat[k]||0)+1;s.fed=true;s.best=Math.max(s.best,streak);s.xp+=q.k==='type'?2:1;
     for(const k in SKILLS)if(s.level>=SKILLS[k].level)s.charge[k]=Math.min(SKILLS[k].need,s.charge[k]+1);
     while(s.xp>=need(s.level)){s.xp-=need(s.level);s.level++;out.levels++;for(const k in SKILLS)if(SKILLS[k].level===s.level){out.skills.push(k);s.charge[k]=SKILLS[k].need}}
     return out;
@@ -100,6 +109,6 @@ const PracticeCore=(()=>{
   }
   const PS=typeof PASSIVES!=='undefined'?PASSIVES:require('./passives.js').PASSIVES;
   const QC=typeof QuizCore!=='undefined'?QuizCore:require('./quiz-core.js');
-  return{merge,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,open,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,wordHit,plainHit,frostHit,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};
+  return{merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,open,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,wordHit,plainHit,frostHit,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};
 })();
 if(typeof module!=='undefined')module.exports=PracticeCore;

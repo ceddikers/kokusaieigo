@@ -587,3 +587,7 @@ p{margin:0 0 12px}
 .tools{display:flex;gap:8px}.mute{display:grid;place-items:center;width:48px;padding:0}.mute .icon{width:24px;height:24px}
 @media (max-width:479px){.tools{gap:6px}.mute{width:40px}#app:has(.practice) .lang:not(.mute){padding:4px 10px}.practice .opener .icon{display:none}}
 @media (max-width:359px){.mute{width:36px}.lang:not(.mute){padding:4px 8px;font-size:14px}}
+/* helpers: the timer freezes over, and their pictures in the shop */
+.bar.clock.ice{--c:#9be7ff;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--cyan)}
+.passive .gain{line-height:1.35;display:inline-block}
+.thumb.help{display:grid;place-items:center}.passive .thumb.help .icon{width:36px;height:36px}

@@ -20,6 +20,12 @@ ok('two devices join into one save',()=>{
   const a=P.load({asked:50,gold:9,level:5,stage:6,words:{401:[3,100],402:[1,50]},beat:{fox:4},told:['beanie'],best:7}),b=P.load({asked:40,gold:99,level:4,stage:9,words:{402:[2,90],403:[1,10],404:'x'},beat:{fox:6,penguin:1},told:['holly'],best:9});
   for(const m of[P.merge(a,b),P.merge(b,a)]){assert.equal(m.gold,9);assert.equal(m.stage,6);assert.deepEqual(m.words,{401:[3,100],402:[2,90],403:[1,10]});assert.deepEqual(m.beat,{fox:6,penguin:1});assert.deepEqual([...m.told].sort(),['beanie','holly']);assert.equal(m.best,9)}
   assert.deepEqual(P.merge(a,a),a);assert.deepEqual(P.merge(undefined,a),a);assert.deepEqual(P.merge(a,null),a);assert.deepEqual(a.words,{401:[3,100],402:[1,50]})});
+ok('helpers: longer timer, freeze and second chance',()=>{
+  const s=P.fresh(),q={time:15};assert.equal(P.seconds(s,q),15);assert(!P.frozen(s)&&!P.guarded(s)&&!P.useGuard(s));assert(!P.buyHelp(s,'time'));
+  s.gold=1e9;for(let i=0;i<10;i++)assert(P.buyHelp(s,'time'));const g=s.gold;assert(!P.buyHelp(s,'time'));assert.equal(s.gold,g);assert.equal(P.seconds(s,q),25);
+  P.buyHelp(s,'ice');let n=0;for(let i=0;i<80;i++){if(P.frozen(s))n++;s.asked++}assert.equal(n,10);
+  P.buyHelp(s,'save');assert(P.useGuard(s));assert(!P.useGuard(s));for(let i=0;i<19;i++)P.answer(s,{n:500,k:'je'},true,1,1);assert(!P.guarded(s));P.answer(s,{n:500,k:'je'},true,1,1);assert(P.guarded(s));
+  assert.deepEqual(P.load(JSON.parse(JSON.stringify(s))),s);assert.deepEqual(P.load({gold:3}).help,{})});
 // 20 minutes a day, 80% right, one answer about every 5 seconds, one free hit a second
 const play=(days,min,good)=>{const s=P.fresh();let streak=0,hp=0,life=P.maxHp(s),at=1.8e12,log=[],recent=[],ko=0;for(let d=0;d<days;d++){for(let q=0;q<min*12;q++){at+=5000;const id=P.pick(s,W,recent,r);recent=recent.concat(id).slice(-10);const right=r()<good;streak=right?streak+1:0;P.answer(s,{n:id,k:'je'},right,streak,at);if(hp<=0)hp=P.monsterHp(s.stage);hp-=4*P.plainHit(s)+(right?P.wordHit(s,streak):0);if(!right){life-=P.monsterHit(s.stage);if(life<=0){P.knocked(s);life=P.maxHp(s);ko++;hp=0;continue}}else life=Math.min(P.maxHp(s),life+P.maxHp(s)*.04);
   if(hp<=0)P.won(s,'fox');for(;;){const k=['atk','hp','gold'].sort((a,b)=>P.cost(s,a)-P.cost(s,b))[0];if(!P.buy(s,k))break}}at+=86400e3-min*60e3;log.push(`day ${d+1}: stage ${s.stage}, level ${s.level}, mastered ${P.mastered(s)}, knocked out ${ko}`)}return log};

@@ -107,13 +107,15 @@ const Practice=(()=>{
     const goods=['atk','hp','gold'].map(k=>{const a=el('span',''),c=el('small',''),b=button('buy',[icon(k),el('span','lab',a,c)],()=>{const was=R.maxHp(s);if(R.buy(s,k)){Sound.play('buy');if(k==='hp')P.life+=R.maxHp(s)-was;save();side()}});return{k,b,a,c}});
     shop.append(...goods.map(g=>g.b));
     // the passives: a list that takes the question's place while it is open
-    const shelf=el('section','shelf'),list=el('div','passives'),opener=button('opener',[icon('star'),el('span','',t('passives'))],()=>shelf.hidden?openShelf():closeShelf());shelf.hidden=true;let held=0,rows=null;
+    const shelf=el('section','shelf'),list=el('div','passives'),opener=button('opener',[icon('star'),el('span','',t('passives'))],()=>shelf.hidden?openShelf():closeShelf());shelf.hidden=true;let held=0,rows=null,helpers=[];
     const percent=x=>Math.round(x*100)+'%',gain=(A,l)=>t('gain_'+(A.kind==='heal'||A.kind==='gold'?A.kind:'damage'),{n:percent(A.power(l))});
     function picture(A,k){const c=el('canvas','thumb'),[at,x0,y0]=A.thumb,W=56,H=48,g=Stage.frame({events:[[0,'pass',k,A.big?1:2]]},at,P.look,'snowball'),p=c.getContext('2d');c.width=W;c.height=H;c.setAttribute('aria-hidden','true');for(let y=0;y<H;y++)for(let x=0;x<W;x++){p.fillStyle=g[y0+y][x0+x];p.fillRect(x,y,1,1)}return c}
     function fill(){
       rows=Object.entries(PASSIVES).map(([k,A])=>{const lv=el('small','lv'),now=el('span','gain'),luck=A.big?el('span','gain chance'):'',price=el('span',''),b=button('buy',[icon('gold'),price],()=>{if(R.buyPass(s,k)){Sound.play('buy');P.show=k;save();side()}});
         return{k,A,lv,now,luck,price,b,row:el('div','passive',picture(A,k),el('div','about',el('h3','',A.name[lang],lv),el('p','',t('pass_'+k)),now,luck),b)}});
-      list.replaceChildren(el('h2','',t('anyHit')),...rows.filter(x=>!x.A.big).map(x=>x.row),el('h2','',t('bigMoves')),el('p','every',t('bigHow')),...rows.filter(x=>x.A.big).map(x=>x.row));
+      helpers=Object.keys(R.HELP).map(k=>{const lv=el('small','lv'),now=el('span','gain'),price=el('span',''),b=button('buy',[icon('gold'),price],()=>{if(R.buyHelp(s,k)){Sound.play('buy');save();side()}});
+        return{k,lv,now,price,b,row:el('div','passive',el('div','thumb help',icon({time:'clock',ice:'frost',save:'shield'}[k])),el('div','about',el('h3','',t('help_'+k),lv),el('p','',t('helps_'+k)),now),b)}});
+      list.replaceChildren(el('h2','',t('anyHit')),...rows.filter(x=>!x.A.big).map(x=>x.row),el('h2','',t('bigMoves')),el('p','every',t('bigHow')),...rows.filter(x=>x.A.big).map(x=>x.row),el('h2','',t('helpers')),...helpers.map(x=>x.row));
     }
     const scene=()=>Math.max(0,P.scene-P.t)*50;
     function openShelf(){if(!rows)fill();held=P.deadline?Math.max(1,P.deadline-Date.now()-scene()):0;P.deadline=0;shelf.hidden=false;opener.setAttribute('aria-expanded','true');root().classList.add('shopping');side()}
@@ -124,7 +126,8 @@ const Practice=(()=>{
       for(const{k,b,f,small}of power){const S=R.SKILLS[k],open=s.level>=S.level,go=R.ready(s,k)&&!(k==='cocoa'&&P.life>=R.maxHp(s));b.disabled=!go;b.classList.toggle('full',go);size(f,open?s.charge[k]/S.need:0);
         put(small,!open?t('atLevel',{n:S.level}):go?t('use_'+k):R.ready(s,k)?t('healthFull'):s.charge[k]+' / '+S.need)}
       for(const{k,b,a,c}of goods){const n=R.cost(s,k);b.disabled=s.gold<n;put(a,t('up_'+k)+' '+(s.up[k]+1));put(c,short(n));b.setAttribute('aria-label',t('up_'+k)+' '+(s.up[k]+1)+', '+t('price',{n:short(n)}))}
-      opener.classList.toggle('can',Object.keys(PASSIVES).some(k=>s.gold>=R.passCost(s,k)));
+      opener.classList.toggle('can',Object.keys(PASSIVES).some(k=>s.gold>=R.passCost(s,k))||Object.keys(R.HELP).some(k=>!R.helpFull(s,k)&&s.gold>=R.helpCost(s,k)));
+      if(!shelf.hidden)for(const{k,lv,now,price,b}of helpers){const l=s.help[k]||0,H=R.HELP[k],full=R.helpFull(s,k),c=R.helpCost(s,k),say=x=>t('gives_'+k,{n:H.n(x)});b.disabled=full||s.gold<c;put(price,full?t('most'):short(c));b.setAttribute('aria-label',t('help_'+k)+', '+(full?t('most'):t('price',{n:short(c)})));put(lv,l?t('level',{n:l}):'');put(now,!l?say(1):full?say(l):say(l)+' →\u00a0'+H.n(l+1))}
       if(rows&&!shelf.hidden){for(const{k,A,lv,now,luck,price,b}of rows){if(A.big)put(luck,t('chance',{n:odds(R.bigChance(s,k))}));const l=s.pass[k]||0,c=R.passCost(s,k);b.disabled=s.gold<c;put(price,short(c));b.setAttribute('aria-label',A.name[lang]+', '+t('price',{n:short(c)}));put(lv,l?t('level',{n:l}):'');put(now,l?gain(A,l)+' →\u00a0'+gain(A,l+1).replace(/^\D+/,''):gain(A,1))}}
       put(purse.lastChild,short(s.gold)+(s.double>0?' ×2':''));put(level,t('level',{n:s.level}));size(xp.fill,s.xp/R.need(s.level));
       const c=R.bigTotal(s);luck.hidden=!c;if(c!==odd){put(luck.lastChild,odds(c));luck.setAttribute('aria-label',t('bigMoves')+' '+odds(c));if(odd&&c>odd&&!still){luck.classList.remove('up');void luck.offsetWidth;luck.classList.add('up')}odd=c}
@@ -136,12 +139,12 @@ const Practice=(()=>{
     let fitted=false;const refit=()=>{if(ask.isConnected)fitted=false;else removeEventListener('resize',refit)};addEventListener('resize',refit);
     const clear=()=>{clearTimeout(P.wait)};
     function next(){
-      clear();const n=R.pick(s,WORDS,P.recent,Math.random);P.recent=P.recent.concat(n).slice(-8);P.q=R.question(s,n,WORDS,SENTENCES,Math.random);P.phase='ask';
-      P.deadline=0;if(P.timed){const ms=P.q.time*1000;if(shelf.hidden)P.deadline=Date.now()+ms+scene();else held=ms}draw();
+      clear();const n=R.pick(s,WORDS,P.recent,Math.random);P.recent=P.recent.concat(n).slice(-8);P.q=R.question(s,n,WORDS,SENTENCES,Math.random);P.phase='ask';P.q.time=R.seconds(s,P.q);P.ice=P.timed&&R.frozen(s);if(P.ice)Sound.play('sparkle');
+      P.deadline=0;if(P.timed&&!P.ice){const ms=P.q.time*1000;if(shelf.hidden)P.deadline=Date.now()+ms+scene();else held=ms}draw();
     }
     function done(given){
       if(P.phase!=='ask'||!shelf.hidden)return;const q=P.q,ok=q.k==='type'?QuizCore.typedRight(word.get(q.n),given||''):given===q.n,late=given===null;
-      P.phase=ok?'right':'wrong';Sound.play(ok?'right':late?'late':'wrong',P.streak+1);P.given=given;P.streak=ok?P.streak+1:0;if(ok&&P.streak%PASSIVES.fire.every===0)P.fifth=true;P.deadline=0;P.timed=!late;
+      P.phase=ok?'right':'wrong';Sound.play(ok?'right':late?'late':'wrong',P.streak+1);P.given=given;const kept=!ok&&P.streak>1&&R.useGuard(s);P.streak=ok?P.streak+1:kept?P.streak:0;if(kept)P.news.push(['saved',{n:P.streak}]);if(ok&&P.streak%PASSIVES.fire.every===0)P.fifth=true;P.deadline=0;P.timed=!late;
       const out=earning(()=>R.answer(s,q,ok,P.streak,Date.now()));save();
       if(out.levels){P.life=R.maxHp(s);P.news.push(['levelUp',{n:s.level}])}for(const k of out.skills)P.news.push(['newSkill',{x:TEXT['skill_'+k]}]);
       if(ok){const hit=R.wordHit(s,P.streak),w=P.queue.find(x=>x[0]==='word');P.life=Math.min(R.maxHp(s),P.life+R.maxHp(s)*.04);w?w[1]+=hit:P.queue.push(['word',hit]);P.wait=setTimeout(()=>{if(ask.isConnected)next()},650)}
@@ -183,7 +186,7 @@ const Practice=(()=>{
       for(let y=0,i=0;y<ST_H;y++)for(let x=0;x<ST_W;x++)px[i++]=num(g[y][x]);pen.putImageData(img,0,0);
       const m=P.mon;size(life.fill,P.life/R.maxHp(s));size(foe.fill,m?m.hp/m.max:0);put(foeName,m?named(m.kind)[lang]:'');foe.style.visibility=m?'':'hidden';rage.hidden=!m||!m.boss;if(m&&m.boss)size(rage.fill,P.owed?1:m.charge/R.BOSS_WAIT);P.rest=!shelf.hidden||P.phase==='wrong';
       if(P.wipe!==wiped){wiped=P.wipe;arena.classList.remove('swept');void arena.offsetWidth;arena.classList.add('swept')}
-      const left=P.deadline?(P.deadline-Date.now())/(P.q.time*1000):1;size(clock.fill,left);clock.classList.toggle('run',!!P.deadline);clock.classList.toggle('low',!!P.deadline&&left<.3);
+      const left=P.deadline?(P.deadline-Date.now())/(P.q.time*1000):1;size(clock.fill,left);clock.classList.toggle('run',!!P.deadline);clock.classList.toggle('ice',P.phase==='ask'&&!!P.ice);clock.classList.toggle('low',!!P.deadline&&left<.3);
       if(P.deadline&&left<=0)done(null);
       if(P.news.length&&P.t>shown){const[k,v]=P.news.shift();Sound.play({levelUp:'level',stageUp:'stage',newGear:'gear',newSkill:'gear',bossLost:'lost',rest:'lost'}[k]);toast.textContent=t(k,Object.fromEntries(Object.entries(v).map(([a,b])=>[a,Array.isArray(b)?b[lang]:b])));toast.classList.remove('in');void toast.offsetWidth;toast.classList.add('in');shown=P.t+44}
       side();
