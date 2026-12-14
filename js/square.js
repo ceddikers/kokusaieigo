@@ -14,10 +14,10 @@ const SQ_TEXT={
   hint:['Tap the snow to walk. Tap someone to say hello.','雪をタップすると歩きます。人をタップしてあいさつしよう。'],
   wave:['Wave','手をふる'],cheer:['Cheer','よろこぶ'],ball:['Snowball','雪玉'],here:['{r} · {n} here','{r}・{n}人'],now:['Here now','広場にいます'],
   words:['3-star words: {n}','星3つの単語：{n}語'],stage:['Stage {n}','ステージ{n}'],away:['Out for a walk','さんぽ中'],waved:['{n} waved at you!','{n}が手をふっています！'],race:['Join the sled race! {n}','そりレースに参加！ {n}'],reversi:['Play reversi with {n}!','{n}とオセロをしよう！'],fish:['Go fishing together!','いっしょに魚つり！'],doRev:['Playing reversi','オセロ中'],doFish:['Fishing','魚つり中'],
-  cake:['A hot fish-shaped cake!','あつあつのたい焼き！'],cat:['The cat is purring.','ネコがのどを鳴らしている。'],snow:['Hmph!','ふん！'],play:['Play','あそぶ'],menu:['What shall we do?','何をしてあそぶ？'],alone:['Alone or together','一人でもみんなでも'],shut:['Close','とじる'],busyNow:['{n} playing','{n}人がプレイ中'],snowRace:['Join the snowball fight! {n}','雪合戦に参加！ {n}'],tugRace:['Join the tug of war! {n}','つなひきに参加！ {n}'],visit:['Visit {n}’s room','{n}の部屋へ行く'],liked:['{n} likes your room!','{n}が「すてき！」と言っています'],doHome:['In a room','部屋の中にいます'],g_sled:['Sled race','そりレース'],g_snow:['Snowball fight','雪合戦'],g_tug:['Tug of war','つなひき'],g_rev:['Reversi','オセロ'],g_fish:['Ice fishing','魚つり'],g_in:['My room','マイルーム']};
+  cake:['A hot fish-shaped cake!','あつあつのたい焼き！'],cat:['The cat is purring.','ネコがのどを鳴らしている。'],snow:['Hmph!','ふん！'],play:['Play','あそぶ'],menu:['What shall we do?','何をしてあそぶ？'],gold:['+{n} gold','＋{n}ゴールド'],alone:['Alone or together','一人でもみんなでも'],shut:['Close','とじる'],busyNow:['{n} playing','{n}人がプレイ中'],snowRace:['Join the snowball fight! {n}','雪合戦に参加！ {n}'],tugRace:['Join the tug of war! {n}','つなひきに参加！ {n}'],visit:['Visit {n}’s room','{n}の部屋へ行く'],liked:['{n} likes your room!','{n}が「すてき！」と言っています'],doHome:['In a room','部屋の中にいます'],g_sled:['Sled race','そりレース'],g_snow:['Snowball fight','雪合戦'],g_tug:['Tug of war','つなひき'],g_rev:['Reversi','オセロ'],g_fish:['Ice fishing','魚つり'],g_in:['My room','マイルーム']};
 
 // the same square under four skies. Each room is its own place: you meet only the people in yours
-const ROOMS=[{key:'snow',name:['Snow','ゆき']},{key:'star',name:['Star','ほし']},{key:'moon',name:['Moon','つき']},{key:'sun',name:['Sunrise','あさひ']}],ROOM_MAX=40;
+const ROOMS=[{key:'snow',name:['Snow','ゆき']},{key:'star',name:['Star','ほし']},{key:'moon',name:['Moon','つき']},{key:'sun',name:['Sunrise','あさひ']}],ROOM_MAX=20;
 
 // shared with the games inside the square
 const SquareTools={
@@ -27,10 +27,22 @@ button(cls,kids,fn){const b=SquareTools.el('button',cls,kids);b.type='button';b.
 ask(words,lang,done,any=Math.random){
   const{el,button}=SquareTools,w=words[Math.floor(any()*words.length)],je=any()<.5,opts=QuizCore.shuffle([w,...PracticeCore.wrong(w,words,null,any)],any),text=x=>je?x.w:PracticeCore.brief(x);let over=false;
   const list=opts.map((x,i)=>{const b=button('choice'+(text(x).length>(je?11:8)?' tight':''),[el('span','key',i+1),el('span','lab',text(x))],()=>choose(i));b.lang=je?'en':'ja';return b}),head=el('p','sled-word',je?PracticeCore.brief(w):w.w),card=el('div','ask',head,el('div','choices',list));head.lang=je?'ja':'en';
-  function choose(i){if(over)return;over=true;list.forEach((b,k)=>{b.disabled=true;if(opts[k]===w)b.classList.add('good');else if(k===i)b.classList.add('bad')});done(opts[i]===w)}
+  function choose(i){if(over)return;over=true;list.forEach((b,k)=>{b.disabled=true;if(opts[k]===w)b.classList.add('good');else if(k===i)b.classList.add('bad')});if(opts[i]===w)SquareTools.rights++;done(opts[i]===w)}
   const onKey=e=>{if(!card.isConnected||over)removeEventListener('keydown',onKey);else if(/^[1-4]$/.test(e.key)&&!e.repeat){e.preventDefault();choose(e.key-1)}};addEventListener('keydown',onKey);
   card.show=()=>{over=true;list.forEach((b,k)=>{b.disabled=true;if(opts[k]===w)b.classList.add('good')})}; // too late: only show the answer
   card.q={w,opts};card.pick=ok=>choose(ok?opts.indexOf(w):opts.findIndex(x=>x!==w));return card;
+},
+// Gold for playing: 2 for each right answer, 10 more for winning. rights counts them until they are paid; pay is set by the square
+rights:0,pay:null,
+earned(won=false){const n=SquareTools.rights*2+(won?10:0);SquareTools.rights=0;if(n&&SquareTools.pay)SquareTools.pay(n);return SquareTools.pay?n:0},
+// the end of a game: what you earned shows on the picture, and a win gets paper snow
+ending(stage,won,lang=0){
+  const{el}=SquareTools,n=SquareTools.earned(won);if(n){const b=el('div','sq-prize',icon('gold'),el('b','',SQ_TEXT.gold[lang].replace('{n}',n)));stage.append(b);setTimeout(()=>b.remove(),4600)}
+  if(!won||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const c=el('canvas','sq-party'),g=c.getContext('2d'),S=3,w=c.width=Math.ceil(stage.clientWidth/S),h=c.height=Math.ceil(stage.clientHeight/S),C=['#ffd43f','#f0476a','#63d8ff','#ffffff','#9adf95','#b79cff'],R=Math.random;stage.append(c);
+  const bits=Array.from({length:110},(_,i)=>{const s=i%2;return{x:s?w+2:-2,y:h*.75,vx:(s?-1:1)*(w*.2+R()*w*.75),vy:-h*(.7+R()*.95),c:C[i%6],f:R()*6,d:R()*.35}}),t0=performance.now();
+  (function go(now){const t=(now-t0)/1000;if(t>3.8||!c.isConnected)return c.remove();requestAnimationFrame(go);g.clearRect(0,0,w,h);
+    for(const b of bits){const u=t-b.d;if(u<0)continue;const k=(1-Math.exp(-2.2*u))/2.2,x=b.x+b.vx*k+Math.sin(u*5+b.f)*2,y=b.y+b.vy*k+h*.2*u*u+h*.12*u;g.fillStyle=b.c;g.fillRect(Math.round(x),Math.round(y),2,Math.sin(u*9+b.f)>0?2:1)}})(t0);
 },
 // a slanted curtain over a change of screen. What is slow to open does its work behind it
 wipe(fn){
@@ -136,11 +148,22 @@ const Square=(()=>{
     if(art)return art;for(const k in PARTS)part(k);return art={...made,house:[0,1,2].map(k=>made['house'+k]),pines:[0,1,2,3].map(k=>made['pine'+k])};
   }
   // while somebody chooses a name and a room, the things of the square are drawn one by one, so that going in is quick
-  let warming=false;
+  let warming=false;const ready=()=>Object.keys(PARTS).every(k=>made[k]);
   function warm(){
     if(warming)return;warming=true;ROOMS.forEach((_,n)=>groundOf(n));
     const jobs=[...Object.keys(PARTS).map(k=>()=>part(k)),...[...['penguin','kotatsu','snowball','fox','pine','lantern'].map(m=>[m,'idle']),...['penguin','snowball','fox','pine','lantern'].map(m=>[m,'hurt'])].flatMap(([m,v])=>MONSTERS[m].moves[v].map((_,i)=>()=>mon(m,v,MONSTERS[m].moves[v].slice(0,i).reduce((a,q)=>a+q[1],0))))];
-    const next=()=>{const j=jobs.shift();if(!j)return;j();setTimeout(next,30)};setTimeout(next,500);
+    const next=()=>{const j=jobs.shift();if(!j)return;j();setTimeout(next,30)};setTimeout(next,120);
+  }
+  // behind the choice of name and room lies the square itself, snowing
+  function behind(){
+    const c=document.createElement('canvas'),g=c.getContext('2d'),still=matchMedia('(prefers-reduced-motion: reduce)').matches,back=document.createElement('canvas'),q=back.getContext('2d');c.className='sq-behind';let S=2,w=0,h=0,at='',n=0;
+    const paint=()=>{
+      const W=innerWidth,H=innerHeight,all=ready(),now=[W,H,all,n<40&&n>>3].join();S=Math.max(2,Math.ceil(Math.max(W/SQ.W,H/SQ.H)));
+      if(now!==at){at=now;w=c.width=back.width=Math.ceil(W/S);h=c.height=back.height=Math.ceil(H/S);c.style.width=w*S+'px';c.style.height=h*S+'px';const x0=Math.round(Math.max(0,Math.min(SQ.W-w,SQ.tree[0]-w/2)));
+        q.drawImage(groundOf(1),-x0,0);if(all){const A=draw();for(const[im,x,y]of[...SQ.houses.map(([x,y,k])=>[A.house[k],x-46,y-88,y]),...SQ.pines.map(([x,y],i)=>[A.pines[i],x-35,y-94,y]),...SQ.lamps.map(([x,y])=>[A.lamp,x-13,y-68,y]),[A.tree,SQ.tree[0]-62,SQ.tree[1]-128,SQ.tree[1]],[A.star,SQ.tree[0]-12,SQ.tree[1]-142,SQ.tree[1]+1]].sort((a,b)=>a[3]-b[3]))q.drawImage(im,x-x0,y)}}
+      g.drawImage(back,0,0);if(!still){g.fillStyle='#ffffff';for(let i=0;i<60;i++){const z=R(i,21),s=z>.8?2:1;g.globalAlpha=.5+z*.5;g.fillRect(Math.round((R(i,22)*w+Math.sin(n*.06+i)*6+w)%w),Math.round((R(i,23)*h+n*(.5+z))%h),s,s)}g.globalAlpha=1}n++;
+    };
+    paint();const id=setInterval(()=>{if(!c.isConnected){clearInterval(id);return}if(!document.hidden)paint()},50);return c;
   }
   const monPics=new Map();
   function mon(kind,move,k){
@@ -163,11 +186,14 @@ const Square=(()=>{
     const tagOn=p=>{p.tag=el('span','sq-tag'+(p.mine?' mine':''),nick(p.nick));tags.append(p.tag)};tagOn(self);
     const extra=el('span','sq-tag');extra.hidden=true;tags.append(extra);
     const acts=[['wave','hand'],['cheer','note'],['ball','snowball']].map(([k,i])=>button('skill sq-act',[icon(i),el('span','',t(k))],()=>doAct(k)));
+    // what there is to do stands written over each place. A tap walks there and starts it
+    const SPOTS=[[SQ.sled[0],SQ.sled[1]+26,'sled','go'],[SQ.table[0],SQ.table[1]-46,'rev','disc'],[SQ.sign[0],SQ.sign[1]-48,'fish','fish'],[SQ.fort[0],SQ.fort[1]-56,'snow','snowball'],[SQ.rope[0],SQ.rope[1]-36,'tug','rope'],[SQ.houses[1][0],SQ.houses[1][1]+22,'in','home']];
+    const spots=SPOTS.map(([x,y,k,i])=>{const b=button('sq-spot',[icon(i),el('span','',t('g_'+k))],()=>{picked=null;showWho();const q=THINGS.find(q=>q[7]===k);goTo(q[4],q[5],q[6])});b.tabIndex=-1;tags.append(b);return{b,x,y}});
     let count,call,menu,onCall=null;const stage=el('div','sq-stage',view,tags,count=el('div','sq-count'),toast,button('sq-play',t('play'),()=>{menu.hidden?showMenu():menu.hidden=true}),menu=el('div','sq-menu'),call=button('sq-call','',()=>onCall()),button('exit sq-exit',t('rooms'),()=>SquareTools.wipe(()=>{close();leave()})));call.hidden=true;menu.hidden=true;
     const root=el('div','square',stage,el('div','sq-bar',who,el('div','sq-acts',acts)));box.replaceChildren(root);
     view.tabIndex=0;view.setAttribute('role','application');view.setAttribute('aria-label',t('square')+'. '+t('hint'));who.setAttribute('aria-live','polite');
 
-    let running=true,S=2,vw=1,vh=1,cx=0,cy=0,first=true,tick=0,drawn=-1,picked=null,walk=null,goal=null,balls=[],puffs=[],marks=[],after=[],glide=[];
+    let running=true,S=2,vw=1,vh=1,cx=0,cy=0,first=true,tick=0,drawn=-1,picked=null,walk=null,goal=null,balls=[],puffs=[],prints=[],marks=[],after=[],glide=[];
     const t0=performance.now(),keys=new Set(),poked={cat:-99,ball:-99,hen:-99};
     const say=x=>{toast.textContent=x;toast.classList.remove('in');void toast.offsetWidth;toast.classList.add('in')};
     const mark=(p,k,c)=>marks.push({p,k,c,at:tick}),act=(p,k)=>{p.act={k,at:tick}},later=(n,fn)=>after.push([tick+n,fn]),turn=p=>{self.face=p.x<self.x?-1:1};
@@ -193,19 +219,20 @@ const Square=(()=>{
     const tidy=w=>({nick:[num(w&&w.nick&&w.nick[0],0,NICK.adj.length-1),num(w&&w.nick&&w.nick[1],0,NICK.animal.length-1)],look:cleanLook(w&&w.look),words:num(w&&w.words,0,1000),stage:num(w&&w.stage,1,9999)}); // never trust what arrives
     const spotOf=v=>Array.isArray(v)&&v.length===4?[out([num(v[0],0,SQ.W),num(v[1],0,SQ.H)]),out([num(v[2],0,SQ.W),num(v[3],0,SQ.H)])]:null;
     const tell=()=>{if(live)live.set('at',[self.x,self.y,self.x,self.y].map(Math.round))},counted=()=>{count.textContent=t('here',{r:ROOMS[room].name[lang],n:guests.size+1})};
+    const poof=p=>{if(drawn>=0)puffs.push({x:p.x,y:p.y-20,at:tick})};
     let said=0,rested='',keyed=0,paused=false,game=null;
     const gone=r=>!!(r.sled||r.snow||r.tug||r.in); // somewhere you cannot see from the square
     function heard(id,k,v){
       let p=guests.get(id);
-      if(k===null){if(p){guests.delete(id);p.tag.remove();all.splice(all.indexOf(p),1);if(picked===p){picked=null;showWho()}counted()}return}
+      if(k===null){if(p){if(!p.away)poof(p);guests.delete(id);p.tag.remove();all.splice(all.indexOf(p),1);if(picked===p){picked=null;showWho()}counted()}return}
       const rec=live.all().get(id),to=rec&&spotOf(rec.at);
       if(!p){
         if(!rec||!rec.who||!to||guests.size>=60)return;
-        p=Object.assign(make({id,...tidy(rec.who)}),{x:to[1][0],y:to[1][1],face:1,go:null,here:true,live:true,away:gone(rec),inside:!!rec.in,doing:rec.rev?'rev':rec.fish?'fish':'',rest:ACTS[rec.rest]?rec.rest:''});guests.set(id,p);all.push(p);tagOn(p);counted();return;
+        p=Object.assign(make({id,...tidy(rec.who)}),{x:to[1][0],y:to[1][1],face:1,go:null,here:true,live:true,away:gone(rec),inside:!!rec.in,doing:rec.rev?'rev':rec.fish?'fish':'',rest:ACTS[rec.rest]?rec.rest:''});guests.set(id,p);all.push(p);tagOn(p);counted();if(!p.away)poof(p);return;
       }
       if(k==='at'&&to&&Math.hypot(to[1][0]-p.x,to[1][1]-p.y)>3){p.walk={r:route([p.x,p.y],to[1]),d:0};p.act=null;p.rest=''}
       if(k==='rest')p.rest=ACTS[v]?v:'';
-      if(['sled','snow','tug','in'].includes(k)){p.away=gone(rec);p.inside=!!rec.in;if(picked===p)showWho()}
+      if(['sled','snow','tug','in'].includes(k)){const was=p.away;p.away=gone(rec);if(was!==p.away)poof(p);p.inside=!!rec.in;if(picked===p)showWho()}
       if(k==='act'&&v&&v.k==='like'&&v.to===live.id)say(t('liked',{n:nick(p.nick)}));
       if(k==='rev'||k==='fish'){p.doing=rec.rev?'rev':rec.fish?'fish':'';if(picked===p)showWho()}
       if(k==='act'&&v&&!p.away&&['wave','cheer','ball','pat'].includes(v.k)){
@@ -224,9 +251,9 @@ const Square=(()=>{
     const homeOf=p=>p.live?(live.all().get(p.id)||{}).home:p.home,own=home||{data:HomeCore.fresh(),save(){},purse:{gold:()=>0,spend(){}}};
     const snowFight=()=>play(SnowFight,{room}),tug=()=>play(Tug,{room}),goHome=()=>play(Home,{home:own,room}),visit=p=>{const h=homeOf(p);if(h)play(Home,{home:own,room,owner:{id:p.id,nick:p.nick,home:h}})};
     // everything there is to do, one tap away for anybody who does not want to look around for it
-    const GAMES=[['sled','go',()=>race()],['snow','snowball',snowFight],['tug','hand',tug],['rev','crown',()=>reversi(null)],['fish','star',()=>goFish()],['in','home',goHome]];
+    const GAMES=[['sled','go',()=>race()],['snow','snowball',snowFight],['tug','rope',tug],['rev','disc',()=>reversi(null)],['fish','fish',()=>goFish()],['in','home',goHome]];
     function showMenu(){
-      const l=live?[...live.all().values()]:[];menu.hidden=false;
+      const l=live?[...live.all().values()]:[];menu.hidden=false;toast.classList.remove('in');
       menu.replaceChildren(el('div','card',el('h2','',t('menu')),el('div','sq-games',GAMES.map(([k,i,fn])=>{const n=l.filter(v=>v[k]).length;return button('skill sq-game',[icon(i),el('span','lab',t('g_'+k),el('small','',n&&k!=='in'?t('busyNow',{n}):''))],()=>{menu.hidden=true;fn()})})),button('plain',t('shut'),()=>{menu.hidden=true})));
     }
     const race=()=>play(Sled),reversi=host=>{sit(SEATS,'rev');play(Reversi,{host})},goFish=()=>{sit(BANK,'fish');play(Fishing)};
@@ -236,7 +263,7 @@ const Square=(()=>{
     function sit(l,kind){const s=freeAt(l,kind);walk=null;self.go=null;self.rest='';[self.x,self.y]=out(s);self.face=s[2];tell()}
     function play(G,more){
       if(game||!words.length||SquareTools.wiping)return;walk=null;self.go=null;keys.clear();menu.hidden=true;tell();
-      SquareTools.wipe(()=>{if(!running)return;paused=true;root.classList.add('busy');game=G.open(root,{me:{nick:me.nick,look:self.look},lang,live,words,nickOf:nick,tidy,...more,leave:()=>{game=null;paused=false;root.classList.remove('busy');tell();view.focus({preventScroll:true})}})});
+      SquareTools.wipe(()=>{if(!running)return;paused=true;root.classList.add('busy');SquareTools.rights=0;SquareTools.pay=own.purse.earn?n=>own.purse.earn(n):null;game=G.open(root,{room,me:{nick:me.nick,look:self.look},lang,live,words,nickOf:nick,tidy,...more,leave:()=>{game=null;paused=false;root.classList.remove('busy');const n=SquareTools.earned();if(n){say(t('gold',{n}));hear('gold')}tell();view.focus({preventScroll:true})}})});
     }
     const unhear=live?live.on(heard):()=>{};
     function close(){if(!running)return;if(game)game.quit();running=false;unhear();if(live)live.close()}
@@ -250,14 +277,14 @@ const Square=(()=>{
       [SQ.stall[0],SQ.stall[1]-30,46,34,84,236,()=>{self.face=1;poked.hen=tick;self.rest='eat';say(t('cake'));hear('sparkle');mark(self,'heart','#ff7f9c')}],
       [SQ.cat[0]-12,SQ.cat[1]-12,34,20,438,230,()=>{self.face=1;act(self,'pat');if(live)live.set('act',{k:'pat',to:null,n:++said});poked.cat=tick;say(t('cat'));hear('sparkle');later(8,()=>marks.push({x:SQ.cat[0]-18,y:SQ.cat[1]-34,k:'heart',c:'#ff7f9c',at:tick}))}],
       [SQ.ball[0],SQ.ball[1]-18,18,20,SQ.ball[0]-32,SQ.ball[1]+4,()=>{self.face=1;poked.ball=tick;say(t('snow'));hear('thud')}],
-      [SQ.table[0],SQ.table[1]-18,26,20,226,366,()=>reversi(null)],
-      [SQ.sign[0],SQ.sign[1]-22,20,24,448,304,goFish],
+      [SQ.table[0],SQ.table[1]-18,26,20,226,366,()=>reversi(null),'rev'],
+      [SQ.sign[0],SQ.sign[1]-22,20,24,448,304,goFish,'fish'],
       [SQ.hole[0],SQ.hole[1],15,8,400,300,goFish],
-      [SQ.sled[0],SQ.sled[1]-24,36,32,438,190,()=>race()],
+      [SQ.sled[0],SQ.sled[1]-24,36,32,438,190,()=>race(),'sled'],
       [SQ.board[0],SQ.board[1]-28,20,20,378,204,()=>showMenu()],
-      [SQ.fort[0],SQ.fort[1]-18,32,24,384,394,()=>snowFight()],
-      [SQ.rope[0],SQ.rope[1]-12,30,14,112,396,()=>tug()],
-      [SQ.houses[1][0],SQ.houses[1][1]-26,34,36,170,146,()=>goHome()],
+      [SQ.fort[0],SQ.fort[1]-18,32,24,384,394,()=>snowFight(),'snow'],
+      [SQ.rope[0],SQ.rope[1]-12,30,14,112,396,()=>tug(),'tug'],
+      [SQ.houses[1][0],SQ.houses[1][1]-26,34,36,170,146,()=>goHome(),'in'],
       [SQ.fire[0],SQ.fire[1]-14,20,22,80,344,()=>{self.face=1;self.rest='warm'}]];
     view.onpointerdown=e=>{
       const b=view.getBoundingClientRect(),x=(e.clientX-b.left)/S+cx,y=(e.clientY-b.top)/S+cy;view.focus({preventScroll:true});
@@ -311,8 +338,6 @@ const Square=(()=>{
     const beast=(c,[x,y],flip)=>{if(!flip)return pic(c,x,y,MON_X,MON_G);g.save();g.translate(x-cx,y-cy);g.scale(-1,1);g.drawImage(c,-MON_X,-MON_G);g.restore()};
     const BULB=['#ffe27a','#ff7f9c','#7fdcff','#9adf95'];
     const scenery=add=>{
-      { // the door of your own room
-        const[x,y]=SQ.houses[1],Y=y-62+px(Math.sin(tick*.2)*2);add(y+.5,()=>{MARKS.heart.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='X')dot(x-8+i*2,Y+j*2,'#0c1335',4,4)}));MARKS.heart.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='X')dot(x-7+i*2,Y+1+j*2,j<1?'#ffd0dc':'#ff7f9c',2,2)}))})}
       SQ.houses.forEach(([x,y,k],n)=>add(y,()=>{
         pic(A.house[k],x,y,46,88);if(still)return;
         for(let i=0;i<5;i++){const u=((tick+i*16+n*31)%80)/80,s=2+Math.round(u*4);g.globalAlpha=.55*(1-u);dot(x+17+Math.sin(u*5+n)*4+u*9,y-78-u*34,'#dbe6fa',s,s)}g.globalAlpha=1;
@@ -348,10 +373,18 @@ const Square=(()=>{
       marks=marks.filter(q=>{
         const k=tick-q.at;if(k>26)return false;const m=MARKS[q.k],x=(q.p?q.p.x:q.x)-4,y=(q.p?q.p.y-q.p.top-9:q.y)-Math.min(8,k*.6),each=f=>m.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='X')f(i,j)}));
         each((i,j)=>{dot(x+i-1,y+j,'#0c1335',3,1);dot(x+i,y+j-1,'#0c1335',1,3)});each((i,j)=>dot(x+i,y+j,j<1?'#ffffff':q.c));return true});
-      if(!still)for(let i=0;i<70;i++){const z=R(i,21),s=z>.8?2:1,X=R(i,22)*vw+Math.sin(tick*.03+i)*8+part*.12*z-cx*(.3+z*.5),Y=R(i,23)*vh+part*(.35+z*.75)-cy*(.3+z*.5);g.globalAlpha=.5+z*.5;g.fillStyle='#ffffff';g.fillRect(px((X%vw+vw)%vw),px((Y%vh+vh)%vh),s,s)}
+      if(!still)for(let i=0;i<[100,50,45,40][room];i++){const z=R(i,21),s=z>.8?2:1,X=R(i,22)*vw+Math.sin(tick*.03+i)*8+part*.12*z-cx*(.3+z*.5),Y=R(i,23)*vh+part*(.35+z*.75)-cy*(.3+z*.5);g.globalAlpha=.5+z*.5;g.fillStyle='#ffffff';g.fillRect(px((X%vw+vw)%vw),px((Y%vh+vh)%vh),s,s)}
+      // stars in the snow, fireflies under the moon, gold dust at sunrise
+      if(!still&&room)for(let i=0;i<34;i++){const k=(tick*(room===1?1.4:.7)+R(i,31)*200)%200/200,a=Math.sin(k*Math.PI),n=R(i,32)+Math.floor((tick*(room===1?1.4:.7)+R(i,31)*200)/200)*.37,x=(n%1)*SQ.W+(room===1?0:Math.sin(tick*.02+i)*14),y=112+(n*7.3%1)*(SQ.H-112)-(room===1?0:k*(room===2?16:34));if(a<.15)continue;
+        g.globalAlpha=a*.9;if(room===1){dot(x,y,'#ffffff');if(a>.6){g.globalAlpha=(a-.5)*1.6;dot(x-2,y,'#bff6ff',5,1);dot(x,y-2,'#bff6ff',1,5)}}else{g.globalAlpha=a*.25;dot(x-2,y-1,room===2?'#ffe98a':'#ffd27a',5,3);dot(x-1,y-2,room===2?'#ffe98a':'#ffd27a',3,5);g.globalAlpha=a;dot(x,y,room===2?'#fff6b8':'#fff0c0',room===2?1:2,1)}}
       g.globalAlpha=1;
     }
-    const place=(e,p)=>{const x=(p.x-cx)*S,y=(p.y-cy-p.top-(p===picked?9:3))*S;e.style.visibility=p.away||!p.top||x<-40||x>vw*S+40||y<0||y>vh*S?'hidden':'';e.style.transform=`translate(${px(x)}px,${px(y)}px) translate(-50%,-100%)`};
+    // names make room for each other: the lower one keeps its place and the next one moves up
+    function names(){
+      const list=all.filter(p=>p.tag&&!p.away&&p.top).map(p=>({p,w:p.tagW||(p.tagW=p.tag.offsetWidth),x:(p.x-cx)*S,y:(p.y-cy-p.top)*S})).sort((a,b)=>(b.p.mine?1:0)-(a.p.mine?1:0)||b.y-a.y),done=spots.map(q=>({x:(q.x-cx)*S,y:(q.y-cy)*S,w:q.w||(q.w=q.b.offsetWidth)}));
+      for(const q of list){let y=q.y,hit;for(let n=0;n<8&&(hit=done.find(d=>Math.abs(d.x-q.x)<(d.w+q.w)/2+2&&Math.abs(d.y-y)<23));n++)y=hit.y-23;done.push({x:q.x,y,w:q.w});const p=q.p;p.lift=(p.lift||0)+((q.y-y)-(p.lift||0))*.3}
+    }
+    const place=(e,p)=>{const x=(p.x-cx)*S,y=(p.y-cy-p.top-(p===picked?9:3))*S;e.style.visibility=p.away||!p.top||x<-40||x>vw*S+40||y<0||y>vh*S?'hidden':'';e.style.transform=`translate(${px(x)}px,${px(y-(p.lift||0))}px) translate(-50%,-100%)`};
     let last=t0,fx=0,fy=0;
     function loop(now){
       if(!running||!root.isConnected){watch.disconnect();close();return}requestAnimationFrame(loop);if(paused){last=now;return}
@@ -363,11 +396,14 @@ const Square=(()=>{
       // while it follows you, the view steps together with you, or you would shake by a dot at every step
       if(wx>0&&wx<SQ.W-vw)cx=clamp(px(self.x)-px(self.x-fx),0,SQ.W-vw);if(wy>0&&wy<SQ.H-vh)cy=clamp(px(self.y)-px(self.y-fy),0,SQ.H-vh);began=performance.now();
       g.imageSmoothingEnabled=false;g.drawImage(floor,-cx,-cy);
-      if(tick!==drawn){if(tick%44===0)for(const p of guests.values())if(p.doing&&!p.walk)mark(p,p.doing,p.doing==='fish'?'#63c4ee':'#ffffff');for(const p of all)if(p.go!=null&&!p.away&&onPond(p.x,p.y,.9))glide.push([p.x,p.y,tick]);glide=glide.filter(q=>tick-q[2]<34);drawn=tick}
+      if(tick!==drawn){if(tick%44===0)for(const p of guests.values())if(p.doing&&!p.walk)mark(p,p.doing,p.doing==='fish'?'#63c4ee':'#ffffff');for(const p of all)if(p.go!=null&&!p.away&&onPond(p.x,p.y,.9))glide.push([p.x,p.y,tick]);glide=glide.filter(q=>tick-q[2]<34);drawn=tick;
+        for(const p of all)if(p.go!=null&&!p.away&&Math.abs(p.go-(p.stepped||0))>5.5){p.stepped=p.go;p.foot=!p.foot;if(!onPond(p.x,p.y,1.06))prints.push([px(p.x)+(p.foot?-2:2),px(p.y)+(p.foot?0:1),tick])}
+        prints=prints.filter(q=>tick-q[2]<150).slice(-260)}
+      for(const[x,y,a]of prints){g.globalAlpha=.75*Math.min(1,(150-tick+a)/70);dot(x-1,y,'#8fa5d4',3,2);dot(x-1,y+2,'#e9f2ff',3,1)}g.globalAlpha=1;
       for(const[x,y,a]of glide){g.globalAlpha=Math.max(0,1-(tick-a)/34);dot(x-1,y,'#e6f8ff',3,1)}g.globalAlpha=1;
       if(goal&&walk&&tick-goal.at<60){const r=3+(tick-goal.at)%14*.5;for(let a=0;a<14;a++)dot(goal.x+Math.cos(a/14*TAU)*r*1.7,goal.y+Math.sin(a/14*TAU)*r*.8,'#d8234a',a%2?1:2,1)}
       const L=all.filter(p=>!p.away).map(p=>[p.y,()=>person(p)]);scenery((y,f)=>L.push([y,f]));L.sort((a,b)=>a[0]-b[0]);for(const q of L)q[1]();
-      overhead(now);for(const p of all)if(p.tag)place(p.tag,p);if(picked&&!picked.here)place(extra,picked);
+      overhead(now);names();for(const q of spots){const x=(q.x-cx)*S,y=(q.y-cy)*S;q.b.style.visibility=x<-80||x>vw*S+80||y<-10||y>vh*S+40?'hidden':'';q.b.style.transform=`translate(${px(x)}px,${px(y)}px) translate(-50%,-100%)`;q.b.classList.toggle('faint',Math.abs(self.x-q.x)<q.w/S/2+9&&self.y>q.y-12&&self.y-self.top<q.y+2)}for(const p of all)if(p.tag)place(p.tag,p);if(picked&&!picked.here)place(extra,picked);
     }
     counted();if(live){live.set('who',{nick:me.nick,look:self.look,words:me.words,stage:me.stage});live.set('home',own.data.use);for(const k of['sled','run','rev','fish','snow','fight','tug','pull','in','spot'])live.set(k,null);tell();for(const id of live.all().keys())heard(id,'who')}
     others(Date.now()/1000,0);requestAnimationFrame(loop);
@@ -380,7 +416,7 @@ const Square=(()=>{
     const fill=()=>names.forEach((e,i)=>{e.textContent=lists[i][cur[i]][lang]});
     const row=i=>{const step=(d,s,l)=>{const b=button('plain sq-step',s,()=>{const n=lists[i].length;cur[i]=(cur[i]+d+n)%n;fill()});b.setAttribute('aria-label',l[lang]);return b};return el('div','sq-row',step(-1,'‹',['Previous','前へ']),names[i],step(1,'›',['Next','次へ']))};
     fill();for(const e of names)e.setAttribute('aria-live','polite');
-    box.replaceChildren(el('div','sq-pick',el('div','sq-me',me),el('div','card',el('h1','',t('pickTitle')),row(0),row(1),button('plain small-btn',t('surprise'),()=>{lists.forEach((l,i)=>{cur[i]=any(l.length)});fill();me.play('victory')}),button('main',t('enter'),()=>SquareTools.wipe(()=>done(cur.slice())))),button('exit',t('back'),leave)));warm();
+    box.replaceChildren(el('div','sq-pick',behind(),el('div','sq-me',me),el('div','card',el('h1','',t('pickTitle')),row(0),row(1),button('plain small-btn',t('surprise'),()=>{lists.forEach((l,i)=>{cur[i]=any(l.length)});fill();me.play('victory')}),button('main',t('enter'),()=>SquareTools.wipe(()=>done(cur.slice())))),button('exit',t('back'),leave)));warm();
   }
   // ---- which room? look: a way to see who is in a room without going in, or null
   const skies=[],skyOf=n=>skies[n]||(skies[n]=toCanvas(SquareArt.sky(n,150,58)));
@@ -392,7 +428,7 @@ const Square=(()=>{
       const fill=()=>{if(went)return;const l=eye?[...eye.all().values()].filter(v=>v.who):[];b.disabled=l.length>=ROOM_MAX;num.textContent=b.disabled?t('full'):l.length?l.length+' / '+ROOM_MAX:t('empty');heads.replaceChildren(...l.slice(0,5).map(v=>{const h=el('canvas','');heroPaint(h,cleanLook(v.who.look),{bare:true},'hat');return h}))};
       if(eye)eye.on((i,k)=>{if(k===null||k==='who')fill()});fill();return b;
     });
-    box.replaceChildren(el('div','sq-pick sq-rooms',el('div','sq-room-top',el('h1','',t('roomTitle')),el('p','',t('roomHint'))),el('div','sq-room-list',cards),button('exit',t('name'),()=>SquareTools.wipe(()=>{stop();leave()}))));
+    box.replaceChildren(el('div','sq-pick sq-rooms',behind(),el('div','sq-room-top',el('h1','',t('roomTitle')),el('p','',t('roomHint'))),el('div','sq-room-list',cards),button('exit',t('name'),()=>SquareTools.wipe(()=>{stop();leave()}))));
   }
   return{cast:{frame:frameOf,mon},open,choose,rooms,route,stroll,out,spot,seedOf,SPOTS};
 })();

@@ -44,7 +44,7 @@ const SnowFight=(()=>{
 
     function showEnd(){
       const[a,b]=[mySeat%2,1-mySeat%2].map(i=>C.score(throws)[i]),key=throws.map(l=>l.length).join();if(key===shownEnd)return;const first=!shownEnd;shownEnd=key;
-      if(first){play(a>b?'win':a<b?'lost':'done')}
+      if(first){play(a>b?'win':a<b?'lost':'done');SquareTools.ending(stage,a>b,lang)}
       const l=seats.map(p=>[p,C.points(throws[p.seat])]).filter(([p])=>p.seat%2===mySeat%2).sort((p,q)=>q[1]-p[1]);
       ask.replaceChildren(el('p','rv-end',a>b?t('win'):a<b?t('lose'):t('draw')),el('ol','sled-rank sf-rank',l.map(([p,n])=>el('li',p.mine?'me':'',el('span','',p.name),el('i','',t('pts',{n}))))),el('div','sled-two',button('main',u('again'),begin),button('plain',u('back'),quit)));
     }

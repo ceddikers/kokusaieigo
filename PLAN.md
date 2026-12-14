@@ -310,7 +310,7 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   play a short game. Built in the try-out: live players between two windows on one computer (`js/live.js`), and the **sled race** for 1 to 4
   (`js/sled.js`, check with `node tools/test-sled.js`): right answers push the sled, monsters fill empty sleds. Needs an online service
   before students on different devices can meet. Online service: later (Firebase suggested; your choice on 12/14 was to build more of the square first).
-- **Rooms (12/14):** Snow, Star, Moon and Sunrise, up to 40 students in each; the picker shows who is inside (`ROOMS` in `js/square.js`).
+- **Rooms (12/14):** Snow, Star, Moon and Sunrise, up to 20 students in each (80 in all, under the 100 connections of the free plan); the picker shows who is inside (`ROOMS` in `js/square.js`).
 - **Reversi (12/14):** `js/reversi.js`, 6 by 6 at the table; a right word puts the piece down; the scarf thief plays when nobody else does
   (check with `node tools/test-reversi.js`).
 - **Ice fishing (12/14):** `js/fishing.js`, tap the fish with the right meaning; everyone fills one bucket, and every 10 bring up a giant fish.
@@ -322,7 +322,11 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - **Smoother (12/15):** the four grounds are ready pictures (`node tools/make-ground.js` after changing the ground, sky or places), things are
   drawn a little at a time, and a slanted curtain covers each change of screen. Rule: the picture above never changes size or moves unless the
   student walks. The bar below has one fixed height, and tapping a person only chooses them.
-- **Still to do for the square:** the online service (**Firebase, planned for 12/15**), then putting the square into the game itself.
+- **Polish (12/15):** tappable names over the places, footprints, a puff of snow when people come and go, name tags that make room for each other,
+  a colour and an air for each room, the square itself behind the name and room screens, a wooden reversi board, paper snow for a win.
+- **Gold for playing (12/15):** 2 for each right answer and 10 for a win (`SquareTools.earned`); pretend gold until the square is in the game,
+  and to be weighed against practice gold then.
+- **Still to do for the square:** the online service (**Firebase, when the user is ready; one project only**), then putting the square into the game itself.
 - **The village square:** a snowy place where everyone's characters stand around together. Refreshed when opened and
   about once a minute from the Sheet, so it looks busy even when few are online. Tap a character to see their look and
   stars. Ready-made reactions only (wave, cheer, snowball); no typed chat. Never shows missed quizzes or low scores.

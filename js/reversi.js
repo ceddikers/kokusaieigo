@@ -40,9 +40,18 @@ const REVERSI_TEXT={title:['Reversi','オセロ'],wait:['Waiting for someone to 
 
 const Reversi=(()=>{
   const C=ReversiCore,{el,button}=SquareTools;
-  function open(box,{me,lang=0,live,words,nickOf,tidy,host=null,leave}){
+  // a wooden board with felt, and round stones with an edge, all in pixels
+  let looks=null;
+  function paint(root){
+    if(!looks){const r=SquareArt.rand,url=(w,h,f)=>'url('+SquareTools.toCanvas(Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>f(x,y)))).toDataURL()+')';
+      const stone=c=>url(24,24,(x,y)=>{const d=Math.hypot(x-11.5,y-10),e=Math.hypot(x-11.5,y-13);if(d>=10.2)return e<10.2?(e>9.3?c[0]:c[1]):null;if(d>9.3)return c[0];const u=Math.hypot(x-8,y-6);return d>7&&d<8?c[2]:u<2.2?c[4]:x+y<17?c[3]:c[2]});
+      looks={dark:stone(['#060a22','#0b1130','#1b2550','#28366c','#7f95e0']),light:stone(['#5a6ea8','#8fa6d6','#d5e3f8','#f4f9ff','#ffffff']),felt:url(24,24,(x,y)=>x===0||y===0?'#3c9468':x===23||y===23?'#1c5a3e':r(x,y,3)>.86?'#31805b':r(x,y,4)>.84?'#27694a':'#2c7653'),wood:url(48,24,(x,y)=>{const n=SquareArt.smooth(x/16,y/2.2,5);return y%12===11?'#4a2c1c':n>.62?'#9a6a40':n>.38?'#875a35':'#74492b'})}}
+    for(const k in looks)root.style.setProperty('--'+k,looks[k]);
+  }
+  function open(box,{me,lang=0,live,words,nickOf,tidy,host=null,room=0,leave}){
     const t=(k,v={})=>REVERSI_TEXT[k][lang].replace(/\{(\w)\}/g,(_,x)=>v[x]),play=(n,x)=>typeof Sound!=='undefined'&&Sound.play(n,x),thief=TEXT.mon_penguin[lang];
-    const board=el('div','rv-board'),top=el('div','rv-top'),low=el('div','sled-ask rv-low'),root=el('div','sled rv',el('div','sled-stage rv-stage',top,el('div','rv-mid',board)),low);box.append(root);
+    const board=el('div','rv-board'),top=el('div','rv-top'),low=el('div','sled-ask rv-low'),root=el('div','sled rv',el('div','sled-stage rv-stage',top,el('div','rv-mid',board)),low);box.append(root);paint(root);const stage=root.firstChild,yard=el('canvas','rv-yard');stage.prepend(yard);
+    const fit=()=>{const S=3,w=Math.ceil(stage.clientWidth/S),h=Math.ceil(stage.clientHeight/S);if(w<9||h<9)return;yard.width=w;yard.height=h;yard.getContext('2d').drawImage(Lobby.field(room,w,h,Math.round(h*.45)),0,0)},size=new ResizeObserver(fit);size.observe(stage);fit();
     let running=true,phase='',id='',colour=C.DARK,rival=null,moves=[],state=C.replay([]),asking=null,chosen=-1,since=0,note='',rnd=Math.random,thinking=0;
     const cells=Array.from({length:36},(_,i)=>{const b=button('rv-cell','',()=>choose(i));board.append(b);return b});
     const recOf=i=>live&&live.all().get(i),said=x=>{if(live)live.set('rev',x)};
@@ -86,7 +95,7 @@ const Reversi=(()=>{
     function put(i){const m=moves.concat([i]),s=C.replay(m);if(!s)return;moves=m;state=s;share();moved()}
     function moved(){
       since=Date.now();chosen=-1;asking=null;note=state.passed?(state.turn===colour?t('pass',{n:rival.name}):t('skip')):'';play('thud');
-      if(!state.turn){phase='end';const d=C.count(state.board,colour)-C.count(state.board,3-colour);setTimeout(()=>play(d>0?'win':d<0?'lost':'done'),500)}draw(true);
+      if(!state.turn){phase='end';const d=C.count(state.board,colour)-C.count(state.board,3-colour);setTimeout(()=>{if(!running)return;play(d>0?'win':d<0?'lost':'done');SquareTools.ending(stage,d>0,lang)},500)}draw(true);
     }
     function choose(i){
       if(phase!=='play'||state.turn!==colour||asking&&asking.lock||!C.flips(state.board,i,colour).length)return;
@@ -112,7 +121,7 @@ const Reversi=(()=>{
       else l=[line(t('theirs',{n:rival.name})),note&&el('p','soft',note),!rival.bot&&Date.now()-since>40e3&&button('plain rv-slow',t('slow'),takeOver),button('plain rv-leave',t('leave'),quit)];
       low.replaceChildren(...l.filter(Boolean));
     }
-    function quit(){if(!running)return;running=false;clearInterval(timer);off();root.remove();said(null);leave()}
+    function quit(){if(!running)return;running=false;size.disconnect();clearInterval(timer);off();root.remove();said(null);leave()}
     const off=live?live.on((i,k)=>{if(k===null||k==='rev')look()}):()=>{},timer=setInterval(look,250);wait(host);
     return{peek:()=>({phase,id,colour,rival,moves,state,asking:asking&&asking.card.q,chosen}),choose,answer:ok=>asking&&asking.card.pick(ok),solo,quit};
   }

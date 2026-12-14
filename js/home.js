@@ -18,7 +18,7 @@ const HomeCore=(()=>{
   const tidy=u=>Object.fromEntries(HOME_SLOTS.map(s=>{const k=u&&typeof u==='object'?u[s.key]:'';return[s.key,s.items.some(i=>i[0]===k)?k:s.items[0][0]]}));
   const price=own=>Math.round(40*Math.pow(1.28,own.length)/5)*5;
   const has=(h,k)=>free(k)||h.own.includes(k);
-  // purse: {gold(), spend(n)}. h: {own:[...],use:{...}}
+  // purse: {gold(), spend(n), earn(n)}. h: {own:[...],use:{...}}
   function buy(h,k,purse){const c=price(h.own);if(has(h,k)||!HOME_SLOTS.some(s=>s.items.some(i=>i[0]===k))||purse.gold()<c)return false;purse.spend(c);h.own.push(k);return true}
   return{first,free,tidy,price,has,buy,fresh:()=>({own:[],use:first()})};
 })();

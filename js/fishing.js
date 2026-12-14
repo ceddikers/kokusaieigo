@@ -33,7 +33,7 @@ const Fishing=(()=>{
       mineN.textContent=t('mine',{n:mine});const k=total%BUCKET;fill.style.width=k*100/BUCKET+'%';team.lastChild.textContent=k+' / '+BUCKET;
     }
     function drop(p){if(p.x)for(let i=0;i<8;i++)drops.push([p.x+18,ice-2,(Math.random()-.5)*50,-30-Math.random()*40,tick])}
-    function big(){giant={at:tick};play('win');for(const p of folk.values())p.yay=tick+6;toast.textContent=t(folk.size>1?'big':'solo');toast.classList.remove('in');void toast.offsetWidth;toast.classList.add('in')}
+    function big(){giant={at:tick};play('win');SquareTools.rights+=5;for(const p of folk.values())p.yay=tick+6;toast.textContent=t(folk.size>1?'big':'solo');toast.classList.remove('in');void toast.offsetWidth;toast.classList.add('in')}
 
     function next(){
       const w=words[Math.floor(Math.random()*words.length)],je=asked++%2===1,opts=QuizCore.shuffle([w,...PracticeCore.wrong(w,words,null,Math.random)],Math.random),text=x=>je?x.w:PracticeCore.brief(x);lock=false;pull=null;
@@ -47,7 +47,7 @@ const Fishing=(()=>{
     function tap(i){
       if(lock||!running)return;const f=q.list[i],ok=f.x===q.w;lock=true;play(ok?'right':'wrong',3);
       if(ok){f.b.classList.add('caught');pull={f,at:performance.now()};for(const o of q.list)if(o!==f)o.b.classList.add('off');
-        setTimeout(()=>{if(!running)return;mine++;total++;self.yay=tick;drop(self);play('gold');count();if(live)live.set('fish',{n:mine,t:total});setTimeout(()=>running&&next(),550)},800)}
+        setTimeout(()=>{if(!running)return;mine++;total++;SquareTools.rights++;self.yay=tick;drop(self);play('gold');count();if(live)live.set('fish',{n:mine,t:total});setTimeout(()=>running&&next(),550)},800)}
       else{f.flee=true;f.b.classList.add('bad');q.list.find(o=>o.x===q.w).b.classList.add('good');setTimeout(()=>running&&next(),1900)}
     }
     function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;S=Math.max(2,Math.round(Math.min(w/230,h/190)));vw=Math.ceil(w/S);vh=Math.ceil(h/S);view.width=vw;view.height=vh;view.style.width=vw*S+'px';view.style.height=vh*S+'px';ice=Math.round(Math.max(76,vh*.27));sea.style.top=(ice+9)*S+'px'}

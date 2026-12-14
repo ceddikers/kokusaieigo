@@ -89,7 +89,7 @@ const Sled=(()=>{
     }
     function tell(){sentAt=performance.now();if(live)live.set('run',{go,d:Math.round(mine.d),v:Math.round(C.speed(mine)),t:Math.round(live.now()),fin:mine.fin,s:mine.spin>0?1:0})}
     function end(){
-      phase='end';tell();if(live)live.set('sled',{go,done:true});const p=C.order(riders).findIndex(x=>x.mine);play(p===0?'win':'done');big.textContent=t('result');setTimeout(()=>{if(phase==='end')big.textContent=''},1500);
+      phase='end';tell();if(live)live.set('sled',{go,done:true});const p=C.order(riders).findIndex(x=>x.mine);play(p===0?'win':'done');SquareTools.ending(stage,p===0,lang);big.textContent=t('result');setTimeout(()=>{if(phase==='end')big.textContent=''},1500);
     }
     function showEnd(){
       const l=C.order(riders),key=l.map(x=>x.id+x.fin+(x.gone||'')).join();if(key===shownEnd)return;shownEnd=key;

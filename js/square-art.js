@@ -34,7 +34,7 @@ const SquareArt=(()=>{
     return g;
   }
   function ground(room=0){
-    const W=SQ.W,H=SQ.H,top=104,g=Array.from({length:H},()=>Array(W));sky(room,W,top,g);const dawn=new Map(),warm=c=>{let v=dawn.get(c);if(!v)dawn.set(c,v=mix(c,'#ffbfa0',.17));return v};
+    const W=SQ.W,H=SQ.H,top=104,g=Array.from({length:H},()=>Array(W));sky(room,W,top,g);const dawn=new Map(),TINT=[null,['#5ad0c8',.13],['#5a62c8',.2],['#ffbfa0',.17]][room],warm=c=>{let v=dawn.get(c);if(!v)dawn.set(c,v=mix(c,...TINT));return v}; // the light of each room lies on its snow
     // far pines
     for(let x=4;x<W;x+=7+Math.floor(rand(x,2)*9)){const n=14+Math.floor(rand(x,4)*9);for(let j=0;j<n;j++){const wd=Math.round(1+j%5*.8+j*.2);for(let i=-wd;i<=wd;i++){const X=x+i,Y=top+3-n+j;if(X>=0&&X<W&&Y<top)g[Y][X]=j%5===0&&i<1?'#b7cbea':i>0?'#0c2940':'#123a52'}}}
     const LIGHT=[[SQ.fire[0],SQ.fire[1],62,1],[SQ.stall[0],SQ.stall[1]+16,66,.8],[SQ.tree[0],SQ.tree[1]+8,80,.62],[SQ.table[0]+30,SQ.table[1]+2,40,.6],[30,142,36,.6],[170,136,36,.6],[352,134,36,.6],[520,144,36,.6],[SQ.cat[0]-4,SQ.cat[1]+4,48,.4]];
@@ -50,7 +50,7 @@ const SquareArt=(()=>{
       const q=Math.sqrt(((x-SQ.pond[0])/SQ.pond[2])**2+((y-SQ.pond[1])/SQ.pond[3])**2)+(smooth(x/13,y/8,4)-.5)*.05;
       if(q<1.09&&q>=1.0)c=y<SQ.pond[1]?'#8ea6d4':'#f1f7ff';
       if(q<1){const s=(x+y*2.2)%74,k=(x*.6-y*1.9+400)%97;c=q>.95?'#4d8fc6':y<SQ.pond[1]-SQ.pond[3]*.62?'#5f9fd2':'#7fc0e8';if(s<9&&q<.86)c='#a5dcf6';if(s>13&&s<16&&q<.86)c='#a5dcf6';if(k<1.2&&q<.8&&smooth(x/12,y/8,3)>.45)c='#d9f4ff';if(smooth(x/24,y/11,6)>.68&&q<.9)c='#6cb0de';const o=((x-SQ.hole[0])/11)**2+((y-SQ.hole[1])/4.2)**2;if(o<1.6)c=o<1?(y<SQ.hole[1]-2?'#0a1c40':'#143a70'):'#eaf6ff'}
-      if(room===3)c=warm(c);
+      if(TINT)c=warm(c);
       // light from the fire and the windows
       let l=0;for(const[a,b,r,p]of LIGHT){const e=1-Math.hypot(x-a,(y-b)*1.9)/r;if(e>0)l=Math.max(l,e*p)}
       const st=Math.floor(Math.min(.99,l+dith(x,y)*.16)*5);if(st>0)c=mix(c,['','#e6cfd8','#f6cfae','#ffd694','#ffe6a6'][st],[0,.5,.6,.68,.78][st]);

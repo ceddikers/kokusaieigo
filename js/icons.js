@@ -18,8 +18,11 @@ const ICONS={
   note:['....oooooooo','....oYYYYYYo','....oYYYYYYo','....oyooooyo','....oyo..oyo','....oyo..oyo','....oyo..oyo','.oooyyo.ooyo','oYYyyyooYyyo','oYyyyyooYyyo','.oyyyo.oyyo.','..ooo...oo..'],
   snowball:['............','...iiiiii...','..iwwwwwSi..','.iwwwwwwSSi.','.iwwwwwwSSi.','iwwwwwwwSSsi','iwwwwwwSSSsi','.iwwwwSSSsi.','.iSSSSSSssi.','..iSSSssSi..','...iiiiii...','............'],
   bell:['.....oo.....','....oYYo....','...oYwyyo...','..oYwyyyyo..','..oYwyyyyo..','..oYwyyyyo..','.oYYwyyyyyo.','.oYwyyyyyyo.','oYYYYyyyyyyo','oooooooooooo','....oyyo....','.....oo.....'],
+  fish:['............','.....oooo...','o...oYYYYo..','oo.oYYYYYYo.','oyooYYYYwboo','oyyyyYYYwbYo','oyyyyyYYYYYo','oyooyyyyyyo.','oo.oyyyyyyo.','o...oyyyyo..','.....oooo...','............'],
+  rope:['............','............','............','.....RR.....','oooooRRooooo','YbYYbRRYbYYb','bYYbYRRbYYbY','oooooRRooooo','.....RR.....','.....RR.....','.....rr.....','............'],
+  disc:['..iiiii.....','.iwwwwwi....','iwwwwwwwi...','iwwwwwwwi...','iwwwwssss...','iwwwwsNNNNs.','iwwwsNNNNNNs','.iwwsNNNNNNs','..iisNNNNNNs','....sNNNNNNs','.....sNNNNs.','......ssss..'],
 };
-const ICON_C={w:'#ffffff',S:'#d6ecff',s:'#86b4e6',y:'#ffb52e',Y:'#ffe27a',b:'#c0763a',o:'#8a4f12',r:'#8e1e3c',R:'#f0476a',p:'#ff9fb0',i:'#7fdcff',c:'#b9825a'};
+const ICON_C={N:'#1b2550',w:'#ffffff',S:'#d6ecff',s:'#86b4e6',y:'#ffb52e',Y:'#ffe27a',b:'#c0763a',o:'#8a4f12',r:'#8e1e3c',R:'#f0476a',p:'#ff9fb0',i:'#7fdcff',c:'#b9825a'};
 function icon(name){
   const c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=12;c.className='icon';c.setAttribute('aria-hidden','true');
   ICONS[name].forEach((r,y)=>[...r].forEach((k,x)=>{if(k!=='.'){g.fillStyle=ICON_C[k];g.fillRect(x,y,1,1)}}));return c;

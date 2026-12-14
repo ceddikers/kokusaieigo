@@ -37,7 +37,7 @@ const Tug=(()=>{
     const tell=()=>{if(live)live.set('pull',{go:G.go,a})};
     function shout(x,ms=1500){big.textContent=x;setTimeout(()=>{if(big.textContent===x)big.textContent=''},ms)}
     function finish(pull,why){
-      phase='end';G.finish();const w=why||pull>0?1:pull<0?-1:0;play(w>0?'win':w<0?'lost':'done');ended=w;for(const p of two)if(!p.bot)p.act={k:p.side===w||!w?'cheer':'hit',at:tick};
+      phase='end';G.finish();const w=why||pull>0?1:pull<0?-1:0;play(w>0?'win':w<0?'lost':'done');SquareTools.ending(stage,w>0,lang);ended=w;for(const p of two)if(!p.bot)p.act={k:p.side===w||!w?'cheer':'hit',at:tick};
       ask.replaceChildren(el('p','rv-end',why||(w>0?t('win'):w<0?t('lose',{n:two[1].name}):t('draw'))),el('div','sled-two',button('main',u('again'),begin),button('plain',u('back'),quit)));
     }
     function round(now){
