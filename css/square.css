@@ -100,8 +100,8 @@
 .rv-disc.dark{background:#1b2550;box-shadow:inset 0 3px 0 #4a5fae,0 3px 0 rgba(6,20,30,.5)}.rv-disc.light{background:#f4f9ff;box-shadow:inset 0 -3px 0 #b3c8ea,0 3px 0 rgba(6,20,30,.5)}
 .rv-disc.new{animation:rvnew .25s both}.rv-disc.turn{animation:rvturn .4s both}
 @keyframes rvnew{0%{transform:translateY(-60%) scale(1.3);opacity:0}}@keyframes rvturn{0%{transform:scaleX(0)}40%{transform:scaleX(.1)}}
-.rv-low .ask{flex:1;min-height:0;display:flex;flex-direction:column}
-.rv-low .rv-note{font-size:20px;font-weight:900}.rv-low .rv-end{font-size:30px;font-weight:900;font-style:italic;color:var(--red)}.rv-low .rv-score{font-size:24px;font-weight:900}
+.sled-ask .ask{flex:1;min-height:0;display:flex;flex-direction:column}
+.rv-low .rv-note{font-size:20px;font-weight:900}.sled-ask .rv-end{font-size:30px;font-weight:900;font-style:italic;color:var(--red)}.rv-low .rv-score{font-size:24px;font-weight:900}
 .rv-low .soft,.fi-low .soft{color:var(--soft);font-weight:700}
 
 /* ice fishing */
@@ -128,3 +128,42 @@
 }
 @media (max-height:600px) and (orientation:portrait){.fi-fish canvas{width:82px;height:56px}.fi-fish .lab{margin-top:-25px;font-size:15px}.rv-low{height:224px}.fi-row{gap:10px;font-size:14px}.fi-bar{width:70px}}
 @media (prefers-reduced-motion:reduce){.rv-disc{animation:none!important}}
+
+/* everything there is to do */
+.sq-play{position:absolute;right:14px;top:58px;min-height:46px;padding:4px 24px;border:0;font-size:18px;font-weight:900;color:var(--ink);background:var(--gold);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.sq-menu{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:12px;background:rgba(6,10,32,.6)}.sq-menu[hidden]{display:none}
+.sq-menu .card{width:100%;max-width:470px;margin:0;padding:14px 20px 18px;text-align:center}.sq-menu h2{margin:0 0 10px;font-size:24px}.sq-menu .plain{margin-top:12px;min-height:46px;font-size:17px}
+.sq-games{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:0 5px}.sq-game{min-height:62px;font-size:15px;justify-content:flex-start;padding-left:14px;gap:9px}.sq-game .icon{width:30px;height:30px;flex:none}.sq-game small{color:var(--gold)}
+
+/* the snowball fight */
+.sf-top{position:absolute;left:8px;right:8px;top:8px;display:grid;grid-template-columns:1fr 62px 1fr;align-items:stretch;color:#fff;font-weight:800}
+.sf-us,.sf-them{display:flex;align-items:center;justify-content:space-between;padding:2px 12px;font-size:14px;background:var(--red)}.sf-them{background:#2f6fc4}.sf-top b{font-size:28px;line-height:1.2}
+.sf-clock{display:grid;place-items:center;font-size:24px;font-weight:900;color:var(--ink);background:#fff}
+.sf-ammo{position:absolute;left:0;right:0;bottom:6px;display:flex;align-items:center;justify-content:center;gap:4px;pointer-events:none}.sf-ammo .icon{width:26px;height:26px}.sf-ammo .giant{width:38px;height:38px}
+.sf-ammo span{padding:2px 10px;font-size:14px;font-weight:800;color:#fff;background:rgba(12,19,53,.86)}
+.sf-stage .sled-view{cursor:crosshair;touch-action:manipulation}.sf-rank li{grid-template-columns:1fr auto}
+
+/* tug of war */
+.tg-time{position:absolute;left:12px;right:12px;top:10px;height:14px;border:2px solid #fff;background:var(--night)}.tg-time i{display:block;height:100%;background:var(--gold)}
+.sled-stage .tg-big{top:12%;font-size:34px;text-shadow:3px 4px 0 var(--ink)}
+
+/* your own room */
+.hm-name{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:2px 14px;font-size:15px;font-weight:800;color:#fff;background:rgba(12,19,53,.86);white-space:nowrap;pointer-events:none}
+.hm-gold{display:flex;align-items:center;gap:6px;border-color:var(--gold)}.hm-gold .icon{width:20px;height:20px}
+.hm .sled-view{cursor:pointer;touch-action:manipulation}
+.hm-low{padding:8px 14px 14px;background:#0a0f2c;border-top:4px solid var(--red);color:#fff;text-align:center}
+.hm-row{display:grid;grid-template-columns:54px 1fr 54px;align-items:center}.hm-row .sq-step{min-height:44px;color:var(--ink)}.hm-row .sq-word{font-size:19px}
+.hm-items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:9px 0 10px}
+.hm-item{display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-width:0;height:88px;padding:5px 3px 4px;border:3px solid transparent;background:#e6f0fc;color:var(--ink);font-size:12.5px;font-weight:800;line-height:1.15}
+.hm-item canvas:not(.icon){width:100%;height:46px;object-fit:contain;image-rendering:pixelated}.hm-item span{display:flex;align-items:center;justify-content:center;gap:3px;min-height:26px}.hm-item .icon{width:16px;height:16px}
+.hm-item.on{border-color:var(--gold);background:#fff}.hm-item.sale{background:#b9c8e2}.hm-item.sale.on{background:#fff}
+.hm-acts{grid-template-columns:1fr 1fr;min-height:52px}.hm-low .main{margin:0 auto;min-height:50px;font-size:18px;width:calc(100% - 12px)}.hm-low .hm-like{margin-bottom:12px}.hm-buy.poor:before{filter:grayscale(.7)}
+@media (min-width:800px) and (min-height:481px){
+  .sq-play{top:62px;font-size:20px}.sf-top{left:50%;right:auto;width:560px;transform:translateX(-50%)}.sf-us,.sf-them{font-size:18px}.sf-ammo span{font-size:17px}.sled-stage .tg-big{font-size:56px}.sq-game{font-size:18px}
+  .hm-low{padding-inline:max(24px,calc(50vw - 330px))}.hm-item{height:104px;font-size:15px}.hm-item canvas:not(.icon){height:58px}
+}
+@media (max-height:480px){
+  .sq-play{top:52px;min-height:42px}.sq-menu .card{max-width:640px;padding:8px 18px 12px}.sq-menu h2{margin-bottom:6px;font-size:20px}.sq-games{grid-template-columns:repeat(3,1fr)}.sq-game{min-height:54px;font-size:14px}.sq-menu .plain{margin-top:10px;min-height:42px}
+  .hm-low{width:46%;border-top:0;border-left:4px solid var(--red);display:flex;flex-direction:column;justify-content:center}.sf-top b{font-size:22px}.sf-us,.sf-them{font-size:12px;padding:0 8px}.sled-stage .tg-big{font-size:26px}
+}
+@media (max-width:350px){.sq-game{font-size:13.5px;padding-left:8px;gap:6px}.sq-game .icon{width:24px;height:24px}.hm-item{font-size:11px;height:82px}.sf-us,.sf-them{font-size:12px;padding:0 8px}}

@@ -314,7 +314,12 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - **Reversi (12/14):** `js/reversi.js`, 6 by 6 at the table; a right word puts the piece down; the scarf thief plays when nobody else does
   (check with `node tools/test-reversi.js`).
 - **Ice fishing (12/14):** `js/fishing.js`, tap the fish with the right meaning; everyone fills one bucket, and every 10 bring up a giant fish.
-  Ideas for next, not decided: word duel, snowball fight, your own room.
+- **Snowball fight (12/14):** `js/snowfight.js`, three against three for a minute; right answers make snowballs, tap a rival to throw.
+- **Tug of war (12/14):** `js/tug.js`, the word duel: both see the same word, first right answer pulls the rope, three steps ahead wins.
+- **Your own room (12/14):** `js/home.js`, the house with the heart; 32 things in 8 places, bought with gold (pretend gold in the try-out, to be
+  joined to practice gold when the square goes into the game). Friends can visit and say "Nice room!".
+- A yellow Play button lists everything. Rules are checked with `node tools/test-games.js`.
+- **Still to do for the square:** the online service, then putting the square into the game itself.
 - **The village square:** a snowy place where everyone's characters stand around together. Refreshed when opened and
   about once a minute from the Sheet, so it looks busy even when few are online. Tap a character to see their look and
   stars. Ready-made reactions only (wave, cheer, snowball); no typed chat. Never shows missed quizzes or low scores.

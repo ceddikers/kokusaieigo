@@ -3,10 +3,10 @@ if(typeof require!=='undefined'&&typeof module!=='undefined')Object.assign(globa
 // The village square: a snowy place at night, warm wherever there is a light. Everything is drawn once and kept.
 // Things stand on (x,y), the spot where they touch the ground; whoever stands lower on the screen is in front.
 const SQ={W:560,H:420,TOP:136, // the size of the place, and how far up people can walk
-  tree:[280,236],pond:[436,322,84,36],fire:[118,336],stall:[84,212],table:[262,356],cat:[486,222],lamps:[[200,262],[360,262],[208,400],[20,290]],pines:[[14,418],[64,424],[552,424],[498,428]],ball:[338,392],board:[378,188],sled:[438,166],hole:[424,301],sign:[454,285],
+  tree:[280,236],pond:[436,322,84,36],fire:[118,336],stall:[84,212],table:[262,356],cat:[486,222],lamps:[[200,262],[360,262],[208,400],[20,290]],pines:[[14,418],[64,424],[552,424],[498,428]],ball:[338,392],board:[378,188],sled:[438,166],hole:[424,301],sign:[454,285],fort:[424,394],rope:[150,394],
   houses:[[30,134,0],[170,128,1],[352,126,2],[520,136,0]]};
 // what people walk around: middle, half width, half height
-const SQ_SOLID=[[280,232,30,11],[118,334,18,9],[84,208,42,12],[262,354,22,9],[486,219,34,9],[378,187,15,6],[438,165,27,8],[424,301,12,4],[454,284,9,4],[338,391,18,7]];
+const SQ_SOLID=[[280,232,30,11],[118,334,18,9],[84,208,42,12],[262,354,22,9],[486,219,34,9],[378,187,15,6],[438,165,27,8],[424,301,12,4],[454,284,9,4],[424,392,27,8],[150,393,27,5],[338,391,18,7]];
 const onPond=(x,y,k=1)=>((x-SQ.pond[0])/SQ.pond[2])**2+((y-SQ.pond[1])/SQ.pond[3])**2<k;
 
 const SquareArt=(()=>{
@@ -136,9 +136,21 @@ const SquareArt=(()=>{
     S.part(Array.from({length:33},(_,i)=>[[X-16+i,G-43+(i%7>4?1:0),'#ffffff'],[X-16+i,G-42,'#e3eefc'],[X-16+i,G-41,'#b9cdec']]).flat());
     S.part(box(X+6,G-9,12,9,C.blue),1).part(box(X+5,G-11,14,3,C.blue),1);return S.done();
   }
+  // a low wall of snow blocks, a heap to fall into, and the two places in the square where those games begin
+  const blocks=(x0,G,w,rows)=>{const o=[];for(let j=0;j<rows*7;j++){const r=Math.floor(j/7),a=Math.abs(r)*2;for(let i=a;i<w-a;i++){const k=(i+r*5)%12;o.push([x0+i,G-1-j,j%7===0||k===0?C.snow[0]:j%7===6||k===1?C.snow[3]:r%2?C.snow[2]:'#cfe0f7'])}}return o};
+  function fort(){const S=pxSheet(34,24);S.part(blocks(2,22,30,2),1).blob([[12,22-14,7,3,C.snow],[21,22-14,6,3,C.snow]]);return S.done()}
+  function heap(){const S=pxSheet(40,18);S.blob([[12,12,10,7,C.snow],[27,12,10,8,C.snow],[20,14,15,7,C.snow]],1);return S.done()}
+  function fortPlace(){
+    const S=pxSheet(72,56),X=36,G=52;S.limb([X-22,G-42],[X-22,G-10],2.6,2.6,C.wood,1);const f=[];for(let j=0;j<11;j++)for(let i=0;i<17-Math.abs(j-5);i++)f.push([X-20+i,G-42+j+Math.round(Math.sin(i*.4)),j<3?C.red[3]:j>8?C.red[1]:C.red[2]]);S.part(f,1);
+    S.part(blocks(X-27,G,54,3),1).blob([[X-12,G-21,10,3.4,C.snow],[X+10,G-21,12,3.4,C.snow]]);for(const[a,b]of[[10,0],[19,0],[28,0],[14.5,-7],[23.5,-7],[19,-14]])S.blob([[X+a-3,G-4+b,5,5,C.snow]],1);return S.done();
+  }
+  function ropePlace(){
+    const S=pxSheet(72,36),X=36,G=32;for(const a of[-26,26])S.limb([X+a,G-20],[X+a,G],4,4,C.wood,1).blob([[X+a,G-21,4,2.4,C.snow]]);
+    const r=[];for(let i=-26;i<=26;i++){const y=G-15+Math.round((1-(i/26)**2)*7);for(let j=0;j<4;j++)r.push([X+i,y+j,j===3?C.wood[0]:(i+j+60)%5<2?C.wood[3]:C.wood[2]])}S.part(r,1).part(Array.from({length:40},(_,i)=>[X-2+i%5,G-10+Math.floor(i/5),i<5?C.red[3]:C.red[2]]),1);return S.done();
+  }
   // flames: a pure function of the tick
   function flame(put,x,y,k){for(let j=0;j<24;j++)for(let i=-9;i<=9;i++){const u=j/24,sway=Math.sin(k*.5+j*.32)*u*3.4,w=(7.6-Math.abs(u-.16)*9.2)+Math.sin(k*.9+j*.8)*1.1,d=Math.abs(i-sway)/w;if(w<=0||d>1)continue;put(x+i,y-j,d<.35&&u<.4?'#ffffff':d<.6&&u<.6?'#ffe27a':d<.84?'#ffb52e':'#f0642c')}
     for(let i=0;i<5;i++){const u=((k+i*11)%46)/46;put(x+Math.round(Math.sin(k*.12+i*2)*7*u+(i-2)*3),y-20-Math.round(u*40),u<.5?'#ffe27a':'#f58a3c')}}
-  return{C,sled,sledStand,sign,sky,ground,house,tree,stall,logs,table,board,lamp,pine,flame,BULBS,rand,smooth};
+  return{C,fort,heap,fortPlace,ropePlace,sled,sledStand,sign,sky,ground,house,tree,stall,logs,table,board,lamp,pine,flame,BULBS,rand,smooth};
 })();
 if(typeof module!=='undefined')module.exports={SquareArt,SQ,SQ_SOLID,onPond};
