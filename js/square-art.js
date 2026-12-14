@@ -3,10 +3,10 @@ if(typeof require!=='undefined'&&typeof module!=='undefined')Object.assign(globa
 // The village square: a snowy place at night, warm wherever there is a light. Everything is drawn once and kept.
 // Things stand on (x,y), the spot where they touch the ground; whoever stands lower on the screen is in front.
 const SQ={W:560,H:420,TOP:136, // the size of the place, and how far up people can walk
-  tree:[280,236],pond:[436,322,84,36],fire:[118,336],stall:[84,212],table:[262,356],cat:[486,222],lamps:[[200,262],[360,262],[208,400],[20,290]],pines:[[14,418],[64,424],[552,424],[498,428]],ball:[338,392],board:[378,188],sled:[438,166],
+  tree:[280,236],pond:[436,322,84,36],fire:[118,336],stall:[84,212],table:[262,356],cat:[486,222],lamps:[[200,262],[360,262],[208,400],[20,290]],pines:[[14,418],[64,424],[552,424],[498,428]],ball:[338,392],board:[378,188],sled:[438,166],hole:[424,301],sign:[454,285],
   houses:[[30,134,0],[170,128,1],[352,126,2],[520,136,0]]};
 // what people walk around: middle, half width, half height
-const SQ_SOLID=[[280,232,30,11],[118,334,18,9],[84,208,42,12],[262,354,22,9],[486,219,34,9],[378,187,15,6],[438,165,27,8],[338,391,18,7]];
+const SQ_SOLID=[[280,232,30,11],[118,334,18,9],[84,208,42,12],[262,354,22,9],[486,219,34,9],[378,187,15,6],[438,165,27,8],[424,301,12,4],[454,284,9,4],[338,391,18,7]];
 const onPond=(x,y,k=1)=>((x-SQ.pond[0])/SQ.pond[2])**2+((y-SQ.pond[1])/SQ.pond[3])**2<k;
 
 const SquareArt=(()=>{
@@ -18,13 +18,23 @@ const SquareArt=(()=>{
   const PATHS=[[280,250,262,420],[200,240,92,226],[220,268,124,322],[350,262,430,300],[330,222,378,196],[230,214,174,140],[326,212,356,138],[370,246,484,232]];
   const near=(x,y,[a,b,c,d])=>{const dx=c-a,dy=(d-b)*1.7,px=x-a,py=(y-b)*1.7,t=Math.max(0,Math.min(1,(px*dx+py*dy)/(dx*dx+dy*dy)));return Math.hypot(px-dx*t,py-dy*t)};
 
-  function ground(){
-    const W=SQ.W,H=SQ.H,top=104,g=Array.from({length:H},()=>Array(W)),SKY=['#0a0f2c','#0e183f','#142555','#1d386f','#2c568f'];
-    const peak=(x,s,h,w)=>{let v=0;for(let i=-1;i<W/w+2;i++){const cx=(i+rand(i,s)*.7)*w,t=1-Math.abs(x-cx)/(w*(.7+rand(i,s+1)*.5));v=Math.max(v,t*(.6+rand(i,s+2)*.4))}return v*h};
+  // every room has its own sky: snow clouds, northern lights, a full moon, sunrise
+  const SKIES=[['#0a0f2c','#0e183f','#142555','#1d386f','#2c568f'],['#070b24','#0b1436','#10204a','#173160','#1f4a78'],['#10123c','#1b1d56','#2a2f74','#3f4b98','#6274be'],['#2b2f6b','#5b4a94','#b0659a','#f0906f','#ffd08a']];
+  const HILLS=[['#9fb9dd','#d8e6fa','#1c3367','#24407a','#8aa6d2','#c3d5f0','#10214a','#162a57'],['#8fb4d8','#cfe9f5','#152b5c','#1c386e','#7aa0c8','#b5d3ea','#0c1c42','#11244f'],['#aeb6ec','#e9ecff','#2a2f72','#353c86','#969fd8','#d0d6f8','#191c50','#20255e'],['#e6a3ae','#ffe3cf','#54407e','#6a4c8a','#c68ab0','#f4bfb4','#33295e','#3f316a']];
+  function sky(room,W,top,g=Array.from({length:top},()=>Array(W))){
+    const SKY=SKIES[room],M=HILLS[room],tall=top/104;
+    const peak=(x,s,h,w)=>{let v=0;for(let i=-1;i<W/w+2;i++){const cx=(i+rand(i,s)*.7)*w,t=1-Math.abs(x-cx)/(w*(.7+rand(i,s+1)*.5));v=Math.max(v,t*(.6+rand(i,s+2)*.4))}return v*h*tall};
+    const bx=Math.round(W*(room===3?.5:.62)),by=Math.round(top*(room===3?.56:.3)),br=Math.round((room===3?19:15)*Math.sqrt(tall));
     for(let x=0;x<W;x++){const a=top-peak(x,5,66,62)-8,b=top-peak(x,9,34,38)-6;
-      for(let y=0;y<top;y++){const k=Math.max(0,Math.min(4,Math.floor(y/top*5+dith(x,y)*.8)));let c=SKY[k];const r=rand(x,y,1);if(r>.9965&&y<80)c=r>.999?'#ffffff':'#8fa9dd';
-        if(y>=a){const up=peak(x+1,5,66,62)>peak(x,5,66,62);c=y-a<9+(x%5<2?3:x%3)?(up?'#9fb9dd':'#d8e6fa'):up?'#1c3367':'#24407a'}
-        if(y>=b){const up=peak(x+1,9,34,38)>peak(x,9,34,38);c=y-b<4+x%3?(up?'#8aa6d2':'#c3d5f0'):up?'#10214a':'#162a57'}g[y][x]=c}}
+      for(let y=0;y<top;y++){const k=Math.max(0,Math.min(4,Math.floor(y/top*5+dith(x,y)*.8)));let c=SKY[k];const r=rand(x,y,1);if(room<3&&r>(room===1?.985:.9965)&&y<top*.77)c=r>.999||room===1&&r>.996?'#ffffff':'#8fa9dd';
+        if(room===1)for(const[q,s,A]of[[.2,3,['#1c5a6a','#2f8f86','#62cfa0']],[.4,8,['#2f3a78','#5a4a9c','#9a6fcc']]]){const m=top*q+Math.sin(x/37+s)*top*.09+Math.sin(x/15+s)*2,u=(y-m+dith(x,y)*5)/(top*.2)*(.8+smooth(x/5,0,s)*.8);if(u>-.12&&u<1)c=A[u<.22?2:u<.55?1:0]}
+        if(room>1){const d=Math.hypot(x-bx,y-by),e=d+dith(x,y)*5;if(e<br*1.5&&d>=br)c=mix(c,room===3?'#ffe7a0':'#b9c6ff',.4);else if(e<br*2.2&&d>=br)c=mix(c,room===3?'#ffd080':'#8f9cf0',.2);if(d<br)c=room===3?(y<by?'#fff6cf':'#ffe08a'):Math.hypot(x-bx+br*.35,y-by+br*.2)<br*.28||Math.hypot(x-bx-br*.4,y-by-br*.3)<br*.2||Math.hypot(x-bx-br*.2,y-by+br*.55)<br*.13?'#d9d3b4':d>br-2?'#e8e2c4':'#fff9e0'}
+        if(y>=a){const up=peak(x+1,5,66,62)>peak(x,5,66,62);c=y-a<(9+(x%5<2?3:x%3))*tall?(up?M[0]:M[1]):up?M[2]:M[3]}
+        if(y>=b){const up=peak(x+1,9,34,38)>peak(x,9,34,38);c=y-b<(4+x%3)*tall?(up?M[4]:M[5]):up?M[6]:M[7]}g[y][x]=c}}
+    return g;
+  }
+  function ground(room=0){
+    const W=SQ.W,H=SQ.H,top=104,g=Array.from({length:H},()=>Array(W));sky(room,W,top,g);const dawn=new Map(),warm=c=>{let v=dawn.get(c);if(!v)dawn.set(c,v=mix(c,'#ffbfa0',.17));return v};
     // far pines
     for(let x=4;x<W;x+=7+Math.floor(rand(x,2)*9)){const n=14+Math.floor(rand(x,4)*9);for(let j=0;j<n;j++){const wd=Math.round(1+j%5*.8+j*.2);for(let i=-wd;i<=wd;i++){const X=x+i,Y=top+3-n+j;if(X>=0&&X<W&&Y<top)g[Y][X]=j%5===0&&i<1?'#b7cbea':i>0?'#0c2940':'#123a52'}}}
     const LIGHT=[[SQ.fire[0],SQ.fire[1],62,1],[SQ.stall[0],SQ.stall[1]+16,66,.8],[SQ.tree[0],SQ.tree[1]+8,80,.62],[SQ.table[0]+30,SQ.table[1]+2,40,.6],[30,142,36,.6],[170,136,36,.6],[352,134,36,.6],[520,144,36,.6],[SQ.cat[0]-4,SQ.cat[1]+4,48,.4]];
@@ -39,7 +49,8 @@ const SquareArt=(()=>{
       // the pond
       const q=Math.sqrt(((x-SQ.pond[0])/SQ.pond[2])**2+((y-SQ.pond[1])/SQ.pond[3])**2)+(smooth(x/13,y/8,4)-.5)*.05;
       if(q<1.09&&q>=1.0)c=y<SQ.pond[1]?'#8ea6d4':'#f1f7ff';
-      if(q<1){const s=(x+y*2.2)%74,k=(x*.6-y*1.9+400)%97;c=q>.95?'#4d8fc6':y<SQ.pond[1]-SQ.pond[3]*.62?'#5f9fd2':'#7fc0e8';if(s<9&&q<.86)c='#a5dcf6';if(s>13&&s<16&&q<.86)c='#a5dcf6';if(k<1.2&&q<.8&&smooth(x/12,y/8,3)>.45)c='#d9f4ff';if(smooth(x/24,y/11,6)>.68&&q<.9)c='#6cb0de'}
+      if(q<1){const s=(x+y*2.2)%74,k=(x*.6-y*1.9+400)%97;c=q>.95?'#4d8fc6':y<SQ.pond[1]-SQ.pond[3]*.62?'#5f9fd2':'#7fc0e8';if(s<9&&q<.86)c='#a5dcf6';if(s>13&&s<16&&q<.86)c='#a5dcf6';if(k<1.2&&q<.8&&smooth(x/12,y/8,3)>.45)c='#d9f4ff';if(smooth(x/24,y/11,6)>.68&&q<.9)c='#6cb0de';const o=((x-SQ.hole[0])/11)**2+((y-SQ.hole[1])/4.2)**2;if(o<1.6)c=o<1?(y<SQ.hole[1]-2?'#0a1c40':'#143a70'):'#eaf6ff'}
+      if(room===3)c=warm(c);
       // light from the fire and the windows
       let l=0;for(const[a,b,r,p]of LIGHT){const e=1-Math.hypot(x-a,(y-b)*1.9)/r;if(e>0)l=Math.max(l,e*p)}
       const st=Math.floor(Math.min(.99,l+dith(x,y)*.16)*5);if(st>0)c=mix(c,['','#e6cfd8','#f6cfae','#ffd694','#ffe6a6'][st],[0,.5,.6,.68,.78][st]);
@@ -118,9 +129,16 @@ const SquareArt=(()=>{
     S.limb([X+16,G-56],[X+16,G-16],3,3,C.wood,1);const f=[];for(let j=0;j<16;j++)for(let i=0;i<24;i++)f.push([X+18+i,G-56+j+Math.round(Math.sin(i*.35)*1.5),((i>>2)+(j>>2))%2?'#1b2550':'#ffffff']);S.part(f,1).blob([[X+16,G-58,2.6,2.6,C.gold]],1);
     const put=(g,ax,ay)=>S.part(g.flatMap((r,y)=>r.flatMap((c,x)=>c?[[ax+x,ay+y,c]]:[])));put(sled(MON_C.red),X-32,G-38);put(sled(['#1f4a8a','#2f6fc4','#57a5ee','#a9d8ff']),X-40,G-22);return S.done();
   }
+  // the fishing place: a board with a fish on it, and a bucket
+  function sign(){
+    const S=pxSheet(44,48),X=20,G=44,box=(x,y,w,h,r)=>Array.from({length:w*h},(_,i)=>{const a=i%w,b=Math.floor(i/w);return[x+a,y+b,b===0||a===0?r[3]:b===h-1||a===w-1?r[0]:b%5===4?r[1]:r[2]]});S.limb([X,G-26],[X,G],3.4,3.4,C.wood,1).part(box(X-15,G-41,31,18,C.wood),1);const r=['#1f5a8a','#2f8fc4','#63c4ee','#c2f0ff'];
+    S.blob([[X-9,G-35,3.4,3.4,r],[X-9,G-29,3.4,3.4,r]],1).blob([[X+1,G-32,9,5.4,r]],1).part([[X+6,G-34,'#0c1335'],[X+6,G-33,'#0c1335']]);
+    S.part(Array.from({length:33},(_,i)=>[[X-16+i,G-43+(i%7>4?1:0),'#ffffff'],[X-16+i,G-42,'#e3eefc'],[X-16+i,G-41,'#b9cdec']]).flat());
+    S.part(box(X+6,G-9,12,9,C.blue),1).part(box(X+5,G-11,14,3,C.blue),1);return S.done();
+  }
   // flames: a pure function of the tick
   function flame(put,x,y,k){for(let j=0;j<24;j++)for(let i=-9;i<=9;i++){const u=j/24,sway=Math.sin(k*.5+j*.32)*u*3.4,w=(7.6-Math.abs(u-.16)*9.2)+Math.sin(k*.9+j*.8)*1.1,d=Math.abs(i-sway)/w;if(w<=0||d>1)continue;put(x+i,y-j,d<.35&&u<.4?'#ffffff':d<.6&&u<.6?'#ffe27a':d<.84?'#ffb52e':'#f0642c')}
     for(let i=0;i<5;i++){const u=((k+i*11)%46)/46;put(x+Math.round(Math.sin(k*.12+i*2)*7*u+(i-2)*3),y-20-Math.round(u*40),u<.5?'#ffe27a':'#f58a3c')}}
-  return{C,sled,sledStand,ground,house,tree,stall,logs,table,board,lamp,pine,flame,BULBS,rand,smooth};
+  return{C,sled,sledStand,sign,sky,ground,house,tree,stall,logs,table,board,lamp,pine,flame,BULBS,rand,smooth};
 })();
 if(typeof module!=='undefined')module.exports={SquareArt,SQ,SQ_SOLID,onPond};

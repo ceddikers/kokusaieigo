@@ -65,7 +65,7 @@ const Sled=(()=>{
       riders=l.slice(0,C.SEATS);if(!riders.some(x=>x.mine))riders[C.SEATS-1]=l.find(x=>x.mine);
       riders=C.bots(go,C.SEATS-riders.length).map(b=>({id:b.kind,bot:b,name:TEXT['mon_'+b.kind][lang],d:0,show:0,fin:null})).concat(riders); // monsters behind, students in front
       tags.replaceChildren(...riders.map(x=>x.tag=el('span','sq-tag'+(x.mine?' mine':x.bot?' bot':''),x.name)));
-      bar.replaceChildren(el('i','line'),...riders.map(x=>{x.head=el('canvas',x.mine?'mine':'');if(x.bot){const c=SquareTools.toCanvas(MONSTERS[x.bot.kind].draw({}));x.head.width=44;x.head.height=44;x.head.getContext('2d').drawImage(c,-34,x.bot.kind==='snowball'||x.bot.kind==='penguin'?-26:-14)}else heroPaint(x.head,x.look,{},'hat');return x.head}),Scene.star(true,'end'));
+      bar.replaceChildren(el('i','line'),...riders.map(x=>{x.head=el('canvas',x.mine?'mine':'');if(x.bot){const c=SquareTools.toCanvas(MONSTERS[x.bot.kind].draw({}));x.head.width=44;x.head.height=44;x.head.getContext('2d').drawImage(c,-34,x.bot.kind==='snowball'||x.bot.kind==='penguin'?-26:-14)}else heroPaint(x.head,x.look,{bare:true},'hat');return x.head}),Scene.star(true,'end'));
     }
     function showWait(){
       const s=Math.max(0,Math.ceil((go-now())/1000)),n=waiting().length+1,key=s+'|'+n;if(key===shownWait)return;if(shownWait.split('|')[1]!==String(n))lineUp();shownWait=key;
