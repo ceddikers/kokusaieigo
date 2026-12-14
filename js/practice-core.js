@@ -85,7 +85,7 @@ const PracticeCore=(()=>{
   const meaning=w=>{const l=w.s.map(x=>x[1]).filter((m,i,a)=>a.indexOf(m)===i);return l.slice(0,2).join(' / ')};
   // a short meaning for a button: the first sense, no notes in brackets, at most two ways to say it
   const bare=m=>{for(let o;o!==m;){o=m;m=m.replace(/[（(][^（）()]*[）)]/g,'')}return m};
-  const brief=w=>{const l=bare(w.s[0][1]).split(/[、，；;]/).map(x=>x.trim().replace(/^([をにがとへ])(?=.{2})/,'～$1')).filter(x=>x.replace(/[～~\s]/g,''));if(!l.length||/[（）()]/.test(l[0]))return meaning(w);return l[1]&&(l[0]+l[1]).length<=11?l[0]+'、'+l[1]:l[0]};
+  const brief=w=>{const l=bare((w.s.find(x=>!/^は/.test(bare(x[1])))||w.s[0])[1]).split(/[、，；;]/).map(x=>x.trim().replace(/^([をにがとへ])(?=.{2})/,'～$1')).filter(x=>x.replace(/[～~\s]/g,''));if(!l.length||/[（）()]/.test(l[0]))return meaning(w);return l[1]&&(l[0]+l[1]).length<=11?l[0]+'、'+l[1]:l[0]};
   // three wrong answers: the ones picked by hand for its sentence first, never one that could also be right
   function wrong(w,words,sentence,r){
     const by=new Map(words.map(x=>[x.n,x])),pos=w.s[0][0],out=[],ok=x=>x&&x.n!==w.n&&!out.includes(x)&&!clash(w,x)&&!out.some(o=>clash(o,x));
