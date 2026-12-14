@@ -3,11 +3,14 @@
 const Practice=(()=>{
   const R=PracticeCore,still=matchMedia('(prefers-reduced-motion: reduce)').matches,KINDS=Object.keys(MONSTERS).filter(k=>!MONSTERS[k].boss),HIT={snowball:15,fox:11,penguin:12},LEFT={snowball:37,fox:37,penguin:36};
   const word=new Map(WORDS.map(w=>[w.n,w])),sent=new Map(SENTENCES.map(s=>[s.n,s]));
-  const moveTime=Object.fromEntries(KINDS.map(k=>[k,Object.fromEntries(Object.entries(MONSTERS[k].moves).map(([m,l])=>[m,l.reduce((a,x)=>a+x[1],0)]))]));
+  const moveTime=Object.fromEntries(Object.keys(MONSTERS).map(k=>[k,Object.fromEntries(Object.entries(MONSTERS[k].moves).map(([m,l])=>[m,l.reduce((a,x)=>a+x[1],0)]))]));
+  // one boss every 10th stage, in this order, then round again. Without their drawings those stages are ordinary ones.
+  const BOSSES=['king','yeti','nut','owl','dragon'].filter(k=>MONSTERS[k]&&MONSTERS[k].hits),bossNow=()=>BOSSES.length>0&&R.bossStage(P.s)&&!P.s.grind;
+  const named=k=>TEXT['mon_'+k]||['Boss','ボス'];
   let P=null; // the fight goes on in here while the student changes language or looks at another screen
 
   function open(num,look,quizzes){
-    if(!P||P.num!==num)P={num,s:R.load(Store.get('prac.'+num)),streak:0,recent:[],q:null,phase:'ask',timed:false,t:0,ev:[],due:[],queue:[],nums:[],mon:null,spawnAt:4,free:0,auto:0,life:0,news:[]};
+    if(!P||P.num!==num)P={num,s:R.load(Store.get('prac.'+num)),streak:0,recent:[],q:null,phase:'ask',timed:false,t:0,ev:[],due:[],queue:[],nums:[],mon:null,spawnAt:4,free:0,auto:0,life:0,news:[],busy:0,scene:0,fifth:false,show:null,wipe:0,rest:false};
     P.look=look;P.quizzes=quizzes;if(!P.life)P.life=R.maxHp(P.s);
     if(P.phase==='ask'&&P.timed&&P.q)P.streak=0; // walking away from a running clock ends the streak
     P.timed=false;P.deadline=0;
@@ -20,31 +23,57 @@ const Practice=(()=>{
   // ---- the fight, 20 steps a second
   const say=(what,move)=>P.ev.push([P.t,what,move]),later=(d,fn)=>P.due.push([P.t+d,fn]);
   function spawn(){
-    const kind=KINDS[(P.s.stage*3+P.s.kills*2+Math.floor(P.t/7))%KINDS.length];P.ev=P.ev.filter(e=>e[1]!=='mon');
-    P.kind=kind;P.mon={kind,hp:R.monsterHp(P.s.stage),max:R.monsterHp(P.s.stage),from:P.t+(still?0:moveTime[kind].arrive)};say('mon','arrive');
+    const boss=bossNow(),kind=boss?BOSSES[(P.s.stage/R.BOSS_EVERY-1)%BOSSES.length]:KINDS[(P.s.stage*3+P.s.kills*2+Math.floor(P.t/7))%KINDS.length];P.ev=P.ev.filter(e=>e[1]!=='mon');
+    const hp=boss?R.bossHp(P.s.stage):R.monsterHp(P.s.stage);P.kind=kind;P.mon={kind,boss,hp,max:hp,hold:0,charge:0,turn:0,from:P.t+(still?0:moveTime[kind].arrive)};
+    if(boss){P.life=R.maxHp(P.s);P.owed=false;P.news.push(['bossHere',{x:named(kind)}])}say('mon','arrive');
   }
+  function swap(){P.wipe++;P.mon=null;P.owed=false;P.queue=[];P.due=[];P.free=P.t+10;P.scene=P.busy=0;P.spawnAt=P.t+(still?1:16);later(still?0:8,()=>{P.ev=[];P.nums=[]})}
   function strike(move,dmg){
     const land={attack:5,word:10,frost:20}[move];say('hero',move);P.free=P.t+(move==='attack'?20:Stage.SKILLS[move].len);P.auto=P.free+8;
     later(land,()=>{const m=P.mon;if(!m)return;m.hp-=dmg;P.nums.push([P.t,dmg,MON_AT-4,move==='attack'?0:1]);
-      if(m.hp>0)return say('mon',move==='frost'?'stun':'hurt');
-      const n=Math.min(12,4+Math.floor(P.s.stage/5)),kind=m.kind,got=earning(()=>R.won(P.s,kind));P.mon=null;say('mon','escape');P.ev.push([P.t+1,'gold',n]);P.spawnAt=P.t+LEFT[kind];
-      P.nums.push([P.t+26,'+'+got.gold,HERO_AT+33,2]);if(got.up)P.news.push(['stageUp',{n:P.s.stage}]);save()});
+      const k=move!=='frost'&&passive(move==='word');if(k)setOff(k,dmg,m);if(k&&PASSIVES[k].big)save();
+      if(m.hp>0||m.hold>P.t)say('mon',move==='frost'?'stun':'hurt');else beaten(m)});
+  }
+  // a beaten monster runs off, but not before the passives that are hitting it have finished
+  function beaten(m){
+    if(m.boss&&!P.s.fed)m.hp=Math.max(1,m.hp);
+    if(P.mon!==m||m.hp>0||m.hold>P.t)return;
+    const n=m.boss?18:Math.min(12,4+Math.floor(P.s.stage/5)),kind=m.kind,got=earning(()=>R.won(P.s,kind,m.boss));P.mon=null;say('mon','escape');P.ev.push([P.t+1,'gold',n]);P.spawnAt=P.t+(MONSTERS[kind].gone||LEFT[kind])+(m.boss?10:0);if(m.boss)P.news.push(['bossGone',{x:named(kind)}]);
+    P.nums.push([P.t+26,'+'+got.gold,HERO_AT+33,2]);if(got.up)P.news.push(['stageUp',{n:P.s.stage}]);save();
+  }
+  // which passive this hit sets off: one just bought, a big move (rolled on every hit), or a small one
+  function passive(word){
+    const fifth=word&&P.fifth,show=P.show;if(word)P.fifth=false;if(show){P.show=null;return show}
+    const big=R.bigRoll(P.s,Math.random());if(big)return big;
+    return P.t>=P.busy||fifth&&P.s.pass.fire?R.passRoll(P.s,word,fifth,Math.random()):null;
+  }
+  function setOff(k,dmg,m){
+    const A=PASSIVES[k],l=P.s.pass[k],T=passiveTier(l),hits=still?[1]:A.hits(T),last=hits[hits.length-1],v=A.power(l);
+    if(A.big)P.ev=P.ev.filter(e=>e[1]!=='pass');P.ev.push([P.t,'pass',k,T]);P.busy=P.t+(still?1:A.big?A.len:A.len*.7);
+    if(A.big&&!still){P.free=P.t+A.len;P.auto=P.free+8;P.scene=P.free;if(P.deadline)P.deadline+=A.len*50} // the clock waits while everyone watches
+    if(A.kind==='heal')return later(last,()=>{const h=Math.round(R.maxHp(P.s)*v);P.life=Math.min(R.maxHp(P.s),P.life+h);P.nums.push([P.t,'+'+h,HERO_AT+33,4])});
+    if(A.kind==='gold'){const g=Math.ceil(R.monsterGold(P.s.stage)*v);return later(still?1:26,()=>{P.s.gold+=g;P.nums.push([P.t,'+'+g,HERO_AT+33,2]);save()})}
+    const fall=still?1:Math.max(last,A.fall||0),total=Math.round((A.big?R.wordHit(P.s,P.streak):dmg)*v);m.hold=Math.max(m.hold,P.t+fall);
+    hits.forEach(h=>later(h,()=>{if(P.mon!==m)return;m.hp-=total/hits.length;say('mon',A.big&&h===last?'stun':'hurt');if(h===last)P.nums.push([P.t,total,MON_AT+4,A.big?1:0])}));
+    later(fall,()=>beaten(m));
   }
   function monsterStrikes(){
-    const m=P.mon;P.owed=false;say('mon','attack');P.free=P.t+HIT[m.kind]+1;
-    later(HIT[m.kind],()=>{const d=R.monsterHit(P.s.stage);P.life-=d;say('hero','hurt');P.free=P.t+14;P.auto=P.free+6;P.nums.push([P.t,d,HERO_AT+33,3]);
-      if(P.life<=0){R.knocked(P.s);P.life=R.maxHp(P.s);P.news.push(['rest',{n:P.s.stage}]);if(P.mon)P.mon.hp=P.mon.max=R.monsterHp(P.s.stage);save()}});
+    const m=P.mon,hits=MONSTERS[m.kind].hits,moves=hits&&Object.keys(hits),move=m.boss?moves[m.turn++%moves.length]:'attack',land=m.boss?hits[move]:HIT[m.kind];P.owed=false;m.charge=0;say('mon',move);P.free=P.t+land+1;
+    later(land,()=>{const d=m.boss?R.bossHit(P.s.stage):R.monsterHit(P.s.stage);P.life-=d;say('hero','hurt');P.free=P.t+(m.boss?Math.max(14,moveTime[m.kind][move]-land):14);P.auto=P.free+6;P.nums.push([P.t,d,HERO_AT+33,3]);
+      if(P.life<=0){R.knocked(P.s,m.boss);P.life=R.maxHp(P.s);if(m.boss){P.news=[['bossLost',{}]];save();later(still?0:16,swap);P.free=P.t+30;return}P.news.push(['rest',{n:P.s.stage}]);if(P.mon)P.mon.hp=P.mon.max=R.monsterHp(P.s.stage);save()}});
   }
   function step(){
     P.t++;const now=P.due.filter(d=>d[0]<=P.t);P.due=P.due.filter(d=>d[0]>P.t);now.forEach(d=>d[1]());
     if(!P.mon&&P.t>=P.spawnAt)spawn();
     if(P.t>=P.free){const next=P.queue[0],there=P.mon&&P.t>=P.mon.from;
-      if(there&&P.owed)monsterStrikes(); // a miss while it was still arriving is not forgotten
-      else if(next&&(next[0]==='cocoa'||next[0]==='bell')){P.queue.shift();say('hero',next[0]);P.free=P.t+Stage.SKILLS[next[0]].len;
+      if(there&&P.owed&&P.t>=P.mon.hold)monsterStrikes(); // a miss while it was still arriving is not forgotten
+      else if(there&&P.owed);else if(next&&(next[0]==='cocoa'||next[0]==='bell')){P.queue.shift();say('hero',next[0]);P.free=P.t+Stage.SKILLS[next[0]].len;
         if(next[0]==='cocoa')later(28,()=>{const h=Math.round(R.maxHp(P.s)*.5);P.life=Math.min(R.maxHp(P.s),P.life+h);P.nums.push([P.t,'+'+h,HERO_AT+33,4])});
         else{P.s.double+=5;save()}}
       else if(next&&there){P.queue.shift();strike(next[0],next[1])}
-      else if(there&&P.t>=P.auto)strike('attack',R.plainHit(P.s))}
+      else if(there&&P.t>=P.auto&&!(P.mon.boss&&P.rest))strike('attack',R.plainHit(P.s))}
+    // a boss strikes on a timer, but not while the student reads a missed answer or looks at the passives
+    const b=P.mon;if(b&&b.boss&&b.hp>0&&P.t>=b.from&&P.t>=P.scene&&!P.rest&&!P.owed&&++b.charge>=R.BOSS_WAIT)P.owed=true;
     P.ev=P.ev.filter(e=>P.t-e[0]<130||e[1]==='mon'&&e===P.ev.filter(x=>x[1]==='mon').pop());P.nums=P.nums.filter(n=>P.t-n[0]<18);
   }
   // numbers in the picture's own pixels
@@ -66,8 +95,10 @@ const Practice=(()=>{
     const num=h=>seen[h]||(seen[h]=(255<<24|parseInt(h.slice(5),16)<<16|parseInt(h.slice(3,5),16)<<8|parseInt(h.slice(1,3),16))>>>0);
     const mark=el('div','marker');mark.dataset.hero=''; // where Flow lands the travelling character
     const bar=cls=>{const i=el('i','');return Object.assign(el('div','bar '+cls,i),{fill:i})};
-    const life=bar('life'),foe=bar('foe'),xp=bar('xp'),clock=bar('clock'),level=el('b',''),foeName=el('b',''),stage=el('b','stage'),streak=el('div','streak'),purse=el('b','purse',icon('gold'),el('span','')),toast=el('div','toast');toast.setAttribute('role','status');
-    const arena=el('section','arena',canvas,mark,el('div','hud me',level,life,xp),el('div','hud them',foeName,foe),stage,streak,purse,toast);
+    const life=bar('life'),foe=bar('foe'),rage=bar('rage'),xp=bar('xp'),clock=bar('clock'),level=el('b',''),foeName=el('b',''),stage=el('b','stage'),streak=el('div','streak'),purse=el('b','purse',icon('gold'),el('span','')),toast=el('div','toast');toast.setAttribute('role','status');
+    const again=button('again',[icon('crown'),el('span','',t('fightBoss'))],()=>{if(P.s.grind&&R.retry(s)){save();swap();side()}});
+    const luck=el('div','luck',icon('star'),el('span','')),odds=x=>(x*100).toFixed(2)+'%';let odd=0; // the chance of a big move on the next hit
+    const arena=el('section','arena',canvas,mark,el('div','hud me',level,life,xp,luck),el('div','hud them',foeName,foe,rage),stage,streak,purse,again,toast,el('div','sweep'));
     const ask=el('section','card ask'),skills=el('div','skills'),shop=el('div','shop');
 
     const power=Object.keys(R.SKILLS).map(k=>{const f=el('i','fill'),small=el('small',''),b=button('skill '+k,[f,icon(k),el('span','lab',el('span','',t('short_'+k)),small)],()=>{
@@ -75,13 +106,29 @@ const Practice=(()=>{
     skills.append(...power.map(p=>p.b));
     const goods=['atk','hp','gold'].map(k=>{const a=el('span',''),c=el('small',''),b=button('buy',[icon(k),el('span','lab',a,c)],()=>{const was=R.maxHp(s);if(R.buy(s,k)){if(k==='hp')P.life+=R.maxHp(s)-was;save();side()}});return{k,b,a,c}});
     shop.append(...goods.map(g=>g.b));
+    // the passives: a list that takes the question's place while it is open
+    const shelf=el('section','shelf'),list=el('div','passives'),opener=button('opener',[icon('star'),el('span','',t('passives'))],()=>shelf.hidden?openShelf():closeShelf());shelf.hidden=true;let held=0,rows=null;
+    const percent=x=>Math.round(x*100)+'%',gain=(A,l)=>t('gain_'+(A.kind==='heal'||A.kind==='gold'?A.kind:'damage'),{n:percent(A.power(l))});
+    function picture(A,k){const c=el('canvas','thumb'),[at,x0,y0]=A.thumb,W=56,H=48,g=Stage.frame({events:[[0,'pass',k,A.big?1:2]]},at,P.look,'snowball'),p=c.getContext('2d');c.width=W;c.height=H;c.setAttribute('aria-hidden','true');for(let y=0;y<H;y++)for(let x=0;x<W;x++){p.fillStyle=g[y0+y][x0+x];p.fillRect(x,y,1,1)}return c}
+    function fill(){
+      rows=Object.entries(PASSIVES).map(([k,A])=>{const lv=el('small','lv'),now=el('span','gain'),luck=A.big?el('span','gain chance'):'',price=el('span',''),b=button('buy',[icon('gold'),price],()=>{if(R.buyPass(s,k)){P.show=k;save();side()}});
+        return{k,A,lv,now,luck,price,b,row:el('div','passive',picture(A,k),el('div','about',el('h3','',A.name[lang],lv),el('p','',t('pass_'+k)),now,luck),b)}});
+      list.replaceChildren(el('h2','',t('anyHit')),...rows.filter(x=>!x.A.big).map(x=>x.row),el('h2','',t('bigMoves')),el('p','every',t('bigHow')),...rows.filter(x=>x.A.big).map(x=>x.row));
+    }
+    const scene=()=>Math.max(0,P.scene-P.t)*50;
+    function openShelf(){if(!rows)fill();held=P.deadline?Math.max(1,P.deadline-Date.now()-scene()):0;P.deadline=0;shelf.hidden=false;opener.setAttribute('aria-expanded','true');root().classList.add('shopping');side()}
+    function closeShelf(){shelf.hidden=true;opener.setAttribute('aria-expanded','false');root().classList.remove('shopping');if(held&&P.phase==='ask')P.deadline=Date.now()+held+scene();held=0;fitted=false;if(P.phase==='ask'&&P.q.k==='type'){const i=ask.querySelector('.answer');if(i)i.focus({preventScroll:true})}}
+    const root=()=>arena.parentNode;opener.setAttribute('aria-expanded','false');shelf.append(list,button('main',t('backToWords'),closeShelf));
     const put=(e,v)=>{if(e.textContent!==v)e.textContent=v},size=(b,v)=>{const w=Math.round(Math.max(0,Math.min(1,v))*1000)/10+'%';if(b.style.width!==w)b.style.width=w};
     function side(){
       for(const{k,b,f,small}of power){const S=R.SKILLS[k],open=s.level>=S.level,go=R.ready(s,k)&&!(k==='cocoa'&&P.life>=R.maxHp(s));b.disabled=!go;b.classList.toggle('full',go);size(f,open?s.charge[k]/S.need:0);
         put(small,!open?t('atLevel',{n:S.level}):go?t('use_'+k):R.ready(s,k)?t('healthFull'):s.charge[k]+' / '+S.need)}
       for(const{k,b,a,c}of goods){const n=R.cost(s,k);b.disabled=s.gold<n;put(a,t('up_'+k)+' '+(s.up[k]+1));put(c,short(n));b.setAttribute('aria-label',t('up_'+k)+' '+(s.up[k]+1)+', '+t('price',{n:short(n)}))}
+      opener.classList.toggle('can',Object.keys(PASSIVES).some(k=>s.gold>=R.passCost(s,k)));
+      if(rows&&!shelf.hidden){for(const{k,A,lv,now,luck,price,b}of rows){if(A.big)put(luck,t('chance',{n:odds(R.bigChance(s,k))}));const l=s.pass[k]||0,c=R.passCost(s,k);b.disabled=s.gold<c;put(price,short(c));b.setAttribute('aria-label',A.name[lang]+', '+t('price',{n:short(c)}));put(lv,l?t('level',{n:l}):'');put(now,l?gain(A,l)+' →\u00a0'+gain(A,l+1).replace(/^\D+/,''):gain(A,1))}}
       put(purse.lastChild,short(s.gold)+(s.double>0?' ×2':''));put(level,t('level',{n:s.level}));size(xp.fill,s.xp/R.need(s.level));
-      put(stage,t('stage',{n:s.stage})+'\n'+s.kills+'/'+R.PER_STAGE);
+      const c=R.bigTotal(s);luck.hidden=!c;if(c!==odd){put(luck.lastChild,odds(c));luck.setAttribute('aria-label',t('bigMoves')+' '+odds(c));if(odd&&c>odd&&!still){luck.classList.remove('up');void luck.offsetWidth;luck.classList.add('up')}odd=c}
+      const boss=bossNow();put(stage,t('stage',{n:s.stage})+'\n'+(s.grind?t('training'):boss?t('boss'):s.kills+'/'+R.PER_STAGE));again.hidden=!s.grind;arena.classList.toggle('boss',boss);
       put(streak,P.streak>1?t('streak',{n:P.streak})+' ×'+R.mult(P.streak).toFixed(1):'');streak.classList.toggle('on',P.streak>1);
     }
 
@@ -90,11 +137,11 @@ const Practice=(()=>{
     const clear=()=>{clearTimeout(P.wait)};
     function next(){
       clear();const n=R.pick(s,WORDS,P.recent,Math.random);P.recent=P.recent.concat(n).slice(-8);P.q=R.question(s,n,WORDS,SENTENCES,Math.random);P.phase='ask';
-      P.deadline=P.timed?Date.now()+P.q.time*1000:0;draw();
+      P.deadline=0;if(P.timed){const ms=P.q.time*1000;if(shelf.hidden)P.deadline=Date.now()+ms+scene();else held=ms}draw();
     }
     function done(given){
-      if(P.phase!=='ask')return;const q=P.q,ok=q.k==='type'?QuizCore.typedRight(word.get(q.n),given||''):given===q.n,late=given===null;
-      P.phase=ok?'right':'wrong';P.given=given;P.streak=ok?P.streak+1:0;P.deadline=0;P.timed=!late;
+      if(P.phase!=='ask'||!shelf.hidden)return;const q=P.q,ok=q.k==='type'?QuizCore.typedRight(word.get(q.n),given||''):given===q.n,late=given===null;
+      P.phase=ok?'right':'wrong';P.given=given;P.streak=ok?P.streak+1:0;if(ok&&P.streak%PASSIVES.fire.every===0)P.fifth=true;P.deadline=0;P.timed=!late;
       const out=earning(()=>R.answer(s,q,ok,P.streak,Date.now()));save();
       if(out.levels){P.life=R.maxHp(s);P.news.push(['levelUp',{n:s.level}])}for(const k of out.skills)P.news.push(['newSkill',{x:TEXT['skill_'+k]}]);
       if(ok){const hit=R.wordHit(s,P.streak),w=P.queue.find(x=>x[0]==='word');P.life=Math.min(R.maxHp(s),P.life+R.maxHp(s)*.04);w?w[1]+=hit:P.queue.push(['word',hit]);P.wait=setTimeout(()=>{if(ask.isConnected)next()},650)}
@@ -129,12 +176,13 @@ const Practice=(()=>{
       fitted=fitBox(ask.querySelector('.prompt'))
     }
 
-    let shown=0;
+    let shown=0,wiped=P.wipe;
     function paint(){
       if(!fitted)fitted=fitBox(ask.querySelector('.prompt'));
       const g=Stage.frame({wait:1,events:still?[]:P.ev,hide:mark.style.visibility==='hidden',empty:still&&!P.mon},still?0:P.t,P.look,P.kind||'snowball');numbers(g);
       for(let y=0,i=0;y<ST_H;y++)for(let x=0;x<ST_W;x++)px[i++]=num(g[y][x]);pen.putImageData(img,0,0);
-      const m=P.mon;size(life.fill,P.life/R.maxHp(s));size(foe.fill,m?m.hp/m.max:0);put(foeName,m?t('mon_'+m.kind):'');foe.style.visibility=m?'':'hidden';
+      const m=P.mon;size(life.fill,P.life/R.maxHp(s));size(foe.fill,m?m.hp/m.max:0);put(foeName,m?named(m.kind)[lang]:'');foe.style.visibility=m?'':'hidden';rage.hidden=!m||!m.boss;if(m&&m.boss)size(rage.fill,P.owed?1:m.charge/R.BOSS_WAIT);P.rest=!shelf.hidden||P.phase==='wrong';
+      if(P.wipe!==wiped){wiped=P.wipe;arena.classList.remove('swept');void arena.offsetWidth;arena.classList.add('swept')}
       const left=P.deadline?(P.deadline-Date.now())/(P.q.time*1000):1;size(clock.fill,left);clock.classList.toggle('run',!!P.deadline);clock.classList.toggle('low',!!P.deadline&&left<.3);
       if(P.deadline&&left<=0)done(null);
       if(P.news.length&&P.t>shown){const[k,v]=P.news.shift();toast.textContent=t(k,Object.fromEntries(Object.entries(v).map(([a,b])=>[a,Array.isArray(b)?b[lang]:b])));toast.classList.remove('in');void toast.offsetWidth;toast.classList.add('in');shown=P.t+44}
@@ -143,7 +191,7 @@ const Practice=(()=>{
     const timer=setInterval(()=>{if(!canvas.isConnected||canvas.closest('.leaving')){clearInterval(timer);clear();save();return}if(document.hidden)return;step();paint()},50);
     if(!P.q||P.phase!=='ask')next();else draw();
     paint();
-    return el('div','practice',arena,ask,skills,shop,button('exit',t('exit'),leave));
+    return el('div','practice',arena,ask,skills,shop,shelf,opener,button('exit',t('exit'),leave));
   }
   return{open,view,reset(){P=null},peek:()=>P};
 })();

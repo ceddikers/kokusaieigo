@@ -108,12 +108,17 @@ on the choice buttons. Missed words and gear are shown a page at a time. With th
 - Each stage is a handful of ordinary monsters. Every 10th stage is a boss, so 5 bosses an area.
 - **Bosses fight back with 1 or 2 signature moves each, on set timers.** Each move has a wind-up you can see, a
   big animation and a hit on the character's health. Later bosses get bigger, flashier moves.
-- Beat the boss before health runs out. Losing sends the character back to the stage before the boss with
-  everything kept.
-- **First boss, Grumpy Ice King (your idea, drawn 12/14, waiting for your OK):** he refuses to leave his ice throne, so
-  the throne fights too. Moves: a tantrum (the throne jumps, ice spikes run along the ground) and a blizzard bellow.
-  When beaten his crown is knocked off and he flees, hiding his head. Clip: `art/king.gif`, code: `js/boss-art.js`.
-- **Not in the game yet (12/14):** every 10th stage is an ordinary stage until the bosses are designed.
+- Beat the boss before health runs out. **Losing sends the student to the stage before it, to train there as long as they like;
+  a "Fight the boss" button takes them back (in the game 12/14).** Training can't push them further back, and everything is kept.
+  A boss strikes every 11 seconds, and at once after a wrong answer. It rests while a missed answer or the passives list is open.
+  Health and damage are fitted with `tools/boss-balance.js`: about a minute a fight, weaker students need one or two extra tries.
+- **The five bosses (drawn and animated 12/14; the king is approved, clips of the rest sent).** Clips: `art/boss-*.gif`, made
+  with `tools/boss-film.js`. Code: `js/boss-art.js` (king), `js/bosses.js` (the rest).
+  1. Stage 10, **Grumpy Ice King** (your idea): the throne stomps and runs ice spikes, a blizzard bellow; flees without his crown.
+  2. Stage 20, **Sleepless yeti**: pillow slam, rolls up and bowls you over; falls asleep and slides away on the pillow.
+  3. Stage 30, **General Nutcracker**: his head shoots out on a spring to bite, walnut volley; loses his wind-up key and chases it.
+  4. Stage 40, **Professor Owl**: feather darts, letters fly out of her book and drop on you; flies off with the book.
+  5. Stage 50, **Aurora dragon**: northern-lights breath, dives under the snow and bursts out beside you; bows and flies away.
 - Bosses are tuned so the student must level up, upgrade and use skills to win.
 - After the last area that has been built, the areas come round again with stronger monsters, so it never ends.
 
@@ -123,6 +128,12 @@ on the choice buttons. Missed words and gear are shown a page at a time. With th
 - **Skills unlock at set levels,** one at a time: Frost breaker (level 3), Hot cocoa (heal, level 5), Golden bell
   (double gold for 5 monsters, level 8).
   Each is charged by right answers, not by a clock, and the student taps it when it is full.
+- **Ten passives, bought and upgraded with gold (in the game 12/14):** they go off by themselves when a hit lands, so there
+  is nothing to tap. Six small ones go off by luck (the fireworks on every 5th right answer in a row). Four big moves
+  have a small chance on every hit, and each right answer raises it until the move goes off; then it starts again. The chance
+  shows under the student's health. On average one comes every 20 right answers with Flash cut alone, every 7 with all four.
+  The question's clock waits during a big move and while the list is open. The art and prices are in `js/passives.js`, the rules
+  in `js/practice-core.js`. Try them in `art/passives.html`; `tools/passives/balance.js` plays 14 pretend days.
 - A few milestone pieces of gear (a new weapon or armour every 10 stages or so) that show on the character.
 
 **Expensive helpers for the timer** (practice only, never in the quiz)
@@ -166,7 +177,7 @@ on the choice buttons. Missed words and gear are shown a page at a time. With th
 - Monsters: grumpy snowball, ice fox, scarf thief. Approved 12/14. Nobody dies: every monster has its own entrance, escapes when
   beaten, and drops gold that flies to the student.
 - Abilities: word strike (every right answer), frost breaker (heavy strike), hot cocoa (heal), golden bell (double gold).
-- Gear: 5 hats, 3 weapons, 3 for the back, 2 outfits, listed with how to earn them in `js/unlocks.js`.
+- Gear: the first 13 pieces plus 26 wardrobe pieces (outfits, hats, faces, backs, approved 12/14), listed with how to earn them in `js/unlocks.js`.
 - Code: `js/monster-art.js`, `js/fight-art.js`. Remake clips with `node tools/fight-film.js OUTDIR`.
 
 ## 8. Leaderboard

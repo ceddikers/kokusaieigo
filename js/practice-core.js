@@ -3,12 +3,15 @@
 const PracticeCore=(()=>{
   const PER_STAGE=5,MAX_STARS=3,TIME={pick:15,type:20};
   const SKILLS={frost:{level:3,need:6},cocoa:{level:5,need:8},bell:{level:8,need:12}}; // unlock level, right answers to charge
-  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,hp:0,gold:0},charge:{frost:0,cocoa:0,bell:0},words:{},beat:{},again:[],told:[],fed:false});
+  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,hp:0,gold:0},charge:{frost:0,cocoa:0,bell:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false});
   // old or damaged saves fall back to a fresh value for anything missing
   function load(s){const f=fresh();if(!s||typeof s!=='object')return f;for(const k of Object.keys(f))if(s[k]!=null&&typeof s[k]===typeof f[k])f[k]=Array.isArray(f[k])?(Array.isArray(s[k])?s[k]:f[k]):typeof f[k]==='object'?{...f[k],...s[k]}:s[k];return f}
   const monsterHp=n=>Math.round(60*Math.pow(1.17,n-1));
   const monsterGold=n=>Math.ceil(6*Math.pow(1.125,n-1));
   const monsterHit=n=>Math.round(20*Math.pow(1.055,n-1));
+  // every 10th stage is one boss. It strikes on a timer, and sooner after a wrong answer.
+  const BOSS_EVERY=10,BOSS_WAIT=220,bossStage=s=>s.stage%BOSS_EVERY===0; // wait: steps between its attacks, 20 a second
+  const bossHp=n=>Math.round(1470*Math.pow(1.122,n)),bossHit=n=>Math.round(21*Math.pow(1.083,n)),bossGold=10; // fitted with tools/boss-balance.js
   const attack=s=>Math.round((5+(s.level-1)*.8)*Math.pow(1.14,s.up.atk)*10)/10;
   const maxHp=s=>Math.round((100+(s.level-1)*3)*Math.pow(1.12,s.up.hp));
   const goldFor=s=>Math.ceil(monsterGold(s.stage)*(1+.15*s.up.gold)*(s.double>0?2:1));
@@ -17,6 +20,16 @@ const PracticeCore=(()=>{
   const need=level=>4+level*2;
   const wordHit=(s,streak)=>Math.round(attack(s)*10*mult(streak)),plainHit=s=>Math.max(1,Math.round(attack(s))),frostHit=(s,streak)=>wordHit(s,streak)*3;
   function buy(s,k){const c=cost(s,k);if(s.gold<c)return false;s.gold-=c;s.up[k]++;return true}
+
+  // ---- passives (js/passives.js): bought with gold, they go off by themselves. Levels have no end.
+  const BOOST=2.5; // a right answer is this many times as likely to set one off as an ordinary hit
+  const passCost=(s,k)=>Math.round(PS[k].price*Math.pow(PS[k].grow,s.pass[k]||0));
+  function buyPass(s,k){const c=passCost(s,k);if(!(s.gold>=c))return false;s.gold-=c;s.pass[k]=(s.pass[k]||0)+1;return true}
+  // a big move has a small chance on every hit. Each right answer raises it (s.heat counts them) until the move goes off, then it starts again.
+  const bigOwned=s=>Object.keys(PS).filter(k=>PS[k].big&&s.pass[k]),bigChance=(s,k)=>PS[k].base+PS[k].step*(s.heat[k]||0),bigTotal=s=>bigOwned(s).reduce((a,k)=>a+bigChance(s,k),0);
+  function bigRoll(s,r){for(const k of bigOwned(s)){r-=bigChance(s,k);if(r<0){s.heat[k]=0;return k}}return null}
+  // what one hit sets off, or null. word = a right answer, fifth = the 5th in a row (the fireworks), r = random 0-1
+  function passRoll(s,word,fifth,r){if(fifth&&s.pass.fire)return'fire';for(const k in PS){const l=s.pass[k];if(!l||!PS[k].chance)continue;r-=PS[k].chance(l)*(word?BOOST:1);if(r<0)return k}return null}
 
   // a word's stars: the 2nd needs 10 minutes since the last star, the 3rd most of a day, so cramming is not enough
   const WAIT=[0,10*60e3,18*3600e3];
@@ -30,15 +43,22 @@ const PracticeCore=(()=>{
   function answer(s,q,ok,streak,at){
     const out={levels:0,skills:[]};learn(s,q.n,ok,at);s.asked=(s.asked||0)+1;
     if(!ok)return out;
-    s.right++;s.fed=true;s.best=Math.max(s.best,streak);s.xp+=q.k==='type'?2:1;
+    s.right++;for(const k of bigOwned(s))s.heat[k]=(s.heat[k]||0)+1;s.fed=true;s.best=Math.max(s.best,streak);s.xp+=q.k==='type'?2:1;
     for(const k in SKILLS)if(s.level>=SKILLS[k].level)s.charge[k]=Math.min(SKILLS[k].need,s.charge[k]+1);
     while(s.xp>=need(s.level)){s.xp-=need(s.level);s.level++;out.levels++;for(const k in SKILLS)if(SKILLS[k].level===s.level){out.skills.push(k);s.charge[k]=SKILLS[k].need}}
     return out;
   }
   const ready=(s,k)=>s.level>=SKILLS[k].level&&s.charge[k]>=SKILLS[k].need;
   // a monster ran off: gold, and the next stage after every 5, as long as a word was answered right in this one
-  function won(s,kind){const g=goldFor(s);s.gold+=g;if(s.double>0)s.double--;s.beat[kind]=(s.beat[kind]||0)+1;s.kills++;let up=false;s.kills=Math.min(s.kills,PER_STAGE);if(s.kills>=PER_STAGE&&s.fed){s.kills=0;s.fed=false;s.stage++;up=true}return{gold:g,up}}
-  const knocked=s=>{s.kills=0;s.fed=false;s.stage=Math.max(1,s.stage-1)};
+  function won(s,kind,boss){
+    const g=goldFor(s)*(boss?bossGold:1);s.gold+=g;if(s.double>0)s.double--;s.beat[kind]=(s.beat[kind]||0)+1;let up=false;
+    if(s.grind)return{gold:g,up}; // training: the stage stays until the student asks for the boss
+    s.kills=Math.min(s.kills+1,PER_STAGE);if((boss||s.kills>=PER_STAGE)&&s.fed){s.kills=0;s.fed=false;s.stage++;up=true}return{gold:g,up};
+  }
+  // out of health. A boss sends the student to the stage before it, to train there until they press the button (retry).
+  // Training never sends them further back, and nobody is sent back onto a boss they have beaten.
+  const knocked=(s,boss)=>{s.kills=0;s.fed=false;if(boss){s.stage--;s.grind=true}else if(!s.grind&&(s.stage-1)%BOSS_EVERY)s.stage=Math.max(1,s.stage-1)};
+  function retry(s){if(!s.grind)return false;s.grind=false;s.kills=0;s.fed=false;s.stage++;return true}
 
   // on a quiz day practice waits for that day's quiz
   const open=(date,quiz)=>date<QC.FIRST||date>QC.LAST||QC.OPTIONAL.includes(date)||!!(quiz&&(quiz.done||quiz.elsewhere));
@@ -71,7 +91,8 @@ const PracticeCore=(()=>{
     if(real==='blank')q.c=QC.shuffle([n,...se.x],r);else if(real!=='type')q.c=QC.shuffle([n,...wrong(w,words,se,r).map(x=>x.n)],r);
     return q;
   }
+  const PS=typeof PASSIVES!=='undefined'?PASSIVES:require('./passives.js').PASSIVES;
   const QC=typeof QuizCore!=='undefined'?QuizCore:require('./quiz-core.js');
-  return{open,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,wordHit,plainHit,frostHit,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};
+  return{BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,open,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,wordHit,plainHit,frostHit,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};
 })();
 if(typeof module!=='undefined')module.exports=PracticeCore;

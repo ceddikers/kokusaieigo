@@ -104,26 +104,34 @@ const Stage=(()=>{
     const g=land().map(r=>r.slice()),p=pen(g),ev=show.events,M=MONSTERS[mon];
     const last=w=>{let b=null;for(const e of ev)if(e[1]===w&&e[0]<=t)b=e;return b};
     const he=last('hero'),me=last('mon');let hp=null,hk=0,sk=null,mp=null,mk=0,mv=null;
-    if(he){hk=t-he[0];sk=SKILLS[he[2]];hp=at(sk?sk.hero:HERO_MOVES[he[2]],hk)}hp=hp||loop(HERO_MOVES.idle,t);
+    if(he){hk=t-he[0];sk=SKILLS[he[2]];hp=at(sk?sk.hero:HERO_MOVES[he[2]],hk)}const big=ev.filter(e=>e[1]==='pass'&&PASSIVES[e[2]].hero&&e[0]<=t&&t-e[0]<PASSIVES[e[2]].len).pop();if(big){const q=at(PASSIVES[big[2]].hero,t-big[0]);if(q)hp=q}
+    hp=hp||loop(HERO_MOVES.idle,t);
     if(me){mk=t-me[0];mv=me[2];mp=at(M.moves[mv],mk);if(!mp&&mv==='escape')mp='gone'}else if(show.wait&&(show.events.length||show.empty))mp='gone';mp=mp||loop(M.moves.idle,t);
     const mx=MON_AT+(mp.dx||0),shadow=(x,w)=>{for(let i=-w;i<=w;i++)for(let j=0;j<3;j++)if((i/w)**2+((j-1)/1.6)**2<1)p(x+i,ST_G+j,'#9db4dc')};
     for(const e of ev){const s=e[1]==='hero'&&SKILLS[e[2]];if(s&&s.under&&t>=e[0])s.under(p,t-e[0],MON_AT)}
+    if(me&&M.boss&&typeof BOSS_BACK!=='undefined'&&BOSS_BACK[mon])BOSS_BACK[mon](p,mv,mk,t); // a boss can bring its own sky
+    for(const e of ev){const s=e[1]==='pass'&&PASSIVES[e[2]];if(s&&s.under&&t>=e[0])s.under({...tools,p,g,look,at,mx:MON_AT,tier:e[3]||1},t-e[0])}
     if(mp!=='gone'){shadow(mx,(M.boss?Math.max(8,42-(mp.y||0)*.35):17-Math.min(8,(mp.y||0)*.5))*(mp.size||1));
-      const W=M.w||MON_W,H=M.h||MON_H,s=M.draw(mp),soft=me&&/hurt|stun|escape/.test(mv);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=s[y][mp.flip?W-1-x:x];if(c)p(mx-(M.x||MON_X)+x,ST_G-(M.g||MON_G)+y+2-(M.boss?mp.y||0:0),soft&&mk<1?lift(c):c)}}
+      const W=M.w||MON_W,H=M.h||MON_H,s=M.draw(mp),soft=me&&/hurt|stun|escape/.test(mv);const G=M.g||MON_G,X0=M.x||MON_X,flat=big&&PASSIVES[big[2]].squash?PASSIVES[big[2]].squash(t-big[0]):1,wide=1+(1-flat)*.5; // a passive can press the monster flat
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=flat===1?x:Math.round(X0+(x-X0)/wide),b=flat===1?y:Math.round(G-(G-y)/flat),c=s[b]&&s[b][mp.flip?W-1-a:a];if(c)p(mx-X0+x,ST_G-G+y+2-(M.boss?mp.y||0:0),soft&&mk<1?lift(c):c)}}
     const hx=HERO_AT+(hp.dx||0),hy=ST_G-52-(hp.dy||0);shadow(hx+33+(hp.body?hp.body[0]:0),12-Math.min(6,(hp.dy||0)*.2));
     if(!show.hide)heroPixels(look,hp).forEach((r,y)=>r.forEach((c,x)=>p(hx+x,hy+y,c)));
     const b=hp.body||[0,0],hd=hp.hand||[20,25],hand={x:hx+HERO_X+b[0]+hd[0],y:hy+HERO_Y+b[1]+hd[1],a:(hp.blade==null?-45:hp.blade)*Math.PI/180};
     for(const e of ev){const k=t-e[0];if(k<0)continue;const s=e[1]==='hero'&&SKILLS[e[2]];if(s&&k<=s.len+30)s.fx(p,k,MON_AT,e===he?hand:null);
       if(e[1]==='hero'&&e[2]==='attack'){star(p,k-5,MON_AT-18,ST_G-20,8,FX_C.gold);bits(p,k-5,MON_AT-16,ST_G-20,8,FX_C.gold,{sp:2,life:8})}
+      if(e[1]==='pass'&&PASSIVES[e[2]]&&k<=PASSIVES[e[2]].len)PASSIVES[e[2]].fx({...tools,p,g,look,at,mx:MON_AT,tier:e[3]||1},k);
       if(e[1]==='mon')monFx(p,mon,e[2],k);if(e[1]==='gold')gold(p,k,e[2])}
+    if(M.boss&&me&&mp!=='gone'&&mk>=total(M.moves[mv]))monFx(p,mon,'idle',t);
     for(let i=0;i<26;i++){const v=.35+fxRand(i,12)*.5,y=(fxRand(i,11)*ST_H+t*v)%ST_H;p(fxRand(i,10)*ST_W+Math.sin(t/14+i)*4,y,v>.6?'#ffffff':'#b9cdf0')}
-    if(me&&mon==='king'&&KING_SHAKE[mv]){const k=mk-KING_SHAKE[mv];if(k>=0&&k<8){const d=[4,-3,3,-2,2,-1,1,0][k];return[...Array(ST_H)].map((_,y)=>g[Math.max(0,Math.min(ST_H-1,y+d))])}}
+    if(me&&M.shake&&M.shake[mv]){const k=mk-M.shake[mv];if(k>=0&&k<8){const d=[4,-3,3,-2,2,-1,1,0][k];return[...Array(ST_H)].map((_,y)=>g[Math.max(0,Math.min(ST_H-1,y+d))])}}
     // one white-hot picture on the biggest blow, and a short shudder
     if(sk&&sk.shake){const k=hk-sk.shake[0];if(k>=0&&k<sk.shake[1]){const d=[3,-2,2,-1,1,0][k];return[...Array(ST_H)].map((_,y)=>g[Math.max(0,Math.min(ST_H-1,y+d))])}}
+    for(const e of ev)if(e[1]==='pass'&&PASSIVES[e[2]].shakes)for(const[a,n]of PASSIVES[e[2]].shakes){const k=t-e[0]-a;if(k>=0&&k<n){const d=[4,-3,3,-2,2,-1,1,0][Math.min(7,Math.floor(k*8/n))];return[...Array(ST_H)].map((_,y)=>{const q=y+d;return g[q<0?-q:q>=ST_H?2*ST_H-2-q:q]})}}
     return g;
   }
   // coins spill out where the monster stood, bounce, then fly to the student. n coins; all home after goldTime(n)
   const goldTime=n=>26+n;
+  const tools={bits,puff,star,slash,ring,crystal,glint,draw,COIN,CK,HEART,HK,lift,ST_W,ST_H,ST_G,HERO_AT};
   function gold(p,k,n){
     const hx=HERO_AT+33,hy=ST_G-20;
     for(let i=0;i<n;i++){const x0=MON_AT+4,y0=ST_G-20,x1=MON_AT-26+(i*37%58),g=ST_G+2+i%3*3,go=17+i;if(k<0)return;
@@ -133,7 +141,6 @@ const Stage=(()=>{
       const c=COIN[Math.floor(k*.7+i)%4];draw(p,c,CK,Math.round(x-c[0].length/2),Math.round(y)-3)}
   }
   // the ice king's moves: when the throne lands, and what flies
-  const KING_SHAKE={arrive:17,stomp:25};
   function kingFx(p,mv,k){
     const x=MON_AT,crown=(X,Y,a)=>{const T=pxSheet(52,52);kingCrown(T,26,30,a);T.done().forEach((r,j)=>r.forEach((c,i)=>p(X-26+i,Y-30+j,c)))};
     if(mv==='arrive'){
@@ -168,6 +175,7 @@ const Stage=(()=>{
   // what the monsters' own moves throw about
   function monFx(p,mon,mv,k){
     if(mon==='king')return kingFx(p,mv,k);
+    if(MONSTERS[mon].boss)return BOSS_FX[mon](p,mv,k,{puff,star,bits,ring,crack,glint});
     const x=MON_AT;
     if(mon==='snowball'){
       if(mv==='arrive'){for(let i=0;i<12;i+=2)puff(p,k-i,x+94-i*8,ST_G,3+i*.35,FX_C.snow,i);puff(p,k-12,x,ST_G,9)}
@@ -192,4 +200,4 @@ const Stage=(()=>{
   }
   return{frame,SKILLS,total,goldTime};
 })();
-if(typeof module!=='undefined')module.exports={Stage,ST_W,ST_H,ST_G};
+if(typeof module!=='undefined')module.exports=Object.assign(globalThis,{fxRand,FX_C}),module.exports={Stage,ST_W,ST_H,ST_G};

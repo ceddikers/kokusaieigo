@@ -66,7 +66,7 @@ function kingCrown(T,x,y,a=0){
   return T.lay(O,a,x,y,0);
 }
 const _grump={near:'chin',eyes:'cross'},_rage={near:'up',far:'up',eyes:'glare',mouth:'open',beard:1,brow:-1};
-MONSTERS.king={draw:iceKing,boss:true,w:KING_W,h:KING_H,x:KING_X,g:KING_G,moves:{
+MONSTERS.king={draw:iceKing,boss:true,hits:{stomp:34,bellow:24},shake:{arrive:17,stomp:25},gone:71,w:KING_W,h:KING_H,x:KING_X,g:KING_G,moves:{
   // the throne lands first. The crown comes down a moment later
   arrive:[[{y:200},14],[{y:96,crown:0,near:'up',far:'up',eyes:'wide',mouth:'o',beard:-1,tilt:-4},1],[{y:56,crown:0,near:'up',far:'up',eyes:'wide',mouth:'o',beard:-1,tilt:-3},1],[{y:18,crown:0,near:'up',far:'up',eyes:'wide',mouth:'o',beard:-1,tilt:-1},1],[{sq:5,crown:0,near:'slam',far:'slam',eyes:'shut',mouth:'grit',beard:1},3],[{sq:-2,crown:0,near:'rest',eyes:'shut',mouth:'grit',beard:-.5},3],[{crown:0,near:'rest',eyes:'roll'},13],[{slip:3,sq:2,near:'rest',eyes:'shut',mouth:'grit',head:[0,2]},3],[{slip:3,near:'rest',eyes:'roll'},7],[{near:'head',eyes:'shut'},6],[{near:'rest',eyes:'glare',mouth:'grit',nod:-4},9],[{near:'rest'},3]],
   // bored: chin on his fist, a tapping boot, a look at the student, a long cold sigh
