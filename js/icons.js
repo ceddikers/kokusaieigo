@@ -32,10 +32,13 @@ function fitBox(box,least=.55){const e=box.firstElementChild;if(!e||!box.clientH
 // The height really left on the screen, also with a phone's keyboard open. keys-up: a keyboard is covering the lower part.
 // --vt: how far an iPhone has pushed the page up to show the box being typed in; the page moves along, so it stays in view.
 (()=>{
-  const v=window.visualViewport;if(!v)return;const root=document.documentElement,full={}; // the tallest the window has been, for each width
+  const v=window.visualViewport;if(!v)return;const root=document.documentElement,full={},tall={}; // the tallest the window has been, for each width
   const set=()=>{
     if(v.scale>1.02)return;const a=document.activeElement,typing=!!a&&a.tagName==='INPUT',w=innerWidth,h=Math.round(v.height);full[w]=Math.max(full[w]||0,h);
     const up=typing&&(h<full[w]*.8||h<w*1.45&&h<520);root.style.setProperty('--vh',h+'px');root.classList.toggle('keys-up',up);
+    // --page and --lost: the screen's height without the keyboard, and what it took, so the scenery behind stays where it was
+    if(!up)tall[w]=[h,innerHeight];const[p,i]=tall[w]||[full[w],innerHeight];root.style.setProperty('--page',(up?p:h)+'px');root.style.setProperty('--lost',(up?Math.max(0,i-innerHeight):0)+'px');
+    for(const n of[260,440])root.classList.toggle('low'+n,up&&h<=n);
     if(up||document.querySelector('.practice'))scrollTo(0,0);root.style.setProperty('--vt',up?Math.max(0,Math.round(v.pageTop))+'px':'0px');
   };
   v.addEventListener('resize',set);v.addEventListener('scroll',set);document.addEventListener('focusin',set);document.addEventListener('focusout',()=>setTimeout(set,200));set();

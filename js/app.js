@@ -42,11 +42,19 @@
   function signIn(error,typed=''){
     titleView=view;
     const inp=el('input','number');Object.assign(inp,{inputMode:'numeric',maxLength:8,autocomplete:'off',value:typed,id:'num'});inp.dataset.focus='';
-    const form=el('form','card',el('label','big',t('signin')),el('p','soft',t('signinHelp')),inp,
-      error&&el('p','error',t('badNumber')),Object.assign(el('button','main',t('next')),{type:'submit'}));
+    const go=Object.assign(el('button','main',t('next')),{type:'submit'}),touch=matchMedia('(pointer:coarse)').matches,pad=touch||innerWidth<800;
+    const form=el('form','card'+(pad?' padded':''),el('label','big',t('signin')),el('p',error?'error':'soft',t(error?'badNumber':'signinHelp')),inp,pad?numberPad(inp,go,error):go);
+    if(touch)inp.readOnly=true; // the game's own number keys are used, so the phone's keyboard never covers the screen
     form.querySelector('label').htmlFor='num';
     form.onsubmit=e=>{e.preventDefault();const n=inp.value.normalize('NFKC').trim();C.validNumber(n)?show(confirmNumber,n):show(signIn,true,n)};
     return titled(form);
+  }
+  // number keys on the screen. After a wrong number the first key starts a new one; a keyboard joined to a tablet still works
+  function numberPad(inp,go,fresh){
+    const put=d=>{inp.value=d===''?inp.value.slice(0,-1):((fresh?'':inp.value)+d).slice(0,4);fresh=false};
+    const key=(d,label)=>{const b=button('digit',label||d,()=>put(d));if(label)b.setAttribute('aria-label',t('rub'));return b};
+    inp.onkeydown=e=>{if(!inp.readOnly||e.ctrlKey||e.metaKey||e.altKey)return;if(/^[0-9]$/.test(e.key))put(e.key);else if(e.key==='Backspace'){e.preventDefault();put('')}};
+    return el('div','pad',[...'123456789'].map(d=>key(d)),key('','←'),key('0'),go);
   }
   // the title screen's logo and friends stay put while the panel under them changes
   function titled(card){
@@ -163,7 +171,7 @@
       const inp=el('input','answer');
       Object.assign(inp,{type:'text',autocomplete:'off',spellcheck:false,maxLength:40,enterKeyHint:'next'});
       for(const[k,v]of[['autocorrect','off'],['autocapitalize','none'],['lang','en'],['aria-label',t('typeIt')]])inp.setAttribute(k,v);
-      inp.dataset.focus='';
+      inp.dataset.focus='';inp.placeholder=t('typeIt');
       const go=Object.assign(el('button','main',t(last?'finish':'next')),{type:'submit',disabled:true});
       inp.oninput=()=>{go.disabled=!inp.value.trim()};
       const slots=C.slots(w),count=t('letters',{n:C.letters(w)});
