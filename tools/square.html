@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Village square: try it</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/square.css">
+</head>
+<body>
+<!-- A try-out of the square with made-up students. It sends nothing anywhere. ?ja=1 is Japanese, ?n=30 is how many people. -->
+<div id="app"></div>
+<script src="../js/unlocks.js"></script>
+<script src="../js/quiz-core.js"></script>
+<script src="../js/hero-art.js"></script>
+<script src="../js/wardrobe.js"></script>
+<script src="../js/hero-view.js"></script>
+<script src="../js/monster-art.js"></script>
+<script src="../js/more-monsters.js"></script>
+<script src="../js/scene.js"></script>
+<script src="../js/icons.js"></script>
+<script src="../js/square-art.js"></script>
+<script src="../js/square.js"></script>
+<script>
+const par=new URLSearchParams(location.search),lang=+par.get('ja')||0,box=document.getElementById('app'),r=QuizCore.rng('friends'),any=a=>a[Math.floor(r()*a.length)];
+const people=Array.from({length:+par.get('n')||16},(_,i)=>({id:1101+i*7,nick:[(i*7+2)%24,(i*5+1)%24],words:Math.floor(r()*120),stage:1+Math.floor(r()*40),here:i<5,
+  look:Object.fromEntries(LOOK_PARTS.map(p=>[p.key,/hat|back|face/.test(p.key)&&r()<.5?'none':any(p.list)]))}));
+const look={...randomLook(),outfit:'parka',back:'none'};let nick=null,sq=null;
+function start(){Square.choose(box,{look,lang,nick,leave:start,done:n=>{nick=n;sq=Square.open(box,{me:{id:1140,look,nick,words:27,stage:12},people,lang,leave:start})}})}
+start();
+</script>
+</body>
+</html>

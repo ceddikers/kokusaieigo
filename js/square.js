@@ -1,0 +1,266 @@
+'use strict';
+// The village square: walk about, greet people, throw snowballs. No typing anywhere, so there is nothing to misuse.
+// Other students stroll by themselves: where someone is depends only on their number and the clock, so every screen
+// shows the same people in the same places without any messages going back and forth.
+const NICK={
+  adj:[['Brave','ゆうかんな'],['Sleepy','ねむそうな'],['Happy','しあわせな'],['Lucky','ラッキーな'],['Gentle','やさしい'],['Swift','すばやい'],['Clever','かしこい'],['Cheerful','ほがらかな'],
+    ['Sparkling','きらきらの'],['Fluffy','ふわふわの'],['Excited','わくわくする'],['Mighty','つよい'],['Calm','おだやかな'],['Jolly','ゆかいな'],['Golden','きんいろの'],['Snowy','ゆきいろの'],
+    ['Dreamy','ゆめみる'],['Bold','だいたんな'],['Kind','しんせつな'],['Sunny','ひだまりの'],['Royal','おうさまの'],['Cosy','ぬくぬくの'],['Musical','うたう'],['Shining','かがやく']],
+  animal:[['Penguin','ペンギン'],['Fox','キツネ'],['Otter','カワウソ'],['Panda','パンダ'],['Owl','フクロウ'],['Rabbit','ウサギ'],['Tiger','トラ'],['Koala','コアラ'],
+    ['Dolphin','イルカ'],['Hamster','ハムスター'],['Eagle','ワシ'],['Seal','アザラシ'],['Shiba','柴犬'],['Cat','ネコ'],['Lion','ライオン'],['Deer','シカ'],
+    ['Squirrel','リス'],['Swan','ハクチョウ'],['Hedgehog','ハリネズミ'],['Turtle','カメ'],['Bear','クマ'],['Wolf','オオカミ'],['Alpaca','アルパカ'],['Dragon','ドラゴン']]};
+const SQ_TEXT={
+  square:['Village square','村の広場'],pickTitle:['Choose your nickname','ニックネームを選ぼう'],surprise:['Surprise me','おまかせ'],enter:['Go in','広場へ行く'],back:['Home','ホーム'],
+  hint:['Tap the snow to walk. Tap someone to say hello.','雪をタップすると歩きます。人をタップしてあいさつしよう。'],
+  wave:['Wave','手をふる'],cheer:['Cheer','よろこぶ'],ball:['Snowball','雪玉'],here:['{n} here now','いま{n}人'],now:['Here now','いま広場にいます'],
+  words:['{n} words with 3 stars','星3つの単語：{n}語'],stage:['Stage {n}','ステージ{n}'],games:['Board games are coming soon!','ボードゲームはもうすぐ！'],
+  cake:['A hot fish-shaped cake!','あつあつのたい焼き！'],cat:['The cat is purring.','ネコがのどを鳴らしている。'],snow:['Hmph!','ふん！'],news:['Welcome to the square!','広場へようこそ！']};
+
+const Square=(()=>{
+  const TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+  const R=(i,s)=>{let h=Math.imul((i|0)+1,374761393)^Math.imul((s|0)+7,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
+
+  // ---- walking round things. The straight line is bent past anything solid, always on the side it is already nearer to
+  const inside=p=>[clamp(p[0],16,SQ.W-16),clamp(p[1],SQ.TOP+6,SQ.H-12)];
+  function out(p){
+    let[x,y]=p;
+    for(let n=0;n<3;n++)for(const[cx,cy,a,b]of SQ_SOLID){
+      const A=a+7,B=b+4,u=(x-cx)/A,v=(y-cy)/B,d=Math.hypot(u,v);
+      if(d<1){const k=d||1;x=cx+(d?u:0)/k*A*1.01;y=cy+(d?v:1)/k*B*1.01}
+    }
+    return inside([x,y]);
+  }
+  function route(a,b){
+    b=out(inside(b));const n=48,dx=b[0]-a[0],dy=b[1]-a[1],pts=[];
+    for(let i=0;i<=n;i++){
+      let x=a[0]+dx*i/n,y=a[1]+dy*i/n;
+      if(Math.hypot(dx,dy)>.5)for(const[cx,cy,w,h]of SQ_SOLID){
+        const A=w+7,B=h+4,ux=dx/A,uy=dy/B,l=Math.hypot(ux,uy)||1,ex=ux/l,ey=uy/l,px=(x-cx)/A,py=(y-cy)/B,s=px*ex+py*ey,side=-px*ey+py*ex;
+        if(Math.abs(s)<1){const r=Math.sqrt(1-s*s);if(Math.abs(side)<r){const q=(side<0?-1:1)*r;x=cx+(s*ex-q*ey)*A;y=cy+(s*ey+q*ex)*B}}
+      }
+      pts.push(inside([x,y]));
+    }
+    const len=[0];for(let i=1;i<pts.length;i++)len.push(len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],(pts[i][1]-pts[i-1][1])*1.35));
+    return{pts,len,total:len[n]};
+  }
+  function along(r,d){
+    let i=1;while(i<r.len.length-1&&r.len[i]<d)i++;
+    const k=clamp((d-r.len[i-1])/((r.len[i]-r.len[i-1])||1),0,1),a=r.pts[i-1],b=r.pts[i];return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,b[0]-a[0]];
+  }
+
+  // ---- where everyone likes to stand: [x,y,facing,what they do there]
+  const SPOTS=[[84,342,1,'warm'],[152,344,-1,'warm'],[98,356,1,'warm'],[140,358,-1,'warm'],[64,236,1,'eat'],[96,238,-1,'eat'],[122,234,-1,''],[226,366,1,''],[298,366,-1,''],[396,206,-1,''],[358,206,1,''],[446,240,1,''],[516,240,-1,''],
+    [236,262,1,'look'],[324,262,-1,'look'],[280,270,1,'look'],[210,240,1,''],[346,250,-1,''],[398,312,1,''],[470,330,-1,''],[430,340,1,''],[440,304,-1,''],[486,316,-1,''],[384,326,1,''],[300,400,1,''],[200,320,1,''],[230,170,1,''],[436,180,-1,''],[170,158,1,''],[60,290,1,''],[330,330,1,''],[170,396,-1,'']];
+  const SLOT=20,seedOf=id=>[...String(id)].reduce((h,c)=>Math.imul(h,31)+c.charCodeAt(0)|0,7)&0xffff;
+  const spot=(seed,k)=>{const s=SPOTS[Math.floor(R(seed*13+k,3)*SPOTS.length)];return{at:out([s[0]+(R(seed+k,5)-.5)*18,s[1]+(R(seed+k,6)-.5)*8]),face:s[2],act:s[3]}};
+  function stroll(p,sec){
+    const t=sec+p.seed%97*.7,k=Math.floor(t/SLOT);
+    if(p.slot!==k){p.slot=k;p.to=spot(p.seed,k);p.way=route(spot(p.seed,k-1).at,p.to.at)}
+    const v=Math.max(30,p.way.total/(SLOT-4)),d=(t-k*SLOT)*v;
+    if(d<p.way.total){const[x,y,dx]=along(p.way,d);p.x=x;p.y=y;if(Math.abs(dx)>.05)p.face=dx<0?-1:1;p.go=d}
+    else{[p.x,p.y]=p.to.at;p.face=p.to.face;p.go=null}
+  }
+
+  // ---- how the characters move. Arms and legs swing against each other, and the body rises as the feet pass
+  const WALK=[
+    {near:[4,0],far:[-5,0],body:[0,1],hand:[11,26],farHand:[24,25]},{near:[1,0],far:[-3,-2],body:[0,0],hand:[13,27],farHand:[22,26],cape:1},{near:[-2,0],far:[2,-3],body:[0,-1],hand:[16,27],farHand:[19,26],cape:2},
+    {near:[-5,0],far:[4,0],body:[0,1],hand:[22,25],farHand:[13,26],cape:1},{near:[-3,-2],far:[1,0],body:[0,0],hand:[19,27],farHand:[15,26],cape:2},{near:[2,-3],far:[-2,0],body:[0,-1],hand:[15,27],farHand:[19,26],cape:1}];
+  const SKATE=[{near:[-7,-1],far:[3,0],body:[2,1],hand:[9,23],farHand:[25,22],cape:4},{near:[-2,0],far:[2,0],body:[1,0],hand:[15,26],farHand:[21,25],cape:3},
+    {near:[4,0],far:[-8,-1],body:[2,1],hand:[24,22],farHand:[11,24],cape:4},{near:[1,0],far:[-1,0],body:[1,0],hand:[19,26],farHand:[17,26],cape:3}];
+  const REST={hand:[17,27],farHand:[21,26]},BITE=[[24,22],[22,17],[22,17],[22,17],[23,20]],ACTS={
+    wave:[[{farHand:[27,18],face:'happy'},2],...[0,1,2].flatMap(()=>[[{farHand:[30,12],body:[0,-1],face:'happy'},4],[{farHand:[26,9],face:'happy'},4]]),[{farHand:[26,20]},2]], // the far arm, so it never hides the face
+    cheer:HERO_MOVES.victory,
+    throw:[[{body:[0,5],hand:[20,27],farHand:[24,27],near:[-1,0],far:[2,0]},5],[{body:[-3,1],hand:[5,16],farHand:[23,20],near:[-4,0],face:'shout',cape:-1},5],[{body:[4,1],hand:[27,19],farHand:[11,25],near:[-3,0],far:[6,0],face:'shout',cape:4},3],[{body:[4,1],hand:[24,27],farHand:[12,26],near:[-3,0],far:[6,0],face:'happy',cape:2},5],[{},2]],
+    hit:[[{body:[-5,1],head:[-1,0],hand:[21,20],farHand:[24,18],near:[-5,0],far:[-1,-1],cape:-3,face:'hurt'},4],[{body:[-3,1],hand:[19,26],near:[-3,0],cape:1,face:'hurt'},5],[{face:'happy'},8]],
+    eat:[[{hand:BITE[0]},10],[{hand:BITE[1],head:[0,1]},5],[{hand:BITE[2],face:'happy'},5],[{hand:BITE[3],head:[0,1],face:'happy'},5],[{hand:BITE[4],face:'happy'},14]],
+    warm:[[{hand:[25,23],farHand:[26,21],body:[0,1]},16],[{hand:[24,22],farHand:[26,22],face:'blink',body:[0,1]},3],[{hand:[25,22],farHand:[25,23],head:[0,1],body:[0,1]},16]],
+    look:[[{head:[-1,0]},50],[{head:[-1,0],face:'blink'},3],[{face:'happy',head:[-1,-1]},30]],
+    pat:[[{body:[2,3],hand:[26,24],face:'happy'},5],[{body:[2,3],hand:[23,26],face:'happy'},5],[{body:[2,3],hand:[26,24],face:'happy'},5],[{body:[2,3],hand:[23,26],face:'happy'},5]]};
+  const lengthOf=l=>l.reduce((n,q)=>n+q[1],0),poseAt=(l,k)=>{for(let i=0;i<l.length;i++){if(k<l[i][1])return i;k-=l[i][1]}return l.length-1};
+  function toCanvas(rows){
+    const c=document.createElement('canvas'),q=c.getContext('2d');c.width=rows[0].length;c.height=rows.length;const d=q.createImageData(c.width,c.height);
+    rows.forEach((r,y)=>r.forEach((h,x)=>{if(h){const i=(y*c.width+x)*4,n=parseInt(h.slice(1),16);d.data[i]=n>>16;d.data[i+1]=n>>8&255;d.data[i+2]=n&255;d.data[i+3]=255}}));q.putImageData(d,0,0);return c;
+  }
+  const busy=(p,tick)=>p.act&&tick-p.act.at<lengthOf(ACTS[p.act.k]);
+  function frameOf(p,tick){
+    let name,i,list;
+    if(busy(p,tick)){name=p.act.k;list=ACTS[name];i=poseAt(list,tick-p.act.at)}
+    else if(p.go!=null){const ice=onPond(p.x,p.y,.95);name=ice?'skate':'walk';i=ice?Math.floor(p.go/15)%4:Math.floor(p.go/5.2)%6}
+    else{name=p.rest||p.to&&p.to.act||'idle';list=name==='idle'?HERO_MOVES.idle:ACTS[name];i=poseAt(list,(tick+p.seed)%lengthOf(list))}
+    const key=name+i;let c=p.pics.get(key);
+    if(!c){const pose=name==='walk'?WALK[i]:name==='skate'?SKATE[i]:list[i][0];c=toCanvas(heroPixels(p.look,{...REST,...pose,bare:true}));p.pics.set(key,c)}
+    return[c,name,i];
+  }
+
+  // everything is drawn once, the first time somebody goes in
+  let art=null;
+  function draw(){
+    if(art)return art;const A=SquareArt,[b,f]=A.stall(),star=pxSheet(24,24);pineStar(star,12,12,0,8);
+    return art={ground:toCanvas(A.ground()),house:[0,1,2].map(k=>toCanvas(A.house(k))),tree:toCanvas(A.tree()),back:toCanvas(b),front:toCanvas(f),logs:toCanvas(A.logs()),table:toCanvas(A.table()),board:toCanvas(A.board()),lamp:toCanvas(A.lamp()),pines:[1,2,3,5].map(n=>toCanvas(A.pine(n))),star:toCanvas(star.done())};
+  }
+  const monPics=new Map();
+  function mon(kind,move,k){
+    const l=MONSTERS[kind].moves[move],i=poseAt(l,k%lengthOf(l)),key=kind+move+i;
+    if(!monPics.has(key))monPics.set(key,toCanvas(MONSTERS[kind].draw(l[i][0])));return monPics.get(key);
+  }
+  function patted(k){const i=Math.floor(k/7)%2,key='patted'+i;if(!monPics.has(key))monPics.set(key,toCanvas(kotatsuCat({eyes:i?'smug':'shut',hy:-i,ear:i})));return monPics.get(key)}
+  const MARKS={heart:['.XX.XX.','XXXXXXX','XXXXXXX','.XXXXX.','..XXX..','...X...'],note:['..XXXX','..X..X','..X..X','XXX.XX','XXX.XX']};
+  const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e};
+  const button=(cls,kids,fn)=>{const b=el('button',cls,kids);b.type='button';b.onclick=fn;return b};
+
+  // ---- opening it. box: where it goes; me: {id,look,nick:[a,b],words,stage}; people: the same, with here:true for those really there
+  function open(box,{me,people,lang=0,leave}){
+    const t=(k,v={})=>SQ_TEXT[k][lang].replace(/\{(\w)\}/g,(_,x)=>v[x]),nick=n=>NICK.adj[n[0]][lang]+(lang?'':' ')+NICK.animal[n[1]][lang];
+    const A=draw(),still=matchMedia('(prefers-reduced-motion: reduce)').matches,view=el('canvas','sq-view'),g=view.getContext('2d'),tags=el('div','sq-tags'),toast=el('div','toast sq-toast'),who=el('div','sq-who');
+    const make=p=>{const look=cleanLook(p.look);return{...p,seed:seedOf(p.id),pics:new Map(),look,top:52-heroPixels(look,{bare:true}).findIndex(r=>r.some(Boolean))}}; // top: how tall, hat and all
+    const self=Object.assign(make(me),{x:276,y:322,face:1,mine:true,here:true,go:null}),all=[self,...people.map(make)];
+    for(const p of all)if(p.here){p.tag=el('span','sq-tag'+(p.mine?' mine':''),nick(p.nick));tags.append(p.tag)}
+    const extra=el('span','sq-tag');extra.hidden=true;tags.append(extra);
+    const acts=[['wave','hand'],['cheer','note'],['ball','snowball']].map(([k,i])=>button('skill sq-act',[icon(i),el('span','',t(k))],()=>doAct(k)));
+    const stage=el('div','sq-stage',view,tags,el('div','sq-count',t('here',{n:all.filter(p=>p.here).length})),toast,button('exit sq-exit',t('back'),()=>{running=false;leave()}));
+    const root=el('div','square',stage,el('div','sq-bar',who,el('div','sq-acts',acts)));box.replaceChildren(root);
+    view.tabIndex=0;view.setAttribute('role','application');view.setAttribute('aria-label',t('square')+'. '+t('hint'));who.setAttribute('aria-live','polite');
+
+    let running=true,S=2,vw=1,vh=1,cx=0,cy=0,first=true,tick=0,drawn=-1,picked=null,walk=null,goal=null,balls=[],puffs=[],marks=[],after=[],glide=[];
+    const t0=performance.now(),keys=new Set(),poked={cat:-99,ball:-99,hen:-99};
+    const say=x=>{toast.textContent=x;toast.classList.remove('in');void toast.offsetWidth;toast.classList.add('in')};
+    const mark=(p,k,c)=>marks.push({p,k,c,at:tick}),act=(p,k)=>{p.act={k,at:tick}},later=(n,fn)=>after.push([tick+n,fn]),turn=p=>{self.face=p.x<self.x?-1:1};
+    const far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    function showWho(){
+      who.replaceChildren(...picked?[el('b','',nick(picked.nick)),el('span','',Scene.star(true,''),' '+t('words',{n:picked.words})),el('span','',t('stage',{n:picked.stage})),...picked.here?[el('span','sq-now',t('now'))]:[]]:[el('span','sq-hint',t('hint'))]);
+      extra.hidden=!picked||!!picked.here;if(picked)extra.textContent=nick(picked.nick);
+    }
+    // waving and cheering are answered; a snowball sometimes comes back
+    function doAct(k){
+      if(busy(self,tick)&&tick-self.act.at<8)return;
+      walk=null;self.go=null;self.rest='';const to=picked||all.filter(p=>p!==self).sort((a,b)=>far(a,self)-far(b,self))[0];
+      if(k==='ball'){act(self,'throw');if(to){turn(to);later(10,()=>throwAt(self,to))}return}
+      act(self,k);if(k==='cheer')mark(self,'note','#ffd43f');
+      if(to&&(picked||far(to,self)<90)){if(k==='wave')turn(to);later(14,()=>{act(to,k);if(k==='wave')to.face=self.x<to.x?-1:1;mark(to,k==='wave'?'heart':'note',k==='wave'?'#ff7f9c':'#ffd43f')})}
+    }
+    const throwAt=(a,b)=>balls.push({x:a.x+a.face*12,y:a.y-32,a,b,at:tick,n:Math.max(6,Math.round(far(a,b)/13))});
+    function land({a,b}){
+      puffs.push({x:b.x,y:b.y-26,at:tick});if(b.mine){walk=null;b.go=null}act(b,'hit');b.face=a.x<b.x?-1:1;
+      if(a.mine&&R(tick,b.seed)<.6)later(26,()=>{act(b,'throw');b.face=a.x<b.x?-1:1;later(10,()=>throwAt(b,a))});
+    }
+    const goTo=(x,y,then)=>{walk={r:route([self.x,self.y],[x,y]),d:0,then};self.act=null;self.rest=''};
+    const THINGS=[ // what you can tap: middle, half size, where to stand, what happens
+      [SQ.stall[0],SQ.stall[1]-30,46,34,84,236,()=>{self.face=1;poked.hen=tick;self.rest='eat';say(t('cake'));mark(self,'heart','#ff7f9c')}],
+      [SQ.cat[0]-12,SQ.cat[1]-12,34,20,438,230,()=>{self.face=1;act(self,'pat');poked.cat=tick;say(t('cat'));later(8,()=>marks.push({x:SQ.cat[0]-18,y:SQ.cat[1]-34,k:'heart',c:'#ff7f9c',at:tick}))}],
+      [SQ.ball[0],SQ.ball[1]-18,18,20,SQ.ball[0]-32,SQ.ball[1]+4,()=>{self.face=1;poked.ball=tick;say(t('snow'))}],
+      [SQ.table[0],SQ.table[1]-18,26,20,226,366,()=>{self.face=1;say(t('games'))}],
+      [SQ.board[0],SQ.board[1]-28,20,20,378,204,()=>say(t('news'))],
+      [SQ.fire[0],SQ.fire[1]-14,20,22,80,344,()=>{self.face=1;self.rest='warm'}]];
+    view.onpointerdown=e=>{
+      const b=view.getBoundingClientRect(),x=(e.clientX-b.left)/S+cx,y=(e.clientY-b.top)/S+cy;view.focus({preventScroll:true});
+      const p=all.filter(p=>p!==self&&Math.abs(p.x-x)<14&&y<p.y+6&&y>p.y-46).sort((a,b)=>b.y-a.y)[0];
+      if(p){picked=p;showWho();turn(p);const d=far(p,self);if(d>80){const k=(d-46)/d;goTo(self.x+(p.x-self.x)*k,self.y+(p.y-self.y)*k)}return}
+      picked=null;showWho();const q=THINGS.find(q=>Math.abs(q[0]-x)<q[2]&&Math.abs(q[1]-y)<q[3]);
+      if(q)return goTo(q[4],q[5],q[6]);
+      goTo(x,y);const end=walk.r.pts[walk.r.pts.length-1];goal={x:end[0],y:end[1],at:tick};
+    };
+    const KEYS={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],a:[-1,0],d:[1,0],w:[0,-1],s:[0,1]},keyOf=e=>e.key.length===1?e.key.toLowerCase():e.key;
+    view.onkeydown=e=>{const k=keyOf(e);if(KEYS[k]){keys.add(k);e.preventDefault()}else if(/^[123]$/.test(k)&&!e.repeat)doAct(['wave','cheer','ball'][k-1])};
+    view.onkeyup=e=>keys.delete(keyOf(e));view.onblur=()=>keys.clear();
+
+    // whole pixels, and always enough of them to fill the window
+    function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;S=Math.max(2,Math.ceil(Math.max(w/SQ.W,h/SQ.H)));vw=Math.ceil(w/S);vh=Math.ceil(h/S);view.width=vw;view.height=vh;view.style.width=vw*S+'px';view.style.height=vh*S+'px';first=true}
+    const watch=new ResizeObserver(fit);watch.observe(stage);showWho();fit();view.focus({preventScroll:true});
+
+    function move(dt){
+      const speed=onPond(self.x,self.y,.95)?92:66;let dx=0,dy=0;for(const k of keys){dx+=KEYS[k][0];dy+=KEYS[k][1]}
+      if(dx||dy){const l=Math.hypot(dx,dy);walk=null;self.act=null;self.rest='';[self.x,self.y]=out([self.x+dx/l*speed*dt,self.y+dy/l*speed*dt*.74]);if(dx)self.face=dx<0?-1:1;self.go=(self.go||0)+speed*dt;return}
+      if(!walk){self.go=null;return}
+      walk.d+=speed*dt;const[x,y,q]=along(walk.r,walk.d);self.x=x;self.y=y;if(Math.abs(q)>.1)self.face=q<0?-1:1;self.go=walk.d;
+      if(walk.d>=walk.r.total){const f=walk.then;walk=null;self.go=null;if(picked)turn(picked);if(f)f()}
+    }
+    // others keep to the clock; after stopping to wave they hurry to where they should be by now
+    function others(sec,dt){
+      for(const p of all)if(!p.mine){
+        if(busy(p,tick)){p.held=true;continue}
+        const x=p.x,y=p.y,face=p.face;stroll(p,sec);
+        if(p.held){const dx=p.x-x,dy=p.y-y,d=Math.hypot(dx,dy),s=110*dt;if(d>s){p.x=x+dx/d*s;p.y=y+dy/d*s;p.gone=(p.gone||0)+s;p.go=p.gone;p.face=Math.abs(dx)>2?(dx<0?-1:1):face}else p.held=false}
+      }
+    }
+    const px=x=>Math.round(x),dot=(x,y,c,w=1,h=1)=>{g.fillStyle=c;g.fillRect(px(x)-cx,px(y)-cy,w,h)};
+    function person(p){
+      const[c,name,i]=frameOf(p,tick),x=px(p.x)-cx,y=px(p.y)-cy,f=p.face;
+      if(onPond(p.x,p.y,.95)){g.save();g.globalAlpha=.22;g.translate(x,y+1);g.scale(f,-.55);g.drawImage(c,-33,-52);g.restore()} // a reflection in the ice
+      else{g.fillStyle='rgba(52,74,132,.42)';g.fillRect(x-9,y-2,19,4);g.fillRect(x-12,y-1,25,2)}
+      g.save();g.translate(x,y);g.scale(f,1);g.drawImage(c,f<0?-34:-33,-52);
+      if(name==='eat'){const a=BITE[i][0]-14,b=BITE[i][1]-37;g.fillStyle='#7a4426';g.fillRect(a-1,b-3,8,5);g.fillStyle='#e0a02e';g.fillRect(a,b-2,6,3);g.fillStyle='#ffd25e';g.fillRect(a,b-2,4,1)}
+      if(name==='throw'&&i<2){const[a,b]=[[5,-5],[-13,-20]][i];g.fillStyle='#8fa9d6';g.fillRect(a-1,b-1,6,6);g.fillStyle='#ffffff';g.fillRect(a,b,4,4)}
+      g.restore();
+      if(p===picked){const h=y-p.top-7+Math.round(Math.sin(tick*.25)*1.5);g.fillStyle='#ffd43f';for(let j=0;j<4;j++)g.fillRect(x-3+j,h+j,7-j*2,1)}
+    }
+    const see=(x,y,w,h)=>self.y<y-2&&Math.abs(self.x-x)<w&&self.y>y-h?.5:1; // what you are standing behind lets you show through
+    const pic=(c,x,y,ax,ay,fade=1)=>{g.globalAlpha=fade;g.drawImage(c,x-ax-cx,y-ay-cy);g.globalAlpha=1};
+    const beast=(c,[x,y],flip)=>{if(!flip)return pic(c,x,y,MON_X,MON_G);g.save();g.translate(x-cx,y-cy);g.scale(-1,1);g.drawImage(c,-MON_X,-MON_G);g.restore()};
+    const BULB=['#ffe27a','#ff7f9c','#7fdcff','#9adf95'];
+    const scenery=add=>{
+      SQ.houses.forEach(([x,y,k],n)=>add(y,()=>{
+        pic(A.house[k],x,y,46,88);if(still)return;
+        for(let i=0;i<5;i++){const u=((tick+i*16+n*31)%80)/80,s=2+Math.round(u*4);g.globalAlpha=.55*(1-u);dot(x+17+Math.sin(u*5+n)*4+u*9,y-78-u*34,'#dbe6fa',s,s)}g.globalAlpha=1;
+      }));
+      add(SQ.tree[1],()=>{
+        const[x,y]=SQ.tree,f=see(x,y,50,130);pic(A.tree,x,y,62,128,f);g.globalAlpha=f;
+        SquareArt.BULBS.forEach(([a,b,c],i)=>{const on=still||(Math.floor(tick/12)+i)%4!==0;dot(x+a,y-128+b,on?BULB[c]:SquareArt.C.pine[1],3,3);if(on)dot(x+a,y-128+b,'#ffffff')});
+        pic(A.star,x,y-128,12,14,f);
+      });
+      add(SQ.stall[1],()=>{
+        const[x,y]=SQ.stall,f=see(x,y,44,70),k=tick-poked.hen;pic(A.back,x,y,52,80,f);if(f===1)beast(k<12?mon('penguin','hurt',k):mon('penguin','idle',tick),[x-4,y-14],true);pic(A.front,x,y,52,80,f);if(still)return;
+        for(let i=0;i<3;i++){const u=((tick+i*13)%40)/40;g.globalAlpha=(1-u)*.8*f;dot(x+20+i*8+Math.sin(u*7+i)*2,y-31-u*13,'#ffffff',1,2)}g.globalAlpha=1;
+      });
+      add(SQ.fire[1],()=>{pic(A.logs,...SQ.fire,50,24);SquareArt.flame(dot,SQ.fire[0],SQ.fire[1]-2,still?9:tick)});
+      add(SQ.table[1],()=>pic(A.table,...SQ.table,40,44));
+      add(SQ.board[1],()=>pic(A.board,...SQ.board,25,48,see(...SQ.board,18,44)));
+      add(SQ.cat[1],()=>{const k=tick-poked.cat;beast(k<70?patted(k):mon('kotatsu','idle',tick),SQ.cat)});
+      add(SQ.ball[1],()=>{const k=tick-poked.ball;beast(k<14?mon('snowball','hurt',k):mon('snowball','idle',tick),SQ.ball)});
+      for(const[x,y]of SQ.lamps)add(y,()=>{pic(A.lamp,x,y,13,68);g.globalAlpha=.16;dot(x-14,y-62,'#ffdf90',29,20);dot(x-10,y-66,'#ffdf90',21,28);g.globalAlpha=1});
+      SQ.pines.forEach(([x,y],n)=>add(y,()=>pic(A.pines[n],x,y,35,94,see(x,y,30,94))));
+    };
+    function overhead(now){
+      const part=(now-t0)/50;
+      balls=balls.filter(q=>{
+        const u=(part-q.at)/q.n;if(u>=1){land(q);return false}
+        const x=q.x+(q.b.x-q.x)*u,y=q.y+(q.b.y-26-q.y)*u-Math.sin(u*Math.PI)*Math.min(46,q.n*2.2);dot(x-3,y-2,'#7d9bd0',6,5);dot(x-2,y-3,'#7d9bd0',4,7);dot(x-2,y-2,'#ffffff',4,4);return true});
+      puffs=puffs.filter(q=>{
+        const k=tick-q.at;if(k>16)return false;
+        for(let i=0;i<14;i++){const a=R(i,q.at)*TAU,v=1+R(i,3)*2.4,s=k<7?3:2;dot(q.x+Math.cos(a)*v*k,q.y+Math.sin(a)*v*k*.7+k*k*.1,i%3?'#ffffff':'#b3cbef',s,s)}return true});
+      marks=marks.filter(q=>{
+        const k=tick-q.at;if(k>26)return false;const m=MARKS[q.k],x=(q.p?q.p.x:q.x)-4,y=(q.p?q.p.y-q.p.top-9:q.y)-Math.min(8,k*.6),each=f=>m.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='X')f(i,j)}));
+        each((i,j)=>{dot(x+i-1,y+j,'#0c1335',3,1);dot(x+i,y+j-1,'#0c1335',1,3)});each((i,j)=>dot(x+i,y+j,j<1?'#ffffff':q.c));return true});
+      if(!still)for(let i=0;i<70;i++){const z=R(i,21),s=z>.8?2:1,X=R(i,22)*vw+Math.sin(tick*.03+i)*8+part*.12*z-cx*(.3+z*.5),Y=R(i,23)*vh+part*(.35+z*.75)-cy*(.3+z*.5);g.globalAlpha=.5+z*.5;g.fillStyle='#ffffff';g.fillRect(px((X%vw+vw)%vw),px((Y%vh+vh)%vh),s,s)}
+      g.globalAlpha=1;
+    }
+    const place=(e,p)=>{const x=(p.x-cx)*S,y=(p.y-cy-p.top-(p===picked?9:3))*S;e.style.visibility=x<-40||x>vw*S+40||y<0||y>vh*S?'hidden':'';e.style.transform=`translate(${px(x)}px,${px(y)}px) translate(-50%,-100%)`};
+    let last=t0,fx=0,fy=0;
+    function loop(now){
+      if(!running||!root.isConnected){watch.disconnect();running=false;return}requestAnimationFrame(loop);
+      const dt=Math.min(.1,(now-last)/1000);if(dt<.015)return;last=now;if(document.hidden)return;
+      tick=Math.floor((now-t0)/50);others(Date.now()/1000,dt);move(dt);
+      const due=after.filter(q=>tick>=q[0]);after=after.filter(q=>tick<q[0]);for(const q of due)q[1]();
+      // the view follows you and stops at the edges
+      const wx=clamp(self.x-vw/2,0,Math.max(0,SQ.W-vw)),wy=clamp(self.y-vh*.6,0,Math.max(0,SQ.H-vh)),e=first?1:1-Math.exp(-dt*6);fx+=(wx-fx)*e;fy+=(wy-fy)*e;first=false;cx=px(fx);cy=px(fy);
+      g.imageSmoothingEnabled=false;g.drawImage(A.ground,-cx,-cy);
+      if(tick!==drawn){for(const p of all)if(p.go!=null&&onPond(p.x,p.y,.9))glide.push([p.x,p.y,tick]);glide=glide.filter(q=>tick-q[2]<34);drawn=tick}
+      for(const[x,y,a]of glide){g.globalAlpha=Math.max(0,1-(tick-a)/34);dot(x-1,y,'#e6f8ff',3,1)}g.globalAlpha=1;
+      if(goal&&walk&&tick-goal.at<60){const r=3+(tick-goal.at)%14*.5;for(let a=0;a<14;a++)dot(goal.x+Math.cos(a/14*TAU)*r*1.7,goal.y+Math.sin(a/14*TAU)*r*.8,'#d8234a',a%2?1:2,1)}
+      const L=all.map(p=>[p.y,()=>person(p)]);scenery((y,f)=>L.push([y,f]));L.sort((a,b)=>a[0]-b[0]);for(const q of L)q[1]();
+      overhead(now);for(const p of all)if(p.tag)place(p.tag,p);if(picked&&!picked.here)place(extra,picked);
+    }
+    others(Date.now()/1000,0);requestAnimationFrame(loop);
+    return{self,all,goTo,act:doAct,pick:p=>{picked=p;showWho()},peek:()=>({S,cx,cy,vw,vh,walk,balls:balls.length}),close(){running=false}};
+  }
+
+  // ---- choosing a nickname first. done([adjective,animal])
+  function choose(box,{look,lang=0,nick=null,done,leave}){
+    const t=k=>SQ_TEXT[k][lang],any=n=>Math.floor(Math.random()*n),lists=[NICK.adj,NICK.animal],cur=nick?nick.slice():lists.map(l=>any(l.length)),names=[el('b','sq-word'),el('b','sq-word')],me=heroCanvas(cleanLook(look),'big-hero');
+    const fill=()=>names.forEach((e,i)=>{e.textContent=lists[i][cur[i]][lang]});
+    const row=i=>{const step=(d,s,l)=>{const b=button('plain sq-step',s,()=>{const n=lists[i].length;cur[i]=(cur[i]+d+n)%n;fill()});b.setAttribute('aria-label',l[lang]);return b};return el('div','sq-row',step(-1,'‹',['Previous','前へ']),names[i],step(1,'›',['Next','次へ']))};
+    fill();for(const e of names)e.setAttribute('aria-live','polite');
+    box.replaceChildren(el('div','sq-pick',el('div','sq-me',me),el('div','card',el('h1','',t('pickTitle')),row(0),row(1),button('plain small-btn',t('surprise'),()=>{lists.forEach((l,i)=>{cur[i]=any(l.length)});fill();me.play('victory')}),button('main',t('enter'),()=>done(cur.slice()))),button('exit',t('back'),leave)));
+  }
+  return{open,choose,route,stroll,out,spot,seedOf,SPOTS};
+})();
+if(typeof module!=='undefined')module.exports={Square,NICK,SQ_TEXT};

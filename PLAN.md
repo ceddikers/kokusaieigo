@@ -302,6 +302,10 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   Each student's right answers do damage whenever they play, so nobody has to be online at the same time. The Sheet can
   hold the shared health bar. Everyone who helped gets the same reward, so weaker students are not left out.
   Not before 12/25.
+- **The village square, started 12/14 (you asked for it):** the place, walking, nicknames, waving, cheering and snowballs work in a
+  try-out page with made-up students, `tools/square.html`. Not in the game yet and not connected to anything. Code: `js/square-art.js`
+  (the place), `js/square.js` (people), `css/square.css`; check with `node tools/test-square.js`. Others stroll by the clock, so all
+  screens agree without messages. Still open: how students really see each other, and the board games.
 - **The village square:** a snowy place where everyone's characters stand around together. Refreshed when opened and
   about once a minute from the Sheet, so it looks busy even when few are online. Tap a character to see their look and
   stars. Ready-made reactions only (wave, cheer, snowball); no typed chat. Never shows missed quizzes or low scores.

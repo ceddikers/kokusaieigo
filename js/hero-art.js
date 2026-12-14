@@ -91,6 +91,7 @@ function heroPixels(look={},pose={}){
   const elbow=[(shoulder[0]+hand[0])/2-1,(shoulder[1]+hand[1])/2+1.5]; // elbows bend back and down
   const a=P.blade*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a);
   function sword(){
+    if(P.bare)return; // nobody carries a weapon in the village square
     if(arm==='mug'){part(P.mug||[['cCcccc...'],['wwwwwww..'],['wwwwwWooo'],['wRwRwW..o'],['wRRRwW..o'],['wwRwwWoo.'],['wwwwWW...'],['.oWWW....']].flatMap(([m],j)=>[...m].flatMap((c,i)=>c==='.'?[]:[[Math.round(hand[0])+i-1,Math.round(hand[1])+j-5,{c:'#6d4433',C:'#bf8a55',o:'#bcc5d8',R:C.red[2],w:'#ffffff',W:'#bcc5d8'}[c]]])),1);return}
     if(arm!=='sword'){
       const b=[],h=[];

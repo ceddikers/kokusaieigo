@@ -12,6 +12,9 @@ const ICONS={
   gold:['....oooo....','..ooYYYYoo..','.oYYwwYYYYo.','.oYwyyyyYyo.','oYYwyooyyyyo','oYYyyooyyyyo','oYYyyooyyyyo','oYYyyooyyyyo','.oYyyyyyyyo.','.oyyyyyyyyo.','..ooyyyyoo..','....oooo....'],
   frost:['.....ii.....','..i.iwwi.i..','..ii.ww.ii..','...iiwwii...','.i..iwwi..i.','iwwwwwwwwwwi','iwwwwwwwwwwi','.i..iwwi..i.','...iiwwii...','..ii.ww.ii..','..i.iwwi.i..','.....ii.....'],
   cocoa:['...w..w.....','..w..w......','...w..w.....','............','.cwcwwcwc...','.rccccccrrr.','.rRRRRRRr.r.','.rRRwwRRr.r.','.rRRwwRRrrr.','.rRRRRRRr...','..rRRRRr....','...rrrr.....'],
+  hand:['....oo.oo...','...oYyoYyo..','.o.oYyoYyoo.','oYooYyoYyoYo','oYyoYyoYyoYo','oYyooYyYyYyo','.oYyYYYYYYyo','.oYYYYYYYYyo','..oYYYYYYyo.','..oYYYYYYyo.','...oYYYYyo..','....ooooo...'],
+  note:['....oooooooo','....oYYYYYYo','....oYYYYYYo','....oyooooyo','....oyo..oyo','....oyo..oyo','....oyo..oyo','.oooyyo.ooyo','oYYyyyooYyyo','oYyyyyooYyyo','.oyyyo.oyyo.','..ooo...oo..'],
+  snowball:['............','...iiiiii...','..iwwwwwSi..','.iwwwwwwSSi.','.iwwwwwwSSi.','iwwwwwwwSSsi','iwwwwwwSSSsi','.iwwwwSSSsi.','.iSSSSSSssi.','..iSSSssSi..','...iiiiii...','............'],
   bell:['.....oo.....','....oYYo....','...oYwyyo...','..oYwyyyyo..','..oYwyyyyo..','..oYwyyyyo..','.oYYwyyyyyo.','.oYwyyyyyyo.','oYYYYyyyyyyo','oooooooooooo','....oyyo....','.....oo.....'],
 };
 const ICON_C={w:'#ffffff',S:'#d6ecff',s:'#86b4e6',y:'#ffb52e',Y:'#ffe27a',b:'#c0763a',o:'#8a4f12',r:'#8e1e3c',R:'#f0476a',p:'#ff9fb0',i:'#7fdcff',c:'#b9825a'};
