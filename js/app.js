@@ -99,29 +99,39 @@
       }),...(many?[button('pick more',[el('b','',(page+1)+' / '+pages),el('span','',t('more'))],()=>{page++;fill()})]:[]));
     }
     fill();
-    return el('div','card creator',spot('STYLE',me,button('plain small-btn',t('surprise'),()=>{look=randomLook((p,k)=>!locked(p,k));view=()=>creator(look,tab);me.wear(look);fill()})),
+    return el('div','creator card',spot('STYLE',me,button('plain small-btn',t('surprise'),()=>{look=randomLook((p,k)=>!locked(p,k));view=()=>creator(look,tab);me.wear(look);fill()})),
       el('div','',pop('h1','',t('make')),tabs,grid,button('main',t('looksGood'),()=>{Store.set('look.'+num,look);show(home,true)})));
   }
 
   const chevrons=()=>{const c=el('span','go',el('i'),el('i'),el('i'));c.setAttribute('aria-hidden','true');return c};
+  // the student's own card: face, number, level and gold
+  function badge(){
+    const s=PracticeCore.load(Store.get('prac.'+num)),face=el('canvas','hero head');heroPaint(face,myLook(),{},'hat');face.setAttribute('aria-hidden','true');
+    const xp=el('i');xp.style.width=Math.round(100*Math.min(1,s.xp/PracticeCore.need(s.level)))+'%';
+    return el('div','badge',el('div','face',face),el('div','who',el('b','plate',t('hello',{n:num})),el('div','level',el('span','',t('level',{n:s.level})),el('div','bar xp',xp)),el('span','coins',icon('gold'),s.gold<1e4?String(s.gold):s.gold<1e6?Math.floor(s.gold/1e3)+'k':(s.gold/1e6).toFixed(1)+'m')),
+      button('mini',t('change'),()=>{num='';Store.set('num','');show(signIn)}));
+  }
+  const big=(name,label,small,fn)=>button('main',[icon(name),el('span','words',label,el('small','',small)),chevrons()],fn),tile=(name,label,fn,small)=>button('row',[icon(name),el('span','',label),small&&el('small','',small)],fn);
   function home(cheer){
-    const{date}=now(),q=Store.quiz(num,date);let msg,go=null;
+    const{date}=now(),q=Store.quiz(num,date),free=PracticeCore.open(date,q);let msg,go=null,seen=null;
     if(date<C.FIRST)msg='before';
     else if(date>C.LAST)msg='after';
     else if(q&&q.elsewhere)msg=q.fin?'doneElse':'elsewhere';
-    else if(q&&q.done){msg='doneToday';go=button('row',t('review'),()=>show(result,date))}
-    else{msg=C.OPTIONAL.includes(date)?'optional':'about';go=button('main',[el('span','',t(q?'cont':'start'),el('small','',t('short'))),chevrons()],()=>q?show(question,date):show(ready))}
+    else if(q&&q.done){msg='doneToday';seen=tile('scroll',t('tileAnswers'),()=>show(result,date));seen.setAttribute('aria-label',t('review'))}
+    else{msg=C.OPTIONAL.includes(date)?'optional':'about';go=big('scroll',t(q?'cont':'start'),t('short'),()=>q?show(question,date):show(ready))}
     const strip=el('div','days',C.days.map(d=>{
       const r=Store.quiz(num,d),[,m,dd]=d.split('-');
       return el('div','day'+(d===date?' now':'')+(r&&(r.done||r.fin)?' done':''),el('span','',+m+'/'+ +dd),el('b','',r&&(r.done||r.fin)?[Scene.star(true,''),el('span','',r.done?r.score:'')]:r?'…':''));
     }));
     const me=heroCanvas(myLook(),'big-hero',cheer===true&&'victory');if(cheer===true)view=()=>home();
-    const free=PracticeCore.open(date,q),soon=button('row',free?t('practice'):[t('practice'),el('small','',t('practiceLater'))],practise);soon.disabled=!free;
-    return el('div','home',spot('WINTER',me,el('div','id',el('div','plate',t('hello',{n:num})),button('mini',t('change'),()=>{num='';Store.set('num','');show(signIn)}))),
-      el('div','menu',msg!=='about'&&el('div','tag',t(msg,{s:q&&q.score})),go,soon,
-        button('row',t('ranks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()});show(board)}),
-        button('row',t('dress'),()=>show(creator,myLook(),'style'))),
-      el('section','ribbon',el('h2','',t('days')),strip));
+    // the big button is what to do now: the quiz first, then practice
+    let soon=null;if(go){soon=tile(free?'atk':'lock',t('practice'),practise,!free&&t('practiceLater'));soon.disabled=!free}else go=big('atk',t('practice'),t('practiceHow'),practise);
+    return el('div','home',spot('WINTER',me),badge(),
+      el('div','menu',msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score})),go,
+        el('div','tiles',soon||seen,
+          tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()});show(board)}),
+          tile('shirt',t('tileDress'),()=>show(creator,myLook(),'style')))),
+      el('section','ribbon card',el('h2','',t('days')),strip));
   }
 
   const practise=()=>{Practice.open(num,myLook(),progress().quizzes);show(practice)};
@@ -164,9 +174,9 @@
       Store.saveQuiz(num,date,q);show(q.done?result:question,date);
     };
     // the character walks from stone to stone towards the star
-    const head=el('canvas','head');head.dataset.hero='';const at=(e,k)=>{e.style.left=k*10+'%';return e};heroPaint(head,myLook(),{},'hat');
-    const top=el('div','walk',el('span','q',t('q',{i:i+1})),el('div','path',q.qs.map((_,k)=>at(el('i',k<i?'past':''),k)),Scene.star(true,'goal'),at(head,i)));
-    top.lastChild.setAttribute('aria-hidden','true');
+    const head=heroCanvas(myLook(),'walker');head.dataset.hero='';const at=(e,k)=>{e.style.left=k*10+'%';return e};
+    const top=el('div','walk',el('div','path',q.qs.map((_,k)=>at(el('i',k<i?'past':''),k)),Scene.star(true,'goal'),at(head,i))),count10=()=>el('span','q',t('q',{i:i+1}));
+    top.setAttribute('aria-hidden','true');
     if(cur.k==='type'){
       const inp=el('input','answer');
       Object.assign(inp,{type:'text',autocomplete:'off',spellcheck:false,maxLength:40,enterKeyHint:'next'});
@@ -177,20 +187,20 @@
       const slots=C.slots(w),count=t('letters',{n:C.letters(w)});
       const hint=el('p','slots',slots.map(c=>el('span',c==='_'?'gap':'',c===' '?' ':c==='_'?'':c)));
       hint.setAttribute('aria-label',slots.join('').replace(/_.*/,'')+'…, '+count);
-      const form=el('form','card typing',top,el('div','split',el('div','',el('h1','',t('typeIt')),meanings(w)),
+      const form=el('form','card typing',count10(),el('div','split',el('div','',el('h1','',t('typeIt')),meanings(w)),
         el('div','',hint,el('p','soft mid count',count),inp,go,button('plain',t('skip'),()=>answer('')))));
       form.onsubmit=e=>{e.preventDefault();if(inp.value.trim())answer(inp.value.trim())};
-      return form;
+      return el('div','quiz',form,top);
     }
     const s=sent.get(cur.n),[a,b]=s.en.split('____');let pick=null;
     const go=button('main',t(last?'finish':'next'),()=>pick&&answer(pick));go.disabled=true;
     const gap=el('span','blank',' ');
-    const opts=cur.c.map((n,k)=>button('choice',[el('span','key',k+1),word.get(n).w],e=>{
+    const opts=cur.c.map((n,k)=>button('choice k'+k,[el('span','key',k+1),wordLabel(word.get(n).w)],e=>{
       pick=n;go.disabled=false;gap.textContent=word.get(n).w;
       opts.forEach(o=>{const on=o===e.currentTarget;o.classList.toggle('on',on);o.setAttribute('aria-pressed',on)});
     }));
     const en=el('p','en',a,gap,b);en.lang='en';const ja=el('p','ja',s.ja);ja.lang='ja';
-    return el('div','card',top,el('div','split',el('div','',el('h1','',t('pick')),en,ja),el('div','',el('div','choices',opts),go,el('p','soft keys',t('keys')))));
+    return el('div','quiz',el('div','card',count10(),el('div','split',el('div','say',el('h1','',t('pick')),en,ja),el('div','',el('div','choices',opts),go))),top);
   }
   // sends what is waiting, and updates the line on the results page once it has gone
   const send=()=>Store.flush().then(()=>{const p=root.querySelector('.sent');if(p&&p.dataset.id&&!Store.waiting(p.dataset.id))p.textContent=t('saved')});

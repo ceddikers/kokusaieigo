@@ -1,7 +1,7 @@
 'use strict';
 // The leaderboard: the top three stand on blocks, everyone else is in pages under them. Ranked by words mastered.
 const Board=(()=>{
-  const CLASSES=['11','12','13'],ROW=46;
+  const CLASSES=['11','12','13'],row=()=>parseFloat(getComputedStyle(document.documentElement).fontSize)*2.9;
   let rows=null,state='',group='',page=0,at=0;
   const better=(a,b)=>b[1]-a[1]||b[2]-a[2]||b[3]-a[3]; // words, then stage, then level; the same on all three = the same place
   function ranked(list){const l=list.slice().sort((a,b)=>better(a,b)||a[0]-b[0]);let place=0;return l.map((r,i)=>{if(!i||better(l[i-1],r))place=i+1;return{num:String(r[0]),words:r[1],stage:r[2],level:r[3],quizzes:r[4],look:r[5],place}})}
@@ -42,7 +42,7 @@ const Board=(()=>{
     }
     draw();
     // as many lines as the window has room for, so the page itself never scrolls
-    new ResizeObserver(()=>{const n=Math.max(1,Math.floor(list.clientHeight/ROW));if(n!==fit){const first=page*fit;fit=n;page=Math.floor(first/n);fill()}}).observe(list);
+    new ResizeObserver(()=>{const n=Math.max(1,Math.floor(list.clientHeight/row()+.02));if(n!==fit){const first=page*fit;fit=n;page=Math.floor(first/n);fill()}}).observe(list);
     const note=state&&rows?el('p','soft old',t(state==='boardSoon'?'boardSoon':'boardKept')):el('p','soft',t('rankBy'));
     return el('div','board',spot('RANK',podium),el('section','card',el('h1','',t('ranks')),note,tabs,list,pager,you),button('exit',t('exit'),leave));
   }

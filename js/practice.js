@@ -168,7 +168,7 @@ const Practice=(()=>{
         body.append(el('p','slots',QuizCore.slots(w).map(c=>el('span',c==='_'?'gap':'',c===' '?' ':c==='_'?'':c))));const f=el('form','typed',inp,go,button('plain',t('skip'),()=>done('')));
         f.onsubmit=e=>{e.preventDefault();if(inp.value.trim())done(inp.value.trim())};inp.classList.toggle('good',P.phase==='right');reply.append(f);if(!over)setTimeout(()=>inp.isConnected&&inp.focus({preventScroll:true}));
       }else{
-        const opts=q.c.map((n,i)=>{const b=button('choice'+((q.k==='ej'?R.brief(word.get(n)).length>7:word.get(n).w.length>11)?' tight':''),[el('span','key',i+1),el('span','lab',q.k==='ej'?R.brief(word.get(n)):word.get(n).w)],()=>done(n));b.lang=q.k==='ej'?'ja':'en';b.disabled=over;if(over&&n===q.n)b.classList.add('good');else if(over&&n===P.given)b.classList.add('bad');return b});
+        const opts=q.c.map((n,i)=>{const b=button('choice k'+i+((q.k==='ej'&&R.brief(word.get(n)).length>7)?' tight':''),[el('span','key',i+1),q.k==='ej'?el('span','lab',R.brief(word.get(n))):wordLabel(word.get(n).w)],()=>done(n));b.lang=q.k==='ej'?'ja':'en';b.disabled=over;if(over&&n===q.n)b.classList.add('good');else if(over&&n===P.given)b.classList.add('bad');return b});
         reply.append(el('div','choices',opts));
       }
       if(P.phase==='wrong'){

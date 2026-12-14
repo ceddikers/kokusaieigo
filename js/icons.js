@@ -1,6 +1,10 @@
 'use strict';
 // Small pixel icons for buttons, so they need fewer words. Each is 12 by 12.
 const ICONS={
+  scroll:['.oooooooo...','oYwwwwwwYo..','oYwwwwwwYo..','.owNNNNwo...','.owwwwwwo...','.owNNNNwo...','.owwwwwwo...','.owNNNwwo...','.owwwwwwooo.','.owwwwwwYYYo','oYYYYYYYYYYo','.oooooooooo.'],
+  trophy:['.oooooooooo.','ooYYYYYYyyoo','oYoYwYYyyoyo','oYoYwYYyyoyo','oYoYwYYyyoyo','.ooYwYYyyoo.','...oYYyyo...','....oYyo....','.....oo.....','....oYyo....','..oYYYYyyo..','..oooooooo..'],
+  shirt:['...oo..oo...','.ooRRooRRoo.','oRRRRRRRRRRo','oRRpRRRRRRRo','oRRpRRRRRRRo','.oopRRRRRoo.','..opRRRRRo..','..opRYYRRo..','..opRYYRRo..','..oRRRRRRo..','..oRRRRRRo..','..oooooooo..'],
+  lock:['....oooo....','...osssso...','..oso..oso..','..oso..oso..','..oso..oso..','.oooooooooo.','.oYYYYYYYyo.','.oYYYooYYyo.','.oYYYooYYyo.','.oYYYooYYyo.','.oyyyyyyyyo.','.oooooooooo.'],
   crown:['............','............','.o...oo...o.','oYo.oYYo.oyo','oYyooYyooyyo','oYyyYyyyyyyo','oYyyyyyyyyyo','oYyRyyiyyRyo','oYyyyyyyyyyo','.oooooooooo.','.oYyyyyyyyo.','.oooooooooo.'],
   star:['.....oo.....','....oYYo....','....oYyo....','oooooYyooooo','oYYYYwyyyyyo','.oYwwyyyyyo.','..oYyyyyyo..','..oYyyyyyo..','.oYyyooyyyo.','.oyyo..oyyo.','.ooo....ooo.','............'],
   sound:['............','.....ww.....','....www..w..','...wwww...w.','.wwwwww.w..w','.wwwwww..w.w','.wwwwww..w.w','.wwwwww.w..w','...wwww...w.','....www..w..','.....ww.....','............'],
@@ -28,18 +32,21 @@ function icon(name){
   ICONS[name].forEach((r,y)=>[...r].forEach((k,x)=>{if(k!=='.'){g.fillStyle=ICON_C[k];g.fillRect(x,y,1,1)}}));return c;
 }
 // shrinks what is inside a box, a little at a time, until it fits
+const wordLabel=w=>{const l=document.createElement('span');l.className='lab word';l.textContent=w;l.style.setProperty('--n',Math.max(...w.split(/[ -]/).map(x=>x.length)));if(w.length>9)l.className+=' long';return l};
 function fitBox(box,least=.55){const e=box.firstElementChild;if(!e||!box.clientHeight)return false;e.style.zoom='';for(let z=1;z>least&&(box.scrollHeight>box.clientHeight+1||box.scrollWidth>box.clientWidth+1);z-=.05)e.style.zoom=z.toFixed(2);return true}
-// The height really left on the screen, also with a phone's keyboard open. keys-up: a keyboard is covering the lower part.
+// The screen works like a game's: everything is measured in one unit (rem) that grows and shrinks with the window, so it always fits.
+// html.land: wider than tall, the side-by-side layout. --vh: the height really left, also with a phone's keyboard open.
+// keys-up: a keyboard covers the lower part; nothing changes size for it. --lost: what it took, so the scenery behind stays put.
 // --vt: how far an iPhone has pushed the page up to show the box being typed in; the page moves along, so it stays in view.
 (()=>{
-  const v=window.visualViewport;if(!v)return;const root=document.documentElement,full={},tall={}; // the tallest the window has been, for each width
+  const v=window.visualViewport,root=document.documentElement,full={},tall={};
   const set=()=>{
-    if(v.scale>1.02)return;const a=document.activeElement,typing=!!a&&a.tagName==='INPUT',w=innerWidth,h=Math.round(v.height);full[w]=Math.max(full[w]||0,h);
-    const up=typing&&(h<full[w]*.8||h<w*1.45&&h<520);root.style.setProperty('--vh',h+'px');root.classList.toggle('keys-up',up);
-    // --page and --lost: the screen's height without the keyboard, and what it took, so the scenery behind stays where it was
-    if(!up)tall[w]=[h,innerHeight];const[p,i]=tall[w]||[full[w],innerHeight];root.style.setProperty('--page',(up?p:h)+'px');root.style.setProperty('--lost',(up?Math.max(0,i-innerHeight):0)+'px');
-    for(const n of[260,440])root.classList.toggle('low'+n,up&&h<=n);
-    if(up||document.querySelector('.practice'))scrollTo(0,0);root.style.setProperty('--vt',up?Math.max(0,Math.round(v.pageTop))+'px':'0px');
+    if(v&&v.scale>1.02)return;const a=document.activeElement,typing=!!a&&a.tagName==='INPUT'&&!a.readOnly,w=innerWidth,h=Math.round(v?v.height:innerHeight);full[w]=Math.max(full[w]||0,h);
+    const up=typing&&h<full[w]*.8;if(!up)tall[w]=[h,innerHeight];const[page,inner]=tall[w]||[full[w],innerHeight],land=w>page;
+    const unit=land?Math.max(12.5,Math.min(w/56,page/33,24)):Math.max(12.5,Math.min(w/24.4,page/41.5,22)),put=(k,x)=>root.style.setProperty(k,x);
+    root.style.fontSize=unit.toFixed(2)+'px';root.classList.toggle('land',land);root.classList.toggle('squat',land&&page/unit<30);root.classList.toggle('keys-up',up);for(const n of[260,440])root.classList.toggle('low'+n,up&&h<=n);
+    put('--vh',h+'px');put('--page',page+'px');put('--lost',(up?Math.max(0,inner-innerHeight):0)+'px');
+    scrollTo(0,0);put('--vt',up&&v?Math.max(0,Math.round(v.pageTop))+'px':'0px');
   };
-  v.addEventListener('resize',set);v.addEventListener('scroll',set);document.addEventListener('focusin',set);document.addEventListener('focusout',()=>setTimeout(set,200));set();
+  if(v){v.addEventListener('resize',set);v.addEventListener('scroll',set)}addEventListener('resize',set);document.addEventListener('focusin',set);document.addEventListener('focusout',()=>setTimeout(set,200));set();
 })();

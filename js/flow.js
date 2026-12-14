@@ -51,7 +51,7 @@ const Flow=(()=>{
       const same=main.querySelector('.title')&&now.querySelector('.title');
       if(same)main.querySelectorAll('.big-logo,.subtitle,.party').forEach(e=>e.style.visibility='hidden');
       if(btn)btn.style.visibility='hidden';
-      [...main.querySelectorAll(same?'.card':'.card,.menu>*,.ribbon,.arena,.skills,.shop,.exit,.big-logo,.subtitle,.party,.result>.main')].forEach((e,i)=>gone.push(play(e,[{transform:'none'},{transform:`translateX(${away}px)`}],210,{delay:i*18,easing:OUT,fill:'both'})));
+      [...main.querySelectorAll(same?'.card':'.card,.badge,.walk,.menu>*,.arena,.skills,.shop,.exit,.big-logo,.subtitle,.party,.result>.main')].forEach((e,i)=>gone.push(play(e,[{transform:'none'},{transform:`translateX(${away}px)`}],210,{delay:i*18,easing:OUT,fill:'both'})));
       // the band of ice slides from its old place to its new one, or sweeps off if there is no next one
       const next=now.querySelector('.spot .band');now.querySelectorAll('.id,.spot .small-btn').forEach(e=>follow(e,0));
       const lean=e=>getComputedStyle(e).transform;
@@ -59,13 +59,13 @@ const Flow=(()=>{
       until(old,gone);
       if(next){const n=box(next),b=lean(next),x=bandAt?bandAt.left+bandAt.width/2-n.left-n.width/2:innerWidth*.7;if(Math.abs(x)>2)play(next,[{transform:`translateX(${x}px) ${b}`},{transform:b}],460)}
 
-      const main2=now.querySelector('.menu .main,.menu .row'),card=now.querySelector('.card');
+      const main2=now.querySelector('.menu .main,.menu .row'),card=now.querySelector('.card:not(.ribbon)');
       if(card){
-        if(from){grow(card,'::before',from,'translate(7px,8px)');grow(card,'::after',from,'',{delay:60});[...card.children].forEach(follow)}
+        if(from){grow(card,'::before',from,'');[...card.children].forEach(follow)}
         else play(card,[{transform:`translateX(${-away}px)`},{transform:'none'}],460);
         now.querySelectorAll('.review').forEach(e=>play(e,[{transform:'translateY(70vh)'},{transform:'none'}],520,{delay:120}));
       }else if(main2){
-        main2.style.animation='none';if(from){grow(main2,'::before',from,'skewX(-12deg)');[...main2.children].forEach(follow)}
+        main2.style.animation='none';if(from){grow(main2,'::before',from,'');[...main2.children].forEach(follow)}
       }
 
       const to=hero(now);
@@ -86,9 +86,9 @@ const Flow=(()=>{
   // from one question to the next: the character hops to the next stone
   function walk(root){
     if(still)return;
-    const h=root.querySelector('.head'),p=h&&h.parentNode;if(!p)return;
+    const h=root.querySelector('.walker'),p=h&&h.parentNode;if(!p)return;
     const d=p.clientWidth/10;
-    if(parseFloat(h.style.left)>0)play(h,[{transform:`translateX(${-d}px)`},{transform:`translate(${-d/2}px,-12px)`},{transform:'none'}],300,{easing:'ease-in-out'});
+    if(parseFloat(h.style.left)>0)play(h,[{transform:`translateX(${-d}px)`},{transform:`translate(${-d/2}px,-26px)`},{transform:'none'}],300,{easing:'ease-in-out'});
   }
   return{leave,walk};
 })();
