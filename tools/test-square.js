@@ -18,3 +18,4 @@ ok('two screens show the same person in the same place',()=>{
   const a={seed:S.seedOf(1217)},b={seed:S.seedOf('1217')};for(let t=1.8e9;t<1.8e9+300;t+=1)S.stroll(a,t);S.stroll(a,1.8e9+500);S.stroll(b,1.8e9+500);A.deepEqual([a.x,a.y],[b.x,b.y])});
 ok('nicknames: enough for everyone, all different, in both languages',()=>{
   A(NICK.adj.length*NICK.animal.length>=240);for(const l of Object.values(NICK))for(const k of[0,1]){const n=l.map(x=>x[k]);A(n.every(Boolean));A.equal(new Set(n).size,n.length)}});
+ok('the ready-made grounds are what the code draws (if not: node tools/make-ground.js)',()=>{for(let n=0;n<4;n++)A(require('./make-ground.js').fresh(n),'ground '+n)});

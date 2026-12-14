@@ -25,12 +25,12 @@ const SquareArt=(()=>{
     const SKY=SKIES[room],M=HILLS[room],tall=top/104;
     const peak=(x,s,h,w)=>{let v=0;for(let i=-1;i<W/w+2;i++){const cx=(i+rand(i,s)*.7)*w,t=1-Math.abs(x-cx)/(w*(.7+rand(i,s+1)*.5));v=Math.max(v,t*(.6+rand(i,s+2)*.4))}return v*h*tall};
     const bx=Math.round(W*(room===3?.5:.62)),by=Math.round(top*(room===3?.56:.3)),br=Math.round((room===3?19:15)*Math.sqrt(tall));
-    for(let x=0;x<W;x++){const a=top-peak(x,5,66,62)-8,b=top-peak(x,9,34,38)-6;
+    for(let x=0;x<W;x++){const pa=peak(x,5,66,62),pb=peak(x,9,34,38),a=top-pa-8,b=top-pb-6,ua=peak(x+1,5,66,62)>pa,ub=peak(x+1,9,34,38)>pb;
       for(let y=0;y<top;y++){const k=Math.max(0,Math.min(4,Math.floor(y/top*5+dith(x,y)*.8)));let c=SKY[k];const r=rand(x,y,1);if(room<3&&r>(room===1?.985:.9965)&&y<top*.77)c=r>.999||room===1&&r>.996?'#ffffff':'#8fa9dd';
         if(room===1)for(const[q,s,A]of[[.2,3,['#1c5a6a','#2f8f86','#62cfa0']],[.4,8,['#2f3a78','#5a4a9c','#9a6fcc']]]){const m=top*q+Math.sin(x/37+s)*top*.09+Math.sin(x/15+s)*2,u=(y-m+dith(x,y)*5)/(top*.2)*(.8+smooth(x/5,0,s)*.8);if(u>-.12&&u<1)c=A[u<.22?2:u<.55?1:0]}
         if(room>1){const d=Math.hypot(x-bx,y-by),e=d+dith(x,y)*5;if(e<br*1.5&&d>=br)c=mix(c,room===3?'#ffe7a0':'#b9c6ff',.4);else if(e<br*2.2&&d>=br)c=mix(c,room===3?'#ffd080':'#8f9cf0',.2);if(d<br)c=room===3?(y<by?'#fff6cf':'#ffe08a'):Math.hypot(x-bx+br*.35,y-by+br*.2)<br*.28||Math.hypot(x-bx-br*.4,y-by-br*.3)<br*.2||Math.hypot(x-bx-br*.2,y-by+br*.55)<br*.13?'#d9d3b4':d>br-2?'#e8e2c4':'#fff9e0'}
-        if(y>=a){const up=peak(x+1,5,66,62)>peak(x,5,66,62);c=y-a<(9+(x%5<2?3:x%3))*tall?(up?M[0]:M[1]):up?M[2]:M[3]}
-        if(y>=b){const up=peak(x+1,9,34,38)>peak(x,9,34,38);c=y-b<(4+x%3)*tall?(up?M[4]:M[5]):up?M[6]:M[7]}g[y][x]=c}}
+        if(y>=a){const up=ua;c=y-a<(9+(x%5<2?3:x%3))*tall?(up?M[0]:M[1]):up?M[2]:M[3]}
+        if(y>=b){const up=ub;c=y-b<(4+x%3)*tall?(up?M[4]:M[5]):up?M[6]:M[7]}g[y][x]=c}}
     return g;
   }
   function ground(room=0){

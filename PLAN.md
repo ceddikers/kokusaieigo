@@ -319,7 +319,10 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - **Your own room (12/14):** `js/home.js`, the house with the heart; 32 things in 8 places, bought with gold (pretend gold in the try-out, to be
   joined to practice gold when the square goes into the game). Friends can visit and say "Nice room!".
 - A yellow Play button lists everything. Rules are checked with `node tools/test-games.js`.
-- **Still to do for the square:** the online service, then putting the square into the game itself.
+- **Smoother (12/15):** the four grounds are ready pictures (`node tools/make-ground.js` after changing the ground, sky or places), things are
+  drawn a little at a time, and a slanted curtain covers each change of screen. Rule: the picture above never changes size or moves unless the
+  student walks. The bar below has one fixed height, and tapping a person only chooses them.
+- **Still to do for the square:** the online service (**Firebase, planned for 12/15**), then putting the square into the game itself.
 - **The village square:** a snowy place where everyone's characters stand around together. Refreshed when opened and
   about once a minute from the Sheet, so it looks busy even when few are online. Tap a character to see their look and
   stars. Ready-made reactions only (wave, cheer, snowball); no typed chat. Never shows missed quizzes or low scores.
