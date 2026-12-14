@@ -41,7 +41,7 @@ const UNLOCKS=[
   {part:'hat',key:'halo',name:['Angel halo','天使の輪'],by:['words',100]},
   {part:'back',key:'angel',name:['Angel wings','天使の翼'],by:['words',200]},
   {part:'outfit',key:'dino',name:['Dinosaur pyjamas','恐竜パジャマ'],by:['words',125]},
-  {part:'back',key:'foxtail',name:['Ice fox tail','アイスフォックスのしっぽ'],by:['beat',100,'fox']},
+  {part:'back',key:'foxtail',name:['Ice fox tail','アイスフォックスのしっぽ'],by:['beat',70,'fox']},
 ];
 const UNLOCK_TEXT={quizzes:['{n} quizzes','小テスト{n}回'],words:['Master {n} words','{n}語をマスター'],stage:['Stage {n}','ステージ{n}'],beat:['{n} ice foxes','アイスフォックス{n}匹']};
 // p: {quizzes,words,stage,beat:{fox:..}}

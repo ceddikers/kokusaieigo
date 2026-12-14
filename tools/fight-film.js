@@ -1,11 +1,12 @@
 // node tools/fight-film.js OUTDIR : art/monsters.gif and art/abilities.gif (20 pictures a second, real speed), and strips in OUTDIR for checking
-const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process'),png=require('./png.js'),{Stage,ST_W,ST_H}=require('../js/fight-art.js');Object.assign(globalThis,require('../js/boss-art.js'));
+const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process'),png=require('./png.js'),{Stage,ST_W,ST_H}=require('../js/fight-art.js');Object.assign(globalThis,require('../js/boss-art.js'));require('../js/more-monsters.js');
 const out=process.argv[2],only=process.argv[3],art=path.join(__dirname,'../art'),me={style:'ponytail',hair:'black'};
 const fight={wait:1,events:[[4,'mon','arrive'],[50,'mon','attack'],[60,'hero','hurt'],[84,'hero','attack'],[89,'mon','hurt'],[112,'hero','word'],[122,'mon','escape'],[123,'gold',8]],len:186};
-const hurtAt={snowball:65,fox:61,penguin:62};
+const hurtAt={snowball:65,fox:61,penguin:62,...Object.fromEntries(['kotatsu','lantern','pine'].map(k=>[k,90+MONSTERS[k].land]))};
 const ability=(n,hit)=>({events:[[8,'hero',n],...(hit?[[8+hit,'mon',n==='frost'?'stun':'hurt']]:[])],len:Stage.SKILLS[n].len+22});
 const king={wait:1,events:[[4,'mon','arrive'],[96,'mon','idle'],[180,'mon','stomp'],[214,'hero','hurt'],[236,'hero','word'],[246,'mon','hurt'],[276,'mon','bellow'],[300,'hero','hurt'],[311,'hero','hurt'],[332,'hero','frost'],[352,'mon','escape'],[366,'gold',14]],len:436};
 const clips={king:[[king,'king']],monsters:['snowball','fox','penguin'].map(m=>[{...fight,events:fight.events.map(e=>e[2]==='hurt'&&e[1]==='hero'?[hurtAt[m],...e.slice(1)]:e)},m]),
+  more:['kotatsu','lantern','pine'].map(m=>[{wait:1,events:[[4,'mon','arrive'],[90,'mon','attack'],[hurtAt[m],'hero','hurt'],[126,'hero','attack'],[131,'mon','hurt'],[152,'hero','word'],[162,'mon','escape'],[163,'gold',8]],len:222},m]),
   abilities:[[ability('word',10),'fox'],[ability('frost',20),'snowball'],[ability('cocoa'),'penguin'],[ability('bell'),'fox']]};
 for(const[name,list]of Object.entries(clips)){if(only&&only!==name)continue;
   const dir=path.join(out,name);fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});let n=0;

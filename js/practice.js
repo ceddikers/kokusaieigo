@@ -1,7 +1,7 @@
 'use strict';
 // The practice screen: the fight on top, the question under it. The rules are in practice-core.js, the drawing in fight-art.js.
 const Practice=(()=>{
-  const R=PracticeCore,still=matchMedia('(prefers-reduced-motion: reduce)').matches,KINDS=Object.keys(MONSTERS).filter(k=>!MONSTERS[k].boss),HIT={snowball:15,fox:11,penguin:12},LEFT={snowball:37,fox:37,penguin:36};
+  const R=PracticeCore,still=matchMedia('(prefers-reduced-motion: reduce)').matches,KINDS=Object.keys(MONSTERS).filter(k=>!MONSTERS[k].boss),HIT={snowball:15,fox:11,penguin:12},LEFT={snowball:37,fox:37,penguin:36},FIRST=3; // the first three on their own until the first boss is beaten
   const word=new Map(WORDS.map(w=>[w.n,w])),sent=new Map(SENTENCES.map(s=>[s.n,s]));
   const moveTime=Object.fromEntries(Object.keys(MONSTERS).map(k=>[k,Object.fromEntries(Object.entries(MONSTERS[k].moves).map(([m,l])=>[m,l.reduce((a,x)=>a+x[1],0)]))]));
   // one boss every 10th stage, in this order, then round again. Without their drawings those stages are ordinary ones.
@@ -23,7 +23,7 @@ const Practice=(()=>{
   // ---- the fight, 20 steps a second
   const say=(what,move)=>P.ev.push([P.t,what,move]),later=(d,fn)=>P.due.push([P.t+d,fn]);
   function spawn(){
-    const boss=bossNow(),kind=boss?BOSSES[(P.s.stage/R.BOSS_EVERY-1)%BOSSES.length]:KINDS[(P.s.stage*3+P.s.kills*2+Math.floor(P.t/7))%KINDS.length];P.ev=P.ev.filter(e=>e[1]!=='mon');
+    const boss=bossNow(),kind=boss?BOSSES[(P.s.stage/R.BOSS_EVERY-1)%BOSSES.length]:KINDS[(P.s.stage*3+P.s.kills*2+Math.floor(P.t/7))%(P.s.stage>R.BOSS_EVERY?KINDS.length:FIRST)];P.ev=P.ev.filter(e=>e[1]!=='mon');
     const hp=boss?R.bossHp(P.s.stage):R.monsterHp(P.s.stage);P.kind=kind;P.mon={kind,boss,hp,max:hp,hold:0,charge:0,turn:0,from:P.t+(still?0:moveTime[kind].arrive)};
     if(boss){Sound.play('boss');P.life=R.maxHp(P.s);P.owed=false;P.news.push(['bossHere',{x:named(kind)}])}say('mon','arrive');
   }
@@ -58,7 +58,7 @@ const Practice=(()=>{
     later(fall,()=>beaten(m));
   }
   function monsterStrikes(){
-    const m=P.mon,hits=MONSTERS[m.kind].hits,moves=hits&&Object.keys(hits),move=m.boss?moves[m.turn++%moves.length]:'attack',land=m.boss?hits[move]:HIT[m.kind];P.owed=false;m.charge=0;say('mon',move);P.free=P.t+land+1;
+    const m=P.mon,hits=MONSTERS[m.kind].hits,moves=hits&&Object.keys(hits),move=m.boss?moves[m.turn++%moves.length]:'attack',land=m.boss?hits[move]:MONSTERS[m.kind].land||HIT[m.kind];P.owed=false;m.charge=0;say('mon',move);P.free=P.t+land+1;
     later(land,()=>{const d=m.boss?R.bossHit(P.s.stage):R.monsterHit(P.s.stage);P.life-=d;Sound.play(m.boss?'boom':'thud');say('hero','hurt');P.free=P.t+(m.boss?Math.max(14,moveTime[m.kind][move]-land):14);P.auto=P.free+6;P.nums.push([P.t,d,HERO_AT+33,3]);
       if(P.life<=0){R.knocked(P.s,m.boss);P.life=R.maxHp(P.s);if(m.boss){P.news=[['bossLost',{}]];save();later(still?0:16,swap);P.free=P.t+30;return}P.news.push(['rest',{n:P.s.stage}]);if(P.mon)P.mon.hp=P.mon.max=R.monsterHp(P.s.stage);save()}});
   }

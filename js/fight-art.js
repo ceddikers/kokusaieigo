@@ -111,9 +111,9 @@ const Stage=(()=>{
     for(const e of ev){const s=e[1]==='hero'&&SKILLS[e[2]];if(s&&s.under&&t>=e[0])s.under(p,t-e[0],MON_AT)}
     if(me&&M.boss&&typeof BOSS_BACK!=='undefined'&&BOSS_BACK[mon])BOSS_BACK[mon](p,mv,mk,t); // a boss can bring its own sky
     for(const e of ev){const s=e[1]==='pass'&&PASSIVES[e[2]];if(s&&s.under&&t>=e[0])s.under({...tools,p,g,look,at,mx:MON_AT,tier:e[3]||1},t-e[0])}
-    if(mp!=='gone'){shadow(mx,(M.boss?Math.max(8,42-(mp.y||0)*.35):17-Math.min(8,(mp.y||0)*.5))*(mp.size||1));
+    if(mp!=='gone'){shadow(mx,(M.boss?Math.max(8,42-(mp.y||0)*.35):17-Math.min(13,((mp.y||0)+(mp.rise||0))*.5))*(mp.size||1));if(M.under)M.under(p,mp,mx,ST_G);
       const W=M.w||MON_W,H=M.h||MON_H,s=M.draw(mp),soft=me&&/hurt|stun|escape/.test(mv);const G=M.g||MON_G,X0=M.x||MON_X,flat=big&&PASSIVES[big[2]].squash?PASSIVES[big[2]].squash(t-big[0]):1,wide=1+(1-flat)*.5; // a passive can press the monster flat
-      for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=flat===1?x:Math.round(X0+(x-X0)/wide),b=flat===1?y:Math.round(G-(G-y)/flat),c=s[b]&&s[b][mp.flip?W-1-a:a];if(c)p(mx-X0+x,ST_G-G+y+2-(M.boss?mp.y||0:0),soft&&mk<1?lift(c):c)}}
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=flat===1?x:Math.round(X0+(x-X0)/wide),b=flat===1?y:Math.round(G-(G-y)/flat),c=s[b]&&s[b][mp.flip?W-1-a:a];if(c)p(mx-X0+x,ST_G-G+y+2-(M.boss?mp.y||0:mp.rise||0),soft&&mk<1?lift(c):c)}}
     const hx=HERO_AT+(hp.dx||0),hy=ST_G-52-(hp.dy||0);shadow(hx+33+(hp.body?hp.body[0]:0),12-Math.min(6,(hp.dy||0)*.2));
     if(!show.hide)heroPixels(look,hp).forEach((r,y)=>r.forEach((c,x)=>p(hx+x,hy+y,c)));
     const b=hp.body||[0,0],hd=hp.hand||[20,25],hand={x:hx+HERO_X+b[0]+hd[0],y:hy+HERO_Y+b[1]+hd[1],a:(hp.blade==null?-45:hp.blade)*Math.PI/180};
@@ -176,6 +176,7 @@ const Stage=(()=>{
   function monFx(p,mon,mv,k){
     if(mon==='king')return kingFx(p,mv,k);
     if(MONSTERS[mon].boss)return BOSS_FX[mon](p,mv,k,{puff,star,bits,ring,crack,glint});
+    if(MONSTERS[mon].fx)return MONSTERS[mon].fx(p,mv,k,{x:MON_AT,G:ST_G,H:HERO_AT,puff,star,bits,ring,glint,FX_C,fxRand});
     const x=MON_AT;
     if(mon==='snowball'){
       if(mv==='arrive'){for(let i=0;i<12;i+=2)puff(p,k-i,x+94-i*8,ST_G,3+i*.35,FX_C.snow,i);puff(p,k-12,x,ST_G,9)}

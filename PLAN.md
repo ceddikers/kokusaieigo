@@ -9,7 +9,8 @@ options approved; character creator built; all
 1,000 sentences written and checked blind (1,000 of 1,000 solved); review page at `tools/review.html`. three monsters, abilities and earned gear drawn;
 practice mode with five bosses and passives; leaderboard and saving across devices (the real Sheet runs version 3
 of the script since 12/14); sounds made in code (`js/sound.js`, all of them at `tools/sounds.html`) with an on/off button.
-The daily quiz makes no right or wrong sounds. No music. Timer helpers built. Not started: three more monsters.
+The daily quiz makes no right or wrong sounds. No music. Timer helpers and all six ordinary monsters built. Left before 12/25: someone
+reads the Japanese, a try on real phones, test results cleared from the Sheet.
 Checks: `node tools/test.js`, `node tools/test-send.js`, `node tools/test-practice.js`.
 
 ## 1. What it is
@@ -178,7 +179,8 @@ on the choice buttons. Missed words and gear are shown a page at a time. With th
   before 12/25, on top of everything else, is not realistic.
 
 **Drawn 12/14** (try them at `tools/moves.html`; clips `art/monsters.gif`, `art/abilities.gif`):
-- Monsters: grumpy snowball, ice fox, scarf thief. Approved 12/14. Nobody dies: every monster has its own entrance, escapes when
+- Monsters: grumpy snowball, ice fox, scarf thief, and from stage 11 also kotatsu cat, paper lantern, sneaky pine
+  (`js/more-monsters.js`, film with `node tools/fight-film.js OUTDIR more`). All approved 12/14. Nobody dies: every monster has its own entrance, escapes when
   beaten, and drops gold that flies to the student.
 - Abilities: word strike (every right answer), frost breaker (heavy strike), hot cocoa (heal), golden bell (double gold).
 - Gear: the first 13 pieces plus 26 wardrobe pieces (outfits, hats, faces, backs, approved 12/14), listed with how to earn them in `js/unlocks.js`.

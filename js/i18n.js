@@ -51,6 +51,7 @@ const TEXT={
  atLevel:['Level {n}','レベル{n}'],healthFull:['Full','満タン'],
  levelUp:['Level up! Level {n}','レベルアップ！ レベル{n}'],stageUp:['Stage {n}!','ステージ{n}へ！'],newSkill:['New ability: {x}','新しい技：{x}'],newGear:['New gear: {x}','新しい装備：{x}'],rest:['Take a breath! Back to stage {n}','ひと休み！ ステージ{n}に戻ります'],
  mon_snowball:['Grumpy snowball','ふきげん雪玉'],mon_fox:['Ice fox','アイスフォックス'],mon_penguin:['Scarf thief','マフラーどろぼう'],
+ mon_kotatsu:['Kotatsu cat','こたつネコ'],mon_lantern:['Paper lantern','べろ出しちょうちん'],mon_pine:['Sneaky pine','こっそりモミの木'],
  mon_king:['Grumpy Ice King','ふきげんな氷の王さま'],mon_yeti:['Sleepless yeti','ねむれないイエティ'],mon_nut:['General Nutcracker','くるみ割り将軍'],mon_owl:['Professor Owl','フクロウ教授'],mon_dragon:['Aurora dragon','オーロラドラゴン'],
  q:['{i} / 10','{i} / 10'],
  typeIt:['Type the English word','英単語を入力してください'],
