@@ -136,7 +136,8 @@ const Practice=(()=>{
     }
 
     // ---- questions
-    let fitted=false;const refit=()=>{if(ask.isConnected)fitted=false;else removeEventListener('resize',refit)};addEventListener('resize',refit);
+    // the text is made to fit again whenever its room changes, as when a keyboard opens. fitted: the height it was made for
+    let fitted=false;const fit=()=>{const p=ask.querySelector('.prompt');if(p&&p.clientHeight!==fitted&&fitBox(p))fitted=p.clientHeight},refit=()=>{if(ask.isConnected)fitted=false;else removeEventListener('resize',refit)};addEventListener('resize',refit);
     const clear=()=>{clearTimeout(P.wait)};
     function next(){
       clear();const n=R.pick(s,WORDS,P.recent,Math.random);P.recent=P.recent.concat(n).slice(-8);P.q=R.question(s,n,WORDS,SENTENCES,Math.random);P.phase='ask';P.q.time=R.seconds(s,P.q);P.ice=P.timed&&R.frozen(s);if(P.ice)Sound.play('sparkle');
@@ -176,12 +177,12 @@ const Practice=(()=>{
         reply.replaceChildren(el('div','told',el('p','',mine&&el('span',P.given===null?'late':'mine',mine),el('b','answer-word',q.k==='ej'?R.brief(w):w.w)),b));
       }
       ask.classList.toggle('ok',P.phase==='right');ask.classList.toggle('no',P.phase==='wrong');ask.replaceChildren(...kids);const f=ask.querySelector('[data-focus]');if(f&&ask.isConnected)f.focus({preventScroll:true});
-      fitted=fitBox(ask.querySelector('.prompt'))
+      fitted=false;fit()
     }
 
     let shown=0,wiped=P.wipe;
     function paint(){
-      if(!fitted)fitted=fitBox(ask.querySelector('.prompt'));
+      fit();
       const g=Stage.frame({wait:1,events:still?[]:P.ev,hide:mark.style.visibility==='hidden',empty:still&&!P.mon},still?0:P.t,P.look,P.kind||'snowball');numbers(g);
       for(let y=0,i=0;y<ST_H;y++)for(let x=0;x<ST_W;x++)px[i++]=num(g[y][x]);pen.putImageData(img,0,0);
       const m=P.mon;size(life.fill,P.life/R.maxHp(s));size(foe.fill,m?m.hp/m.max:0);put(foeName,m?named(m.kind)[lang]:'');foe.style.visibility=m?'':'hidden';rage.hidden=!m||!m.boss;if(m&&m.boss)size(rage.fill,P.owed?1:m.charge/R.BOSS_WAIT);P.rest=!shelf.hidden||P.phase==='wrong';

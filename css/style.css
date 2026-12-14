@@ -591,3 +591,34 @@ p{margin:0 0 12px}
 .bar.clock.ice{--c:#9be7ff;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--cyan)}
 .passive .gain{line-height:1.35;display:inline-block}
 .thumb.help{display:grid;place-items:center}.passive .thumb.help .icon{width:36px;height:36px}
+
+/* a phone's keyboard is open: only the question, the box and the button, at the top of what can still be seen */
+@media (max-width:799px),(max-height:500px){
+  .keys-up #app{position:relative;top:var(--vt,0)}
+  .keys-up .title>:not(.card),.keys-up .title .soft{display:none}
+  .keys-up .title .card{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px 18px;align-items:center;margin:6px 4px 0;padding:14px 26px 18px 22px;transform:none}
+  .keys-up .title .card>.big,.keys-up .title .card>.error{grid-column:1/3;margin:0}.keys-up .title .card>.main{width:auto;margin:0;min-height:54px;font-size:18px;padding:4px 8px}.keys-up .title .number{min-height:54px}
+  .keys-up .title .card:has(.error) .big{display:none}.keys-up .title .card>.error{order:-1;font-size:16px;line-height:1.35}
+  .keys-up .typing .walk,.keys-up .typing h1,.keys-up .typing .plain{display:none}
+  .keys-up .typing{display:block;margin:4px 0 0;padding:12px 24px 16px 20px;transform:none}.keys-up .typing .split{display:block}
+  .keys-up .typing .meanings{margin:0 0 4px}.keys-up .typing .meanings li{padding:1px 0;font-size:15px;line-height:1.4}
+  .keys-up .typing .split>:last-child{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:6px 18px;align-items:center}
+  .keys-up .typing .slots{margin:0;justify-content:flex-start}.keys-up .typing .count{margin:0;font-size:13px;text-align:right}.keys-up .typing .answer{min-height:50px;font-size:21px;margin:0}.keys-up .typing .main{width:auto;margin:0;min-height:50px;font-size:18px;padding:4px 8px}
+}
+/* on its side there is hardly any room above the keyboard */
+@media (max-height:260px){.keys-up header{display:none}}
+/* a word with many meanings: they take the room that is left and can be moved with a finger, the box always shows */
+@media (max-width:799px),(max-height:500px){
+  .keys-up #app{display:flex;flex-direction:column;height:var(--vh,100dvh)}.keys-up main:has(.typing){flex:1;min-height:0;padding-bottom:10px;display:grid;grid-template-rows:minmax(0,auto);align-content:start}
+  .keys-up .typing{display:flex;flex-direction:column;min-height:0;max-height:100%}.keys-up .typing .split{display:flex;flex-direction:column;min-height:0}.keys-up .typing .split>:first-child{min-height:0;overflow-y:auto}.keys-up .typing .split>:last-child{flex:none}
+}
+@media (max-height:320px){.keys-up #app:has(.typing) header{display:none}.keys-up main:has(.typing){padding-top:4px}}
+/* typing in practice: the meanings and the first letter need the room, so the rest of the card gives way */
+@media (max-height:440px){
+  .keys-up .ask:has(.typed) .line,.keys-up .typed .plain,.keys-up .practice:has(.typed) .arena{display:none}
+  .keys-up .practice:has(.typed){display:block;min-height:0}.keys-up .practice .ask:has(.typed){height:100%;padding:12px 22px 16px}
+  .keys-up .ask:has(.typed) .reply{height:54px}.keys-up .typed{grid-template-rows:minmax(0,1fr)}
+}
+@media (max-height:260px){.keys-up .practice .exit,.keys-up .practice .opener{display:none}.keys-up .prompt .slots{margin:0}}
+.prompt .slots{padding-bottom:9px} /* the frame round the typing box must not cover the lines */
+@media (max-height:260px) and (min-width:500px){.keys-up .ask:has(.typed) .prompt>div{display:flex;align-items:center;justify-content:space-between;gap:20px}.keys-up .prompt .slots{flex:none;margin-right:14px}.keys-up .prompt .slots span{flex:0 0 18px}}
