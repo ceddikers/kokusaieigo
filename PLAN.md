@@ -1,0 +1,288 @@
+# Eigo Tango review game: build plan
+
+Winter vacation homework for words 401–1400. Goes live **2026-12-25**. Written 2026-12-14, updated the same day
+with your answers.
+
+**Progress (12/14):** word data cleaned; daily quiz page working in English and Japanese, on phones, tablets and
+computers; real Sheet connected, receiving results, and refusing a second try the same day; character, moves and
+options approved; character creator built (looks are kept on the device for now, not yet in the Sheet); all
+1,000 sentences written and checked blind (1,000 of 1,000 solved); review page at `tools/review.html`. three monsters, abilities and earned gear drawn;
+first playable practice mode working (saved on the device only). Not started: bosses, timer helpers, sound, saving
+practice to the Sheet, leaderboard.
+Checks: `node tools/test.js`, `node tools/test-send.js`, `node tools/test-practice.js`.
+
+## 1. What it is
+
+One web page, opened from a link, made for phones first (also works on tablets and computers).
+
+1. **Sign in** with a student number only (1101–1140, 1201–1240, 1301–1340). No names, no PIN.
+2. **Make a character** the first time: hair, clothes and so on.
+3. **Daily quiz:** 10 questions, once a day. The result goes to your Google Sheet.
+4. **Practice:** opens after that day's quiz is done. An idle-clicker where right answers are the attacks.
+5. **Leaderboard:** practice progress by student number, read back from the same Sheet.
+
+The page is in English, with a button that switches every instruction to Japanese. The choice is remembered.
+
+## 2. What is already checked
+
+- The word list is pulled from the site and saved in `data/words-raw.json`: exactly 1,000 entries, numbers
+  401–1400, no repeats. 401 is "debate"; 1400 is "on behalf of ～".
+- Each entry has the word, its part of speech and its Japanese meanings. **There are no example sentences**, so
+  the sentences for the fill-in-the-blank half have to be written (section 4).
+- Six entries are not a single plain word and need care when typed: `brand-new`, `vending machine`,
+  `according to`, `Muslim`, `afterward(s)`, `on behalf of ～`.
+
+## 3. The daily quiz
+
+**Quiz days:** every day from Friday 12/25 to Thursday 1/7, weekends included. That is 14 days. The quiz on 1/1
+is optional: it is there to take, but the `Summary` tab marks that day as optional, not missing.
+Practice never closes, during the vacation or after it.
+
+- **10 words a day:** 5 typed, 5 fill-in-the-blank.
+- **Typed half:** the Japanese meaning is shown and they type the English word.
+  - Capital letters, extra spaces and full-width letters are forgiven. Spelling is not.
+  - The first letter and the number of letters are shown. Without this, many meanings fit two words
+    (討論 could be "debate" or "discussion") and a right answer would be marked wrong.
+  - Phone autocorrect and word suggestions are switched off for the box.
+- **Blank half:** an English sentence with a blank, the Japanese translation beside it, and 4 words from the list
+  to choose from. The 3 wrong choices are the same part of speech and close in meaning where possible.
+- **Which words:** set by the date and the hour the quiz is started. Two students who start in the same hour get
+  the same 10 words; a student who starts an hour later gets different ones. The words come from all 1,000.
+  A word could come up twice for one student on different days, but with 140 words drawn from 1,000 that is uncommon.
+- **Once a day:**
+  - The day changes at midnight on the student's own device clock.
+  - The quiz is locked the moment it is **started**, so closing the page halfway does not give a fresh try.
+  - The lock is kept on the device and in the Sheet, so a second phone does not give a second try.
+  - Every attempt is logged with a time, so anything odd shows up in the Sheet.
+- **After the quiz:** score, the right answers for anything missed, then the door to practice opens.
+- After 1/7 there is no quiz, and practice is open straight away.
+
+## 4. The sentences (the biggest job)
+
+1,000 sentences, each with a Japanese translation and 3 wrong choices.
+
+- I write them in batches by word number, at the level of the book, with the word in its plain dictionary form.
+- **Checked by a second pass that has not seen the answer:** it tries to solve each blank from the 4 choices.
+  Any sentence where two choices fit, or where it picks wrong, is rewritten.
+- A script checks the mechanical side: one blank, 4 different choices, all from the list, same part of speech.
+- **You get a review page:** every sentence in a table you can scroll, search and flag. I can't promise 1,000
+  machine-written sentences are all natural, and the Japanese needs your eye more than the English does.
+- Fallback if time runs short: the daily quiz draws only from sentences you have looked over.
+
+## 5. Practice (the clicker)
+
+Modelled on Clicker Heroes: the character fights on its own, and the student's answers are what make it strong.
+Practice never ends and never affects the daily quiz.
+
+**The screen**
+- Top half is the fight. The student's character stands on the left and attacks by itself, about once a second.
+  Monsters come one at a time from the right.
+- Bottom half is the question. There is always one waiting.
+
+**Layout rule (yours, 12/14): on a phone nothing scrolls, on any screen.** The question card never changes size: the
+right answer and Next take the place of the choices. Buttons use small icons and few words. Long meanings are shortened
+on the choice buttons. Missed words and gear are shown a page at a time. With the keyboard open, the upgrades hide.
+
+**Answers**
+- A right answer is the "click": a big word strike worth about ten normal hits.
+- Question kinds are mixed, the same kinds as the quiz and more: type the word from the Japanese, fill the blank
+  in a sentence from 4 choices, and quick meaning picks (English to Japanese, Japanese to English).
+- **Each word has a mastery level** (0 to 3 stars). It rises with right answers spread over time and drops on a
+  miss. Weak words show up more often.
+
+**The streak**
+- Every right answer in a row adds to the streak. A higher streak means **more damage and more gold**.
+- A wrong answer ends the streak and shows the right answer. That word comes back soon.
+- **The timer:** the first question waits as long as they like. Once they answer it, every question after has
+  about 15 seconds (typed ones a little longer, about 20). Running out of time ends the streak.
+- After a time-out the next question waits again, so putting the phone down costs the streak once and no more.
+
+**Idle**
+- The character keeps fighting ordinary monsters while the student is not answering, slowly.
+- A stage only moves on if at least one word was answered right in it, so a phone left on the table stays put.
+  Bosses can't be beaten idle either.
+- Nothing is earned while the page is closed.
+
+**Areas, stages and bosses**
+- An area is 50 stages. Then the place, the monsters and the music change.
+- Each stage is a handful of ordinary monsters. Every 10th stage is a boss, so 5 bosses an area.
+- **Bosses fight back with 1 or 2 signature moves each, on set timers.** Each move has a wind-up you can see, a
+  big animation and a hit on the character's health. Later bosses get bigger, flashier moves.
+- Beat the boss before health runs out. Losing sends the character back to the stage before the boss with
+  everything kept.
+- **First boss, Grumpy Ice King (your idea, drawn 12/14, waiting for your OK):** he refuses to leave his ice throne, so
+  the throne fights too. Moves: a tantrum (the throne jumps, ice spikes run along the ground) and a blizzard bellow.
+  When beaten his crown is knocked off and he flees, hiding his head. Clip: `art/king.gif`, code: `js/boss-art.js`.
+- **Not in the game yet (12/14):** every 10th stage is an ordinary stage until the bosses are designed.
+- Bosses are tuned so the student must level up, upgrade and use skills to win.
+- After the last area that has been built, the areas come round again with stronger monsters, so it never ends.
+
+**Getting stronger**
+- Right answers give experience. Levels raise attack and health.
+- Gold goes into three upgrade buttons (Attack, Health, Gold found) that cost more each time.
+- **Skills unlock at set levels,** one at a time: Frost breaker (level 3), Hot cocoa (heal, level 5), Golden bell
+  (double gold for 5 monsters, level 8).
+  Each is charged by right answers, not by a clock, and the student taps it when it is full.
+- A few milestone pieces of gear (a new weapon or armour every 10 stages or so) that show on the character.
+
+**Expensive helpers for the timer** (practice only, never in the quiz)
+- **Freeze:** stops the timer for one question.
+- **Longer timer:** more seconds per question for a while.
+- **Second chance:** one wrong answer or time-out does not end the streak.
+- These cost a lot of gold, so they are a treat to save for, not a way round the words.
+
+**Saving:** on the device and in the Sheet, so a new phone picks up where they left off. (Device only so far.)
+
+**Pace** (pretend students, 12/14): 20 minutes a day at 80% right reaches about stage 29 on day 1 and 85 on day 14;
+10 minutes at 60% right reaches about 8 and 65.
+
+## 6. The student's character
+
+- **At the start they choose:** skin tone, hair style, hair colour, eyes, and a first outfit. A few options each
+  (about 6 hair styles, 8 hair colours, 4 skin tones, 3 outfits). They can change it any time.
+- **Gear shows on the character:** the weapon and armour they buy are what they see in the fight.
+- **Outfits and hairstyles to unlock**, purely for looks, earned by:
+  - beating each boss;
+  - words mastered (25, 75, 150, 300; lowered because 3 stars takes at least a day per word);
+  - daily quizzes done (a reward for the 3rd, 7th, 10th and 14th), so the quiz feeds the fun part.
+- The leaderboard shows each student's character next to their number.
+- How it is drawn: one side-on pose set, built from layers (body, face, hair, outfit, weapon), each a hand-typed
+  pixel map sharing the same animation. This keeps every combination crisp and keeps the art count sane.
+
+## 7. Monsters and bosses
+
+- The spirit of Dragon Quest and Final Fantasy field monsters: small, charming, easy to read, each with one
+  clear idea. New designs, not copies of those games' monsters.
+- Each area has its own set: about 6 ordinary monsters and 5 bosses. Bosses are bigger than the character but
+  nothing huge.
+- Ordinary monsters get an arrival, an idle wobble of their own, a hit reaction and an escape, dropping gold.
+- **Boss moves are the showpieces.** Each is filmed as a GIF and shown to you before it goes in: wind-up, the
+  move itself with its own effects, the hit on the character, the settle. No two bosses share a move.
+- **For 12/25: area 1 complete** (6 monsters, 5 bosses, about 8 boss moves). Area 2 is added during the vacation;
+  the page updates for everyone when it is ready. Building more than one area of really good boss animation
+  before 12/25, on top of everything else, is not realistic.
+
+**Drawn 12/14** (try them at `tools/moves.html`; clips `art/monsters.gif`, `art/abilities.gif`):
+- Monsters: grumpy snowball, ice fox, scarf thief. Approved 12/14. Nobody dies: every monster has its own entrance, escapes when
+  beaten, and drops gold that flies to the student.
+- Abilities: word strike (every right answer), frost breaker (heavy strike), hot cocoa (heal), golden bell (double gold).
+- Gear: 5 hats, 3 weapons, 3 for the back, 2 outfits, listed with how to earn them in `js/unlocks.js`.
+- Code: `js/monster-art.js`, `js/fight-art.js`. Remake clips with `node tools/fight-film.js OUTDIR`.
+
+## 8. Leaderboard
+
+- Shows **student numbers**, with their character beside them.
+- Ranked by **words mastered out of 1,000**, not time played. Also shown: highest stage, level, quizzes done.
+- A **class total** board (11xx against 12xx against 13xx) next to it.
+- Daily quiz scores are **not** on the board. Those are only in your Sheet.
+
+## 9. Where the data goes
+
+A Google Sheet in your account with a small script attached. A Google Form can't send data back to the page,
+which the leaderboard and the once-a-day lock both need.
+
+- **Tabs:** `Daily` (one row per quiz: number, date, hour, score, each word and whether it was right),
+  `Progress` (one row per student, with their character's look), `Summary` (a grid of number × date so missing
+  days stand out).
+- **Your part, about 5 minutes:** make the Sheet, paste in the script I write, press Deploy, send me the link.
+- If the Sheet can't be reached, the result is kept on the device and sent again later.
+
+## 10. The link
+
+GitHub works. The game goes in a public GitHub repository with GitHub Pages turned on, which gives a link like
+`yourname.github.io/eigo-tango` that anyone can open, free, with no sign-in.
+
+## 11. The look
+
+- **Simple and friendly, for students who don't play games** (your note, 12/14): light background, big plain
+  buttons, ordinary readable text, one thing per screen, no game jargon. Not Fallember's dark, detailed look.
+- The character and monsters are pixel art, but simple, bright and cute rather than dark and intricate.
+- **Order:**
+  1. One base character with one look, shown as a still. You approve the proportions.
+  2. His or her idle, attack, hurt and victory, shown as GIFs.
+  3. The hair, outfit and gear options on one sheet. You cut or change any.
+  4. Three monsters on a sheet, then the rest once those are right.
+- Animations that carry the game: the attack on a right answer, a flinch on a wrong one, monster deaths, a
+  level-up, a boss arriving and striking, a streak building up, new gear being put on.
+
+## 12. Honest limits
+
+- **Everything runs on the student's device.** A student who knows how can read the answers in the page's code or
+  fake a score. For homework this is normal, but the leaderboard should not carry prizes that make it worth it.
+- **No PIN means anyone can type someone else's number,** do their quiz for them, or use up their try. The Sheet
+  logs the time of every attempt, but it can't tell who was holding the phone.
+- **Words by the hour means students in the same hour can share answers.** Different hours can't.
+- The word list would be readable by anyone with the link. It is already public on the site it came from.
+- Fourteen quiz days cover 140 of the 1,000 words. Practice is what covers the rest.
+- **The character creator and boss animations are a lot of art for an 11-day build.** If time gets tight, the
+  cut order is: fewer unlockable outfits first, then fewer ordinary monsters, then second moves on early bosses.
+  The quiz, the Sheet and the sentences are never cut.
+
+## 13. Schedule
+
+| Days | Work | You |
+|---|---|---|
+| 12/14–15 | Word data cleaned. Sheet script. Daily quiz working with plain looks. Base character still. | Make the Sheet and deploy the script. Approve the character |
+| 12/15–18 | Sentences written and checked. Character animations and creator options. | Pick options. Start reading sentences |
+| 12/18–21 | Practice mode: streak and timer, upgrades, skills, area 1 monsters and bosses with their moves. | Play it, say what feels off |
+| 12/22 | Leaderboard, summary tab, saving across devices, Japanese text. | Check the Japanese |
+| 12/23 | Tests on real phones with test numbers. Boss difficulty tuned. Fixes. | Try it on your phone |
+| 12/24 | Put it on GitHub Pages. Clear test data. Final link. | Share the link on 12/25 |
+
+## 14. Decided
+
+- Quiz every day, 12/25 to 1/7, weekends included. 1/1 is optional. Practice never ends.
+- One body type for the character.
+- Number only, no PIN.
+- Leaderboard shows student numbers.
+- Quiz words change by the hour.
+- English, with a switch to Japanese.
+- Students design their own character and unlock outfits.
+- Dragon Quest and Final Fantasy style monsters, nothing huge.
+- Practice plays like Clicker Heroes: the character attacks on its own and keeps going while idle, but earns
+  nothing while the page is closed.
+- Areas of 50 stages, a boss every 10. Bosses have 1 or 2 signature moves on set timers.
+- Streaks give more damage and gold. A wrong answer or a 15-second time-out ends the streak.
+- Expensive items can freeze or stretch the timer or save a streak. Practice only, never the quiz.
+
+- The look is simple and friendly, not as detailed as Fallember, because non-gamers will use it too.
+- It should still look like a game, not a form. The look (12/14): a **winter night in Fallember's Persona style**
+  (see `../hyuugame/docs/ui-kit.md`), with midnight blue, ice and scarf red in place of coal and ember.
+  - Ease of use comes first. Anything you read is level, dark on white, in a normal font. Menus and titles may tilt.
+  - Red always means "go". Other choices are midnight slabs with a red tick; the chosen answer turns ice blue.
+  - The character stands large against a leaning band of ice with a huge dim word behind.
+  - **The home menu:** one band of ice leans from the top of the window to the bottom with the character large on it,
+    one big red button, navy slabs for the rest, and the quiz days on a dark ribbon across the window. Keep it to one
+    big thing per screen. Snow has its own smooth layer (`Scene`), and slow devices get less of it.
+  - **Each screen plays into the next** (`js/flow.js`): the pressed button grows into the next panel, the character
+    travels along (onto the quiz path, back for the results), and the old screen flies off. A slash marks the start and
+    end of the quiz. About half a second, never blocks a tap. New screens must join in the same way: give the character
+    `data-hero` and use `.card` or `.menu`. Clip: `art/flow.gif`. Add `?slow=8` on this computer to watch it slowly.
+  - Buttons are at least 44px tall. People who turn off motion on their device get none.
+
+## 15. Still open
+
+- Nothing is waiting on you right now.
+
+## 16. Later ideas (yours, 12/14)
+
+- **Dress-up in the spirit of Gaia Online:** many small pieces that layer freely, so no two students look alike. More
+  hair and clothes, then accessories as new tabs: hats, glasses, things worn on the back, things held in the hand.
+  Pieces are earned by studying (section 6), never bought with real money and never random draws.
+- **Showing characters off:** Gaia puts your character next to everything you post. Here: beside your number on the
+  leaderboard, and perhaps a class picture with everyone in it.
+- **Fighting together (raids):** one big boss for a class or the whole year, with a health bar everyone shares.
+  Each student's right answers do damage whenever they play, so nobody has to be online at the same time. The Sheet can
+  hold the shared health bar. Everyone who helped gets the same reward, so weaker students are not left out.
+  Not before 12/25.
+- **The village square:** a snowy place where everyone's characters stand around together. Refreshed when opened and
+  about once a minute from the Sheet, so it looks busy even when few are online. Tap a character to see their look and
+  stars. Ready-made reactions only (wave, cheer, snowball); no typed chat. Never shows missed quizzes or low scores.
+  It must never slow down or block quiz results.
+  - **Nickname before entering:** pick one adjective and one animal from lists ("Brave Penguin"). Only kind adjectives,
+    so no pair can be used to tease; no two students get the same name. The Sheet keeps the real number beside it.
+  - **Mini games for two:** board games where players take turns, such as chess or checkers. A game is saved after every
+    move, so friends can play at once or make a move whenever they next open the site.
+    Suggested, not decided: start with one game with simple rules (checkers or reversi), chess after; answer a word
+    question to make your move, so playing is still studying.
+  - Not before 12/25. Decided: the leaderboard keeps student numbers, so nicknames are for fun, not for hiding who is who.

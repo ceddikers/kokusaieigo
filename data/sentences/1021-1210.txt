@@ -1,0 +1,191 @@
+# number word | English with ____ | Japanese | 3 wrong choices
+1021 solid | Ice is water in its ____ form. | 氷は固体の状態の水だ。 | chemical, humid, ripe
+1022 satellite | The moon is the only natural ____ of the earth. | 月は地球のただ一つの自然の衛星だ。 | volcano, desert, resource
+1023 orbit | The spaceship went into ____ around Mars. | 宇宙船は火星を回る軌道に入った。 | storage, isolation, debt
+1024 launch | They will ____ a new rocket next spring. | 彼らは来年の春に新しいロケットを打ち上げる予定だ。 | capture, polish, examine
+1025 attempt | She passed the driving test on her first ____. | 彼女は最初の試みで運転免許の試験に合格した。 | voyage, contract, appointment
+1026 capacity | This hall has a seating ____ of 500 people. | このホールの座席の収容力は500人だ。 | shortage, defeat, destination
+1027 capable | This robot is ____ of carrying heavy boxes. | このロボットは重い箱を運ぶ力がある。 | ashamed, jealous, aware
+1028 attain | With daily practice, you can ____ your goal. | 毎日練習すれば、目標を達成することができる。 | abandon, lower, announce
+1029 desperate | He made a ____ effort to catch the last train. | 彼は最終電車に間に合おうと必死の努力をした。 | modest, vague, partial
+1030 dedicate | I want to ____ this song to my grandmother. | 私はこの歌を祖母に捧げたい。 | submit, attach, transfer
+1031 pain | I felt a sharp ____ in my back when I stood up. | 立ち上がったとき、背中に鋭い痛みを感じた。 | cough, glance, breeze
+1032 strain | Looking at a screen all day puts ____ on your eyes. | 一日中画面を見ていると、目に負担がかかる。 | makeup, perfume, soil
+1033 remedy | Hot ginger tea is a good ____ for a cold. | 熱いしょうが茶は、風邪によい治療法だ。 | symptom, routine, motive
+1034 pharmacy | I went to the ____ to get medicine for my cough. | せきの薬をもらうために薬局へ行った。 | laboratory, prison, parliament
+1035 physician | My uncle is a ____ who treats children at a hospital. | 私のおじは、病院で子どもたちを治療する医師だ。 | merchant, priest, secretary
+1036 disorder | Too much stress can lead to a sleep ____. | ストレスが多すぎると、睡眠障害につながることがある。 | session, resource, ingredient
+1037 pregnant | Please give your seat to ____ women on the train. | 電車では妊娠している女性に席を譲ってください。 | selfish, diligent, punctual
+1038 clinical | The new medicine is now in ____ trials at several hospitals. | その新しい薬は今、いくつかの病院で臨床試験が行われている。 | legal, civil, nuclear
+1039 heal | The cut on your finger will ____ in a few days. | 指の切り傷は数日で治るでしょう。 | bleed, swell, burst
+1040 infect | Wear a mask so that you don't ____ others with your cold. | 風邪を他の人に感染させないように、マスクをしなさい。 | irritate, frustrate, amuse
+1041 ankle | She hurt her ____ while running and could not walk. | 彼女は走っているときに足首を痛めて、歩けなくなった。 | thumb, forehead, chin
+1042 thumb | The baby fell asleep with her ____ in her mouth. | 赤ちゃんは親指を口に入れたまま眠ってしまった。 | ankle, tongue, forehead
+1043 forehead | Mom put her hand on my ____ to check for a fever. | 母は熱がないか確かめるために、私の額に手を当てた。 | chest, ankle, thumb
+1044 chin | He rested his ____ on his hands and looked out the window. | 彼は両手にあごをのせて、窓の外を眺めた。 | forehead, ankle, lung
+1045 chest | The doctor listened to the sounds in my ____. | 医師は私の胸の音を聞いた。 | tongue, thumb, chin
+1046 breast | This hospital offers free ____ cancer checks for women. | この病院は、女性のために無料の乳がん検診を行っている。 | lung, muscle, tongue
+1047 lung | People can live with only one ____, but they may get tired easily. | 人は肺が一つだけでも生きられるが、疲れやすいかもしれない。 | ankle, thumb, vein
+1048 organ | The heart is the ____ that sends blood around the body. | 心臓は血液を体中に送り出す臓器だ。 | device, skeleton, vehicle
+1049 vision | He lost the ____ in his left eye when he was a child. | 彼は子どものころに左目の視力を失った。 | moisture, pain, sweat
+1050 skeleton | We saw the ____ of a huge dinosaur at the museum. | 私たちは博物館で巨大な恐竜の骨格を見た。 | habitat, flock, statue
+1051 sensation | It was so cold that I lost all ____ in my toes. | とても寒くて、つま先の感覚がまったくなくなった。 | muscle, moisture, respect
+1052 code | Our school has a strict dress ____. | 私たちの学校には厳しい服装規定がある。 | trend, industry, shortage
+1053 agenda | The first item on today's ____ is the school festival. | 今日の議題の最初の項目は文化祭だ。 | questionnaire, journal, forecast
+1054 liberty | The people stood up and fought for their ____. | 人々は立ち上がり、自由のために戦った。 | luxury, territory, scholarship
+1055 committee | The ____ meets once a month to discuss school events. | 委員会は学校行事について話し合うために、月に1度集まる。 | parliament, crew, kingdom
+1056 humanity | Climate change is a serious problem for all of ____. | 気候変動は全人類にとって深刻な問題だ。 | agriculture, architecture, wildlife
+1057 mankind | The invention of paper changed the history of ____. | 紙の発明は人類の歴史を変えた。 | poetry, geography, biology
+1058 authority | Professor Mori is a leading ____ on sea life. | 森教授は海の生き物に関する一流の権威だ。 | merchant, witness, client
+1059 justice | The family went to court to ask for ____. | その家族は正義を求めて裁判所へ行った。 | charity, applause, shelter
+1060 insurance | We bought travel ____ before going abroad. | 私たちは海外へ行く前に旅行保険に入った。 | baggage, fuel, perfume
+1061 hardship | The farmers went through great ____ when the crops failed. | 作物が不作だったとき、農民たちは大変な苦難を経験した。 | prosperity, luxury, triumph
+1062 poverty | Many children living in ____ cannot go to school. | 貧困の中で暮らす多くの子どもたちは、学校に通うことができない。 | luxury, isolation, prosperity
+1063 chaos | The station was in ____ after all the trains stopped. | 全ての電車が止まった後、駅は大混乱だった。 | recession, debt, orbit
+1064 isolation | He lived alone on a small island and suffered from ____. | 彼は小さな島で一人で暮らし、孤独感に苦しんだ。 | envy, discrimination, overwork
+1065 region | This ____ of Japan gets a lot of snow in winter. | 日本のこの地域は冬に雪がたくさん降る。 | volcano, era, canal
+1066 proof | The police have no ____ that he stole the money. | 警察には、彼がそのお金を盗んだという証拠がない。 | doubt, fear, regard
+1067 warranty | This camera comes with a two-year ____. | このカメラには2年間の保証が付いている。 | contract, trial, project
+1068 principle | The basic ____ of this machine is very simple. | この機械の基本的な原理はとても単純だ。 | motive, superstition, conflict
+1069 origin | No one knows the ____ of this old custom. | この古い習慣の起源は誰も知らない。 | fate, worth, benefit
+1070 setting | The ____ of this novel is a small fishing village. | この小説の舞台は小さな漁村だ。 | highlight, editor, purchase
+1071 mission | The astronauts completed their ____ and came home safely. | 宇宙飛行士たちは任務を終えて、無事に帰ってきた。 | biography, questionnaire, meditation
+1072 project | Our class started a ____ to clean the river. | 私たちのクラスは川をきれいにする計画を始めた。 | revolution, journal, contract
+1073 monument | The town built a ____ to remember the victims of the earthquake. | 町は地震の犠牲者を忘れないために記念碑を建てた。 | laboratory, canal, prison
+1074 revolution | After the ____, the country no longer had a king. | 革命の後、その国にはもう王がいなかった。 | funeral, recession, feast
+1075 contract | Read the ____ carefully before you sign it. | 署名する前に契約書をよく読みなさい。 | script, biography, envelope
+1076 infrastructure | The country needs better ____, such as roads and bridges. | その国には、道路や橋などのより良いインフラが必要だ。 | wildlife, literature, agriculture
+1077 negotiate | The company will ____ with the workers about their pay. | 会社は賃金について労働者たちと交渉するだろう。 | compete, chat, struggle
+1078 cooperate | If we all ____, we can finish the cleaning quickly. | みんなで協力すれば、掃除を早く終えることができる。 | hesitate, compete, nap
+1079 restore | It took ten years to ____ the old castle. | その古い城を修復するのに10年かかった。 | conquer, locate, abandon
+1080 found | She used her own money to ____ a school for girls. | 彼女は自分のお金を使って、女子のための学校を創立した。 | restore, advertise, eliminate
+1081 conservative | My grandfather is ____ and does not like new ideas. | 祖父は保守的で、新しい考えを好まない。 | imaginative, curious, generous
+1082 affair | The newspaper reported the whole ____ in detail. | 新聞はその事件の全てを詳しく報じた。 | debate, voyage, experiment
+1083 agency | I booked my trip through a travel ____. | 私は旅行代理店を通して旅行を予約した。 | journal, vehicle, document
+1084 council | The city ____ decided to build a new library. | 市議会は新しい図書館を建てることを決めた。 | resident, merchant, crew
+1085 kingdom | The queen ruled her small ____ for forty years. | 女王は40年間、小さな王国を治めた。 | republic, household, planet
+1086 republic | The country became a ____ and chose its first president. | その国は共和国になり、初代大統領を選んだ。 | kingdom, desert, resort
+1087 empire | The Roman ____ lasted for hundreds of years. | ローマ帝国は何百年も続いた。 | revolution, funeral, recession
+1088 aid | Food and medical ____ reached the village after the flood. | 洪水の後、食料と医療の援助が村に届いた。 | waste, insurance, debris
+1089 reform | Teachers are calling for ____ of the old exam system. | 教師たちは古い試験制度の改革を求めている。 | praise, conservation, storage
+1090 minister | The ____ of education visited our school last week. | 先週、教育大臣が私たちの学校を訪れた。 | editor, merchant, witness
+1091 parliament | Members of ____ are chosen by the people. | 議会の議員は国民によって選ばれる。 | crew, faculty, mankind
+1092 territory | Birds often sing to protect their ____. | 鳥は縄張りを守るためによく鳴く。 | appetite, reputation, shade
+1093 poll | According to a recent ____, most people support the plan. | 最近の世論調査によると、ほとんどの人がその計画を支持している。 | proverb, forecast, tale
+1094 fortune | He made a ____ by selling old toys. | 彼は古いおもちゃを売って財産を築いた。 | mess, fuss, remark
+1095 property | You can't enter here because this land is private ____. | この土地は私有地なので、ここに入ることはできません。 | conservation, deposit, isolation
+1096 fund | Our town started a ____ to help poor students. | 私たちの町は、貧しい学生を助けるための基金を設立した。 | debate, strike, feast
+1097 stock | I'm sorry, but that size is out of ____ now. | 申し訳ありませんが、そのサイズは今、在庫がありません。 | respect, debt, pain
+1098 labor | Building the wall by hand took a lot of ____. | 手作業で壁を造るには多くの労働が必要だった。 | fuel, soil, applause
+1099 overwork | If you ____, you will get sick. | 働きすぎると病気になりますよ。 | yell, hesitate, nap
+1100 firm | My father works for a small trading ____. | 父は小さな貿易会社で働いている。 | household, kingdom, committee
+1101 union | The workers formed their own ____ to ask for better pay. | 労働者たちは、より良い賃金を求めて自分たちの労働組合を結成した。 | republic, flock, faculty
+1102 administration | She is studying hospital ____ at college. | 彼女は大学で病院の経営を学んでいる。 | architecture, insurance, laundry
+1103 secretary | The president asked his ____ to change the meeting time. | 社長は秘書に、会議の時間を変更するよう頼んだ。 | physician, client, priest
+1104 editor | The ____ of the magazine checks every story. | その雑誌の編集長は、全ての記事に目を通す。 | minister, spectator, witness
+1105 client | The lawyer met his ____ to talk about the case. | 弁護士は、その事件について話すために依頼人に会った。 | witness, editor, colleague
+1106 recruit | The company plans to ____ fifty new workers this year. | その会社は今年、新しい社員を50人採用する予定だ。 | dismiss, punish, transfer
+1107 basis | There is no scientific ____ for that story. | その話には科学的な根拠がない。 | motive, ingredient, laboratory
+1108 element | Trust is an important ____ of friendship. | 信頼は友情の大切な要素だ。 | symptom, obstacle, souvenir
+1109 constitute | Women ____ 60 percent of the staff at this hospital. | 女性がこの病院の職員の60パーセントを構成している。 | recruit, criticize, amuse
+1110 unify | The king fought for years to ____ the country. | 王は国を統一するために何年も戦った。 | defend, abandon, devastate
+1111 combine | Dancing lets you ____ exercise with fun. | ダンスをすれば、運動と楽しみを結びつけることができる。 | replace, confuse, supply
+1112 unite | The villagers decided to ____ against their common enemy. | 村人たちは共通の敵に対して団結することに決めた。 | protest, compete, appeal
+1113 link | Scientists found a ____ between sleep and memory. | 科学者たちは睡眠と記憶の間に関連を見つけた。 | conflict, contract, border
+1114 relevant | Please choose information that is ____ to your topic. | 自分のテーマに関連のある情報を選んでください。 | contrary, equal, superior
+1115 murder | This old mystery novel is about a ____ on a train. | この古い推理小説は、列車の中で起きた殺人についての話だ。 | thief, funeral, strike
+1116 arrest | The police came to ____ the man who stole the car. | 警察は車を盗んだ男を逮捕しに来た。 | warn, protect, forgive
+1117 prison | The thief spent three years in ____. | その泥棒は刑務所で3年間を過ごした。 | parliament, surgery, heaven
+1118 vice | Yuki was chosen as ____ president of the tennis club. | ユキはテニス部の副部長に選ばれた。 | temporary, permanent, legal
+1119 witness | The only ____ to the accident was a taxi driver. | その事故の唯一の目撃者はタクシーの運転手だった。 | victim, relative, thief
+1120 bullet | The doctor removed a ____ from the soldier's leg. | 医師は兵士の脚から弾丸を取り出した。 | sword, brick, vein
+1121 sword | The knight carried a long ____ at his side. | その騎士は腰に長い剣を差していた。 | pole, script, bullet
+1122 wound | The nurse cleaned the ____ on his arm. | 看護師は彼の腕の傷をきれいにした。 | sweat, soil, makeup
+1123 triumph | The whole town celebrated the team's ____ in the final. | 町中が決勝戦でのチームの勝利を祝った。 | defeat, shame, despair
+1124 military | The country spent more money on ____ power. | その国は軍事力により多くのお金を使った。 | solar, mental, legal
+1125 strategy | We need a better ____ to win the next game. | 次の試合に勝つには、もっと良い戦略が必要だ。 | vehicle, reputation, shelter
+1126 conquer | The army tried to ____ the whole island. | 軍は島全体を征服しようとした。 | defend, purchase, restore
+1127 defend | The soldiers stayed to ____ the castle from the enemy. | 兵士たちは敵から城を守るために残った。 | capture, observe, obtain
+1128 dominate | A few big companies ____ the smartphone market. | 少数の大企業がスマートフォン市場を支配している。 | abandon, criticize, investigate
+1129 rob | Two men tried to ____ the bank last night. | 昨夜、2人の男がその銀行を襲おうとした。 | purchase, restore, advertise
+1130 deprive | Noise from the street can ____ people of sleep. | 通りの騒音は人々から睡眠を奪うことがある。 | accuse, convince, warn
+1131 devastate | A big earthquake could ____ the whole city. | 大きな地震は街全体を壊滅させる可能性がある。 | unite, enrich, illuminate
+1132 crash | Luckily, no one died in the plane ____. | 幸い、その飛行機の墜落で亡くなった人はいなかった。 | aisle, crew, launch
+1133 hazard | The boxes in the hallway are a fire ____. | 廊下に置かれた箱は、火災の危険要因だ。 | alarm, escape, remedy
+1134 debris | After the storm, the beach was covered with ____. | 嵐の後、浜辺は残骸で覆われていた。 | fog, pollen, fuel
+1135 orphan | The boy became an ____ when he lost his parents in the war. | 少年は戦争で両親を亡くし、孤児になった。 | immigrant, official, editor
+1136 slave | In ancient times, a ____ had no freedom at all. | 古代には、奴隷にはまったく自由がなかった。 | merchant, priest, minister
+1137 acquaintance | He is not a close friend, just an ____. | 彼は親しい友人ではなく、ただの知人だ。 | enemy, immigrant, orphan
+1138 merchant | The ____ traveled from town to town selling silk. | その商人は絹を売りながら町から町へと旅をした。 | priest, physician, spectator
+1139 resident | Every ____ of this building has a key to the gate. | この建物の住人は皆、門の鍵を持っている。 | victim, spectator, editor
+1140 crew | The ship's ____ worked hard during the storm. | 嵐の間、船の乗組員たちは懸命に働いた。 | merchant, cattle, priest
+1141 chase | My dog loves to ____ cats in the park. | 私の犬は公園で猫を追いかけるのが大好きだ。 | imitate, scratch, hug
+1142 proceed | Passengers for London, please ____ to gate 12. | ロンドン行きのお客様は、12番ゲートへお進みください。 | reply, appeal, object
+1143 fade | The colors of this shirt will ____ in the sun. | このシャツの色は、日に当たると薄れるだろう。 | melt, spread, emerge
+1144 dissolve | Sugar will ____ quickly in hot tea. | 砂糖は熱い紅茶の中ですぐに溶ける。 | float, swell, burst
+1145 float | Wood can ____ on water because it is light. | 木は軽いので水に浮かぶ。 | bounce, dissolve, burn
+1146 sink | If you throw a stone into the lake, it will ____ to the bottom. | 湖に石を投げると、石は底に沈む。 | float, bounce, spread
+1147 bounce | This old ball doesn't ____ very well. | この古いボールはあまりよく跳ねない。 | float, stretch, sink
+1148 transform | One good teacher can ____ a student's life. | 一人の良い先生が、生徒の人生を大きく変えることがある。 | imitate, evaluate, ignore
+1149 shift | My father works the night ____ at a hospital. | 父は病院で夜の交替勤務をしている。 | nap, trial, shelter
+1150 modify | We had to ____ our plan because of the rain. | 雨のため、私たちは計画を修正しなければならなかった。 | abandon, reject, memorize
+1151 revise | The school decided to ____ the old rules about uniforms. | 学校は制服に関する古い規則を改正することに決めた。 | defend, preserve, translate
+1152 enhance | Reading every day will ____ your writing skills. | 毎日の読書は、文章を書く力を向上させるだろう。 | spoil, lower, evaluate
+1153 lower | Please ____ your voice when someone is sleeping nearby. | 近くで誰かが眠っているときは、声を下げてください。 | boost, imitate, register
+1154 voyage | The ship began its long ____ across the Pacific. | その船は太平洋を横断する長い航海を始めた。 | commute, debate, stream
+1155 confirm | I called the hotel to ____ my reservation. | 私は予約を確認するためにホテルに電話した。 | transfer, exchange, reject
+1156 ensure | We check every bag to ____ that nothing is missing. | なくなった物がないことを確実にするために、私たちは全てのかばんを調べる。 | announce, boast, assume
+1157 address | The government must ____ the problem of food waste. | 政府は食品ロスの問題に取り組まなければならない。 | ignore, exaggerate, imitate
+1158 approach | We need a new ____ to teaching English. | 英語を教えることへの新しい取り組み方が必要だ。 | obstacle, witness, reply
+1159 resolve | The two friends talked for hours to ____ their problem. | 二人の友人は問題を解決するために何時間も話し合った。 | exaggerate, reveal, spread
+1160 settle | After years of travel, he decided to ____ in Kyoto. | 何年も旅をした後、彼は京都に定住することに決めた。 | compete, perform, volunteer
+1161 enrich | Good books and music can ____ your life. | 良い本と音楽は人生を豊かにしてくれる。 | threaten, spoil, measure
+1162 warn | These signs ____ drivers about animals on the road. | これらの標識は、道路に出る動物について運転手に警告している。 | consult, persuade, entertain
+1163 force | You cannot ____ a child to like vegetables. | 子どもに野菜を好きになるよう強いることはできない。 | permit, forbid, inspire
+1164 appeal | The main ____ of this town is its beautiful beach. | この町の一番の魅力は美しい浜辺だ。 | obstacle, industry, hazard
+1165 applause | When the singer bowed, the ____ lasted for five minutes. | 歌手がおじぎをすると、拍手が5分間続いた。 | chaos, debate, breeze
+1166 leap | Our cat can ____ over a high fence. | うちの猫は高い塀を跳び越えることができる。 | lean, float, yell
+1167 grab | Quick, ____ my hand before you fall! | 早く、落ちる前に私の手をつかんで！ | shake, scratch, release
+1168 seize | The police entered the building to ____ the stolen goods. | 警察は盗品を押収するために建物に入った。 | purchase, distribute, polish
+1169 cast | The tall trees ____ long shadows on the grass. | 高い木々が芝生に長い影を投げかけている。 | chase, absorb, wipe
+1170 stun | The sudden news will ____ everyone in the office. | その突然の知らせは、会社の全員をぼう然とさせるだろう。 | bore, amuse, soothe
+1171 illuminate | At night, small lamps ____ the garden path. | 夜になると、小さなランプが庭の小道を照らす。 | surround, narrow, spoil
+1172 uncover | The reporter worked for years to ____ the truth. | その記者は真実を明らかにするために何年も働いた。 | twist, exaggerate, ignore
+1173 mend | My grandmother taught me how to ____ old socks. | 祖母は私に、古い靴下を修繕する方法を教えてくれた。 | dye, fold, stretch
+1174 react | How did your parents ____ to the news? | ご両親はその知らせにどう反応しましたか。 | refer, contribute, subscribe
+1175 endure | The climbers had to ____ three days of terrible cold. | 登山者たちは3日間のひどい寒さに耐えなければならなかった。 | cherish, forecast, measure
+1176 bind | Please use this string to ____ the old newspapers together. | このひもを使って、古い新聞を縛ってください。 | fold, sweep, press
+1177 encounter | You may ____ a bear if you walk in this forest. | この森を歩くと、クマに偶然出会うかもしれない。 | chase, capture, feed
+1178 trace | We could not ____ the owner of the lost wallet. | 私たちはその落とし物の財布の持ち主を捜し出すことができなかった。 | scold, employ, imitate
+1179 undergo | The old station will ____ major changes next year. | その古い駅は来年、大きな変化を経験するだろう。 | resist, announce, propose
+1180 seal | Put the cookies in a bag and ____ it well. | クッキーを袋に入れて、しっかり密封しなさい。 | shake, stretch, polish
+1181 incorporate | We will ____ your ideas into our new plan. | 私たちはあなたの考えを新しい計画に取り入れるつもりだ。 | translate, transform, twist
+1182 emerge | The sun will soon ____ from behind the clouds. | 太陽がもうすぐ雲の後ろから現れるだろう。 | fade, leak, melt
+1183 unfold | Please ____ the map and put it on the table. | 地図を広げて、テーブルの上に置いてください。 | fold, scratch, measure
+1184 derive | Many English words ____ from Latin. | 多くの英単語はラテン語に由来する。 | recover, benefit, escape
+1185 generate | These windmills ____ enough power for the whole village. | これらの風車は、村全体に十分な電力を生み出す。 | consume, waste, purchase
+1186 possess | The family is said to ____ several famous paintings. | その一家は有名な絵を何枚か所有していると言われている。 | restore, criticize, spoil
+1187 retain | This cup can ____ heat for six hours. | このカップは6時間、熱を保持することができる。 | generate, absorb, emit
+1188 secure | We left home early to ____ good seats for the concert. | コンサートの良い席を確保するために、私たちは早く家を出た。 | exchange, refuse, polish
+1189 capture | The villagers set a trap to ____ the wild monkey. | 村人たちは野生の猿を捕らえるためにわなを仕掛けた。 | entertain, imitate, feed
+1190 monitor | Nurses ____ the patient's heart rate all night. | 看護師たちは一晩中、その患者の心拍数を監視する。 | ignore, exaggerate, envy
+1191 investigate | The police will ____ the cause of the fire. | 警察はその火事の原因を捜査するだろう。 | eliminate, announce, defend
+1192 detect | This machine can ____ even a very small gas leak. | この機械は、とても小さなガス漏れでも探知することができる。 | trigger, endure, absorb
+1193 inquiry | The hotel answered my ____ about the room price. | ホテルは部屋の料金についての私の問い合わせに答えてくれた。 | compliment, protest, insight
+1194 specialize | She wants to ____ in space science at college. | 彼女は大学で宇宙科学を専攻したいと思っている。 | invest, persist, participate
+1195 semester | In many American schools, the new ____ starts in September. | アメリカの多くの学校では、新しい学期は9月に始まる。 | decade, policy, recession
+1196 biology | In ____ class, we looked at plant cells. | 生物学の授業で、私たちは植物の細胞を見た。 | geography, philosophy, poetry
+1197 ecology | She studies the ____ of the forest to protect its animals. | 彼女は動物たちを守るために、その森の生態を研究している。 | climate, soil, volume
+1198 philosophy | In ____, we think about questions like "What is happiness?" | 哲学では、「幸福とは何か」といった問いについて考える。 | geography, architecture, biology
+1199 geography | My ____ teacher can name the capital of every country. | 私の地理の先生は、全ての国の首都を言うことができる。 | biology, philosophy, literature
+1200 institution | This university is a famous ____ with a long history. | この大学は長い歴史を持つ有名な教育機関だ。 | kingdom, parliament, monument
+1201 faculty | She has a natural ____ for learning languages. | 彼女には言語を学ぶ生まれつきの能力がある。 | fear, remedy, disaster
+1202 intermediate | I finished the beginner's course, so I'll take the ____ class. | 初級の講座を終えたので、中級のクラスを受けるつもりだ。 | temporary, annual, awkward
+1203 notion | He has a strange ____ that cats can understand French. | 彼は、猫はフランス語がわかるという変な考えを持っている。 | fear, proof, duty
+1204 concept | The ____ of time is difficult for small children. | 時間の概念は、小さな子どもには難しい。 | shortage, waste, luxury
+1205 meditation | Ten minutes of ____ every morning keeps my mind calm. | 毎朝10分間の瞑想が、私の心を穏やかに保ってくれる。 | laundry, debate, commute
+1206 insight | This book gives us ____ into life in the Edo period. | この本は江戸時代の生活に対する洞察を与えてくれる。 | access, proof, courage
+1207 caution | Use ____ when you walk on icy roads. | 凍った道を歩くときは用心しなさい。 | courage, fuel, vision
+1208 will | She has a strong ____ and never gives up. | 彼女は強い意志を持っていて、決してあきらめない。 | accent, prejudice, appetite
+1209 option | If you miss the last bus, walking is your only ____. | 最終バスに乗り遅れたら、歩くことが唯一の選択肢だ。 | ambition, luxury, profession
+1210 prospect | There is little ____ of rain this week. | 今週は雨が降る見通しはほとんどない。 | proof, benefit, shortage

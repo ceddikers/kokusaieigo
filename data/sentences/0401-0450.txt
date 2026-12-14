@@ -1,0 +1,51 @@
+# number word | English with ____ | Japanese | 3 wrong choices
+401 debate | We had a long ____ about school uniforms. | 私たちは制服について長い討論をした。 | protest, trial, whisper
+402 criticize | It is easy to ____ others, but hard to do better yourself. | 他人を批判するのは簡単だが、自分がもっとうまくやるのは難しい。 | praise, respect, imitate
+403 accuse | You should not ____ him of lying without proof. | 証拠もなく、彼がうそをついたと非難すべきではない。 | forgive, persuade, protect
+404 insist | If you ____ on paying, I will buy dinner next time. | どうしても払うと言い張るなら、次の夕食は私がおごるよ。 | reply, object, participate
+405 object | Many people ____ to the plan to cut down the trees. | 多くの人がその木々を切り倒す計画に反対している。 | reply, respond, refer
+406 protest | Students marched to ____ against the new rule. | 学生たちは新しい規則に抗議するために行進した。 | compete, cheat, chat
+407 controversial | The new law is so ____ that people argue about it every day. | その新しい法律はとても物議をかもしていて、人々は毎日それについて言い争っている。 | conventional, practical, ordinary
+408 bound | She practices every day, so she is ____ to win. | 彼女は毎日練習しているので、きっと勝つに違いない。 | eager, reluctant, ashamed
+409 bet | I ____ that our team will win tomorrow. | 明日はきっと私たちのチームが勝つと思う。 | doubt, imply, forgive
+410 demand | The customers may ____ their money back. | 客たちは返金を要求するかもしれない。 | waste, lower, import
+411 desire | He has a strong ____ to become a doctor. | 彼には医者になりたいという強い願望がある。 | reputation, burden, theory
+412 praise | Good teachers ____ students for their hard work. | 良い教師は生徒の努力を褒める。 | punish, scold, ignore
+413 honor | It is a great ____ to receive this prize. | この賞をいただくのは大変な名誉です。 | burden, shame, mess
+414 chat | Let's have some tea and ____ for a while. | お茶を飲んで、しばらくおしゃべりしよう。 | nap, whisper, protest
+415 refer | Please ____ to page 20 for more information. | 詳しくは20ページを参照してください。 | reply, object, respond
+416 mention | Did she ____ anything about the test? | 彼女はそのテストについて何か言っていましたか。 | obtain, refer, chat
+417 convey | It is hard to ____ feelings in a short message. | 短いメッセージで気持ちを伝えるのは難しい。 | ignore, overcome, measure
+418 demonstrate | The teacher will ____ how to use the machine. | 先生がその機械の使い方を実演してくれる。 | memorize, imitate, investigate
+419 emphasize | In her speech, she wanted to ____ the importance of sleep. | スピーチの中で、彼女は睡眠の重要性を強調したかった。 | doubt, ignore, investigate
+420 exaggerate | Don't ____ the story; just tell us what really happened. | 話を誇張しないで、実際に起きたことだけを話して。 | emphasize, interrupt, memorize
+421 reply | I will ____ to your e-mail by tomorrow. | 明日までにあなたのメールに返事をします。 | refer, object, contribute
+422 respond | The staff ____ quickly to every question. | スタッフはどんな質問にも素早く対応する。 | object, refer, appeal
+423 whisper | You must ____ in the library so that you don't bother others. | 図書館では、他の人の邪魔にならないようにささやき声で話さなければならない。 | yell, scream, cough
+424 remark | His rude ____ made everyone angry. | 彼の失礼な発言はみんなを怒らせた。 | glance, method, sigh
+425 observe | We went to the lake to ____ wild birds. | 私たちは野鳥を観察するために湖へ行った。 | capture, feed, protect
+426 theory | The scientist explained his new ____ with simple examples. | その科学者は、自分の新しい理論を簡単な例で説明した。 | device, policy, occupation
+427 analysis | A careful ____ of the data showed a surprising result. | データの注意深い分析によって、驚くべき結果が明らかになった。 | forecast, storage, purchase
+428 phenomenon | A rainbow is a natural ____ that needs both sun and rain. | 虹は太陽と雨の両方を必要とする自然現象だ。 | disaster, resource, habitat
+429 device | This small ____ can measure your heart rate. | この小さな装置は心拍数を測ることができる。 | vehicle, organ, statue
+430 experiment | We did a science ____ using ice and salt. | 私たちは氷と塩を使って理科の実験をした。 | theory, faculty, laboratory
+431 chemical | Water can be made by a ____ reaction between two gases. | 水は2つの気体の化学反応によって作ることができる。 | nuclear, mental, financial
+432 fuel | The plane had to land because it was running out of ____. | 燃料がなくなりかけていたので、飛行機は着陸しなければならなかった。 | oxygen, baggage, soil
+433 nuclear | Some countries depend on ____ power for electricity. | 電力を原子力に頼っている国もある。 | solar, chemical, military
+434 statistics | According to ____, people are living longer than before. | 統計によれば、人々は以前より長生きしている。 | poetry, philosophy, geography
+435 pursue | She moved to Paris to ____ her dream of becoming a designer. | 彼女はデザイナーになるという夢を追求するためにパリへ引っ越した。 | abandon, forbid, recall
+436 accomplish | You can ____ anything if you keep trying. | 努力し続ければ、何でもやり遂げられる。 | abandon, forgive, refuse
+437 overcome | With his friends' help, he was able to ____ his fear of water. | 友達の助けで、彼は水への恐怖を克服することができた。 | expose, inspire, enhance
+438 fulfill | He worked hard to ____ his promise to his parents. | 彼は両親との約束を果たすために懸命に働いた。 | dismiss, revise, ignore
+439 devote | She decided to ____ her life to helping sick children. | 彼女は病気の子どもたちを助けることに人生をささげると決めた。 | adapt, expose, attach
+440 strive | We must always ____ for a better result. | 私たちは常により良い結果を求めて努力しなければならない。 | hesitate, account, starve
+441 aim | The ____ of this class is to improve your speaking. | この授業の目的は、話す力を伸ばすことだ。 | burden, origin, trend
+442 challenge | Finishing the work in one day was a big ____ for him. | その仕事を1日で終えることは、彼にとって大きな課題だった。 | reward, benefit, souvenir
+443 trial | The ____ will be held in court next month. | その裁判は来月、法廷で開かれる。 | funeral, experiment, feast
+444 dizzy | I felt ____ when I stood up too quickly. | 急に立ち上がったら、めまいがした。 | guilty, jealous, sore
+445 appetite | I have no ____ because I have a cold. | 風邪をひいているので食欲がない。 | confidence, income, courage
+446 starve | Many animals ____ in winter when there is no food. | 食べ物がない冬には、多くの動物が餓死する。 | breed, escape, drown
+447 mental | Enough sleep is important for your ____ health. | 十分な睡眠は心の健康にとって大切だ。 | financial, global, domestic
+448 rest | Let's take a short ____ before we start again. | また始める前に、短い休憩を取ろう。 | voyage, glance, breeze
+449 surgery | The doctor said that Ken needed ____ on his knee. | 医師は、ケンにはひざの手術が必要だと言った。 | insurance, radiation, laundry
+450 disease | This ____ spreads from person to person very easily. | この病気は人から人へとても簡単にうつる。 | notion, emotion, poverty

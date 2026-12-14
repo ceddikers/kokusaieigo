@@ -1,0 +1,12 @@
+// node tools/wardrobe/film.js OUTDIR : art/wardrobe.png, art/wardrobe.gif and art/try-on.html (one file, opens anywhere)
+const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process'),A=require('../../js/hero-art.js'),png=require('../png.js'),{NAMES}=require('./sheet.js'),out=process.argv[2],art=path.join(__dirname,'../../art');
+execFileSync('node',[path.join(__dirname,'sheet.js'),out]);fs.copyFileSync(path.join(out,'wardrobe.png'),path.join(art,'wardrobe.png'));
+const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8'),page=read('index.html').replace(/\/\*names\*\/\{.*?\}/,()=>'/*names*/'+JSON.stringify(NAMES));
+fs.writeFileSync(path.join(__dirname,'index.html'),page);
+fs.writeFileSync(path.join(art,'try-on.html'),page.replace(/<script src="(.*?)"><\/script>/g,(_,f)=>'<script>'+read(f)+'</script>'));
+const looks=[{outfit:'sailor',hat:'catears',back:'cattail',style:'bob',hair:'black'},{outfit:'gakuran',style:'spiky',hair:'gold',back:'devil',hat:'horns'},{outfit:'hoodie',hat:'catphones',style:'short',hair:'brown',back:'backpack'},{outfit:'kimono',hat:'foxmask',style:'ponytail',hair:'black'},
+  {outfit:'dino',hair:'brown'},{outfit:'shiba',hair:'black',skin:1},{outfit:'sailor',back:'angel',hat:'halo',style:'long',hair:'silver'},{outfit:'uniform',back:'butterfly',hat:'flowers',style:'bob',hair:'pink'},
+  {outfit:'jersey',hat:'bunny',face:'glasses',style:'short',hair:'black'},{outfit:'hoodie',hat:'beret',face:'hearts',style:'bob',hair:'brown',skin:2},{outfit:'uniform',back:'foxtail',hat:'foxears',style:'long',hair:'blue'},{outfit:'gakuran',face:'shades',style:'curly',hair:'black',weapon:'candy'}];
+const M=A.HERO_MOVES,flat=m=>M[m].flatMap(([p,d])=>Array(d).fill(p)),line=['idle','attack','idle','hurt','victory'].flatMap(flat),dir=path.join(out,'film');fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});
+line.forEach((p,t)=>{const g=Array.from({length:60*3},()=>Array(66*4).fill(null));looks.forEach((l,i)=>{const X=i%4*66,Y=Math.floor(i/4)*60;for(let x=0;x<66;x++)for(let y=56;y<59;y++)g[Y+y][X+x]='#d5e3f8';A.heroPixels(l,p).forEach((r,y)=>{for(let x=0;x<66;x++)if(r[x+5])g[Y+y][X+x]=r[x+5]})});png(path.join(dir,String(t).padStart(3,'0')+'.png'),g,4,'#1f3370')});
+execFileSync('ffmpeg',['-y','-loglevel','error','-framerate','20','-i',path.join(dir,'%03d.png'),'-vf','split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none','-loop','0',path.join(art,'wardrobe.gif')]);

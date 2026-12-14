@@ -1,0 +1,77 @@
+'use strict';
+// Practice mode's rules, with no page code, so tools/test-practice.js can check them.
+const PracticeCore=(()=>{
+  const PER_STAGE=5,MAX_STARS=3,TIME={pick:15,type:20};
+  const SKILLS={frost:{level:3,need:6},cocoa:{level:5,need:8},bell:{level:8,need:12}}; // unlock level, right answers to charge
+  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,hp:0,gold:0},charge:{frost:0,cocoa:0,bell:0},words:{},beat:{},again:[],told:[],fed:false});
+  // old or damaged saves fall back to a fresh value for anything missing
+  function load(s){const f=fresh();if(!s||typeof s!=='object')return f;for(const k of Object.keys(f))if(s[k]!=null&&typeof s[k]===typeof f[k])f[k]=Array.isArray(f[k])?(Array.isArray(s[k])?s[k]:f[k]):typeof f[k]==='object'?{...f[k],...s[k]}:s[k];return f}
+  const monsterHp=n=>Math.round(60*Math.pow(1.17,n-1));
+  const monsterGold=n=>Math.ceil(6*Math.pow(1.125,n-1));
+  const monsterHit=n=>Math.round(20*Math.pow(1.055,n-1));
+  const attack=s=>Math.round((5+(s.level-1)*.8)*Math.pow(1.14,s.up.atk)*10)/10;
+  const maxHp=s=>Math.round((100+(s.level-1)*3)*Math.pow(1.12,s.up.hp));
+  const goldFor=s=>Math.ceil(monsterGold(s.stage)*(1+.15*s.up.gold)*(s.double>0?2:1));
+  const cost=(s,k)=>Math.round({atk:20,hp:18,gold:30}[k]*Math.pow({atk:1.24,hp:1.24,gold:1.32}[k],s.up[k]));
+  const mult=streak=>1+Math.min(streak,20)*.1;
+  const need=level=>4+level*2;
+  const wordHit=(s,streak)=>Math.round(attack(s)*10*mult(streak)),plainHit=s=>Math.max(1,Math.round(attack(s))),frostHit=(s,streak)=>wordHit(s,streak)*3;
+  function buy(s,k){const c=cost(s,k);if(s.gold<c)return false;s.gold-=c;s.up[k]++;return true}
+
+  // a word's stars: the 2nd needs 10 minutes since the last star, the 3rd most of a day, so cramming is not enough
+  const WAIT=[0,10*60e3,18*3600e3];
+  const stars=(s,n)=>(s.words[n]||[0])[0],mastered=s=>Object.values(s.words).filter(w=>w[0]>=MAX_STARS).length;
+  function learn(s,n,ok,at){
+    const w=s.words[n]||(s.words[n]=[0,0]);
+    if(ok){if(w[0]<MAX_STARS&&at-w[1]>=WAIT[w[0]]){w[0]++;w[1]=at}s.again=s.again.filter(a=>a[0]!==n)}
+    else{w[0]=Math.max(0,w[0]-1);w[1]=at;s.again=s.again.filter(a=>a[0]!==n).concat([[n,s.asked||0]]).slice(-30)}
+  }
+  // what one answer changes; returns what to celebrate
+  function answer(s,q,ok,streak,at){
+    const out={levels:0,skills:[]};learn(s,q.n,ok,at);s.asked=(s.asked||0)+1;
+    if(!ok)return out;
+    s.right++;s.fed=true;s.best=Math.max(s.best,streak);s.xp+=q.k==='type'?2:1;
+    for(const k in SKILLS)if(s.level>=SKILLS[k].level)s.charge[k]=Math.min(SKILLS[k].need,s.charge[k]+1);
+    while(s.xp>=need(s.level)){s.xp-=need(s.level);s.level++;out.levels++;for(const k in SKILLS)if(SKILLS[k].level===s.level){out.skills.push(k);s.charge[k]=SKILLS[k].need}}
+    return out;
+  }
+  const ready=(s,k)=>s.level>=SKILLS[k].level&&s.charge[k]>=SKILLS[k].need;
+  // a monster ran off: gold, and the next stage after every 5, as long as a word was answered right in this one
+  function won(s,kind){const g=goldFor(s);s.gold+=g;if(s.double>0)s.double--;s.beat[kind]=(s.beat[kind]||0)+1;s.kills++;let up=false;s.kills=Math.min(s.kills,PER_STAGE);if(s.kills>=PER_STAGE&&s.fed){s.kills=0;s.fed=false;s.stage++;up=true}return{gold:g,up}}
+  const knocked=s=>{s.kills=0;s.fed=false;s.stage=Math.max(1,s.stage-1)};
+
+  // on a quiz day practice waits for that day's quiz
+  const open=(date,quiz)=>date<QC.FIRST||date>QC.LAST||QC.OPTIONAL.includes(date)||!!(quiz&&(quiz.done||quiz.elsewhere));
+
+  // ---- questions
+  const pieces=w=>w.s.flatMap(([,m])=>m.replace(/（[^）]*）|\([^)]*\)/g,'').split(/[、，・；;\/]/)).map(x=>x.replace(/[～~\s]/g,'').replace(/^[をにがのとで]+/,'')).filter(Boolean);
+  function clash(a,b){const A=pieces(a),B=pieces(b);return A.some(x=>B.some(y=>x===y||x.length>1&&y.includes(x)||y.length>1&&x.includes(y)))}
+  const meaning=w=>{const l=w.s.map(x=>x[1]).filter((m,i,a)=>a.indexOf(m)===i);return l.slice(0,2).join(' / ')};
+  // a short meaning for a button: the first sense, no notes in brackets, at most two ways to say it
+  const bare=m=>{for(let o;o!==m;){o=m;m=m.replace(/[（(][^（）()]*[）)]/g,'')}return m};
+  const brief=w=>{const l=bare(w.s[0][1]).split(/[、，；;]/).map(x=>x.trim().replace(/^([をにがとへ])(?=.{2})/,'～$1')).filter(x=>x.replace(/[～~\s]/g,''));if(!l.length||/[（）()]/.test(l[0]))return meaning(w);return l[1]&&(l[0]+l[1]).length<=11?l[0]+'、'+l[1]:l[0]};
+  // three wrong answers: the ones picked by hand for its sentence first, never one that could also be right
+  function wrong(w,words,sentence,r){
+    const by=new Map(words.map(x=>[x.n,x])),pos=w.s[0][0],out=[],ok=x=>x&&x.n!==w.n&&!out.includes(x)&&!clash(w,x)&&!out.some(o=>clash(o,x));
+    for(const n of sentence?sentence.x:[])if(ok(by.get(n)))out.push(by.get(n));
+    for(let i=0;out.length<3&&i<4000;i++){const x=words[Math.floor(r()*words.length)];if(ok(x)&&(i>2000||x.s[0][0]===pos))out.push(x)}
+    return out;
+  }
+  function pick(s,words,recent,r){
+    const asked=s.asked||0,free=n=>!recent.includes(n);
+    const due=s.again.find(([n,when])=>asked-when>=4&&free(n));if(due)return due[0]; // a missed word comes back soon
+    const weak=Object.keys(s.words).map(Number).filter(n=>free(n)&&s.words[n][0]<MAX_STARS),fresh=words.filter(w=>!s.words[w.n]&&free(w.n));
+    if(weak.length&&(!fresh.length||r()<Math.min(.6,weak.length/40)))return weak[Math.floor(r()*weak.length)];
+    const list=fresh.length?fresh:words.filter(w=>free(w.n));return list[Math.floor(r()*list.length)].n;
+  }
+  function question(s,n,words,sentences,r){
+    const w=words.find(x=>x.n===n),se=sentences.find(x=>x.n===n),st=stars(s,n),roll=r();
+    const k=st===0?(roll<.55?'ej':'je'):st===1?(roll<.4?'blank':roll<.7?'je':'type'):roll<.45?'type':'blank',real=k==='blank'&&!se?'je':k;
+    const q={n,k:real,time:real==='type'?TIME.type:TIME.pick};
+    if(real==='blank')q.c=QC.shuffle([n,...se.x],r);else if(real!=='type')q.c=QC.shuffle([n,...wrong(w,words,se,r).map(x=>x.n)],r);
+    return q;
+  }
+  const QC=typeof QuizCore!=='undefined'?QuizCore:require('./quiz-core.js');
+  return{open,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,wordHit,plainHit,frostHit,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};
+})();
+if(typeof module!=='undefined')module.exports=PracticeCore;

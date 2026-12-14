@@ -1,0 +1,191 @@
+# number word | English with ____ | Japanese | 3 wrong choices
+641 fold | Please ____ the paper in half and write your name on it. | 紙を半分に折って、そこに名前を書いてください。 | polish, stir, bury
+642 hang | You can ____ your coat on the wall over there. | コートはあそこの壁に掛けていいですよ。 | fold, wipe, lean
+643 release | The band will ____ a new song next month. | そのバンドは来月、新曲を発表する。 | translate, criticize, forbid
+644 strike | A strong typhoon may ____ the island tonight. | 今夜、強い台風がその島を襲うかもしれない。 | escape, protect, enrich
+645 beat | It won't be easy to ____ last year's champions. | 昨年の優勝チームに勝つのは簡単ではないだろう。 | imitate, praise, convince
+646 protect | This hat will ____ your face from the sun. | この帽子は日差しから顔を守ってくれる。 | distinguish, remove, restore
+647 twist | Be careful not to ____ your ankle on the stairs. | 階段で足首をひねらないように気をつけて。 | polish, fold, stretch
+648 skip | It is not good for your health to ____ breakfast. | 朝食を抜くのは健康によくない。 | arrange, deliver, praise
+649 expose | Don't ____ your skin to the strong sun for too long. | 強い日差しに肌を長時間さらしてはいけない。 | attach, devote, adapt
+650 stir | You need to ____ the soup slowly with a wooden spoon. | 木のスプーンでスープをゆっくり混ぜる必要がある。 | wipe, swallow, melt
+651 shake | Please ____ the bottle well before you open it. | 開ける前に、瓶をよく振ってください。 | bury, wipe, seal
+652 polish | I ____ my father's shoes every Sunday. | 私は毎週日曜日に父の靴を磨く。 | scratch, tie, measure
+653 attend | All the members must ____ the meeting tomorrow. | メンバーは全員、明日の会議に出席しなければならない。 | dismiss, arrange, ignore
+654 imitate | My little sister likes to ____ the way our teacher talks. | 妹は先生の話し方をまねるのが好きだ。 | criticize, praise, revise
+655 conduct | We will ____ a survey about students' sleeping habits. | 私たちは生徒の睡眠習慣について調査を行う予定だ。 | reject, translate, purchase
+656 struggle | Many students ____ with math in their first year. | 多くの生徒が1年生のときに数学で苦労する。 | cooperate, negotiate, interact
+657 burn | Dry leaves ____ very easily, so be careful with fire. | 乾いた葉はとても燃えやすいので、火には気をつけて。 | melt, float, heal
+658 cheat | He never tries to ____ when we play cards. | トランプをするとき、彼は決してずるをしようとしない。 | chat, hesitate, boast
+659 participate | About fifty students will ____ in the speech contest. | 約50人の生徒がそのスピーチコンテストに参加する。 | persist, specialize, stumble
+660 exist | Do you believe that ghosts really ____? | 幽霊は本当に存在すると思いますか。 | whisper, bleed, respond
+661 arise | Problems may ____ if we don't plan carefully. | 慎重に計画しないと、問題が生じるかもしれない。 | fade, recover, cooperate
+662 occur | Mistakes often ____ when people are tired. | 人が疲れているとき、間違いがよく生じる。 | heal, hesitate, resign
+663 involve | This job will ____ a lot of travel. | この仕事は多くの出張を伴うだろう。 | restrict, forbid, interrupt
+664 require | These plants ____ a lot of water in summer. | これらの植物は夏にたくさんの水を必要とする。 | waste, emit, resist
+665 counterpart | Our principal will meet his ____ from a school in Canada. | 私たちの校長は、カナダの学校で同じ立場にある人と会う予定だ。 | enemy, client, victim
+666 advent | The ____ of the smartphone changed our daily lives. | スマートフォンの到来は私たちの日常生活を変えた。 | decline, shortage, expense
+667 maintain | You should exercise to ____ good health. | 健康を維持するために運動をするべきだ。 | abandon, spoil, measure
+668 last | The meeting will ____ for two hours. | 会議は2時間続くだろう。 | pause, advance, commute
+669 persist | If these symptoms ____, you should see a doctor. | これらの症状が持続するなら、医者に診てもらうべきだ。 | fade, heal, emerge
+670 examine | The doctor will ____ your eyes this afternoon. | 今日の午後、医師があなたの目を検査します。 | replace, cure, irritate
+671 gain | I want to ____ more experience by working abroad. | 海外で働いて、もっと経験を得たい。 | exchange, waste, limit
+672 obtain | You need to ____ permission before you use this room. | この部屋を使う前に、許可を得る必要がある。 | refuse, grant, forbid
+673 acquire | It takes many years to ____ a foreign language. | 外国語を習得するには何年もかかる。 | translate, broadcast, preserve
+674 search | The police began to ____ the forest for the missing boy. | 行方不明の少年を見つけるため、警察は森を捜し始めた。 | occupy, protect, abandon
+675 logical | Her explanation was so ____ that everyone agreed with her. | 彼女の説明はとても論理的だったので、全員が賛成した。 | vague, ridiculous, notorious
+676 scholarship | She received a ____ to study at a university abroad. | 彼女は海外の大学で学ぶための奨学金をもらった。 | souvenir, questionnaire, burden
+677 instruction | Listen carefully to every ____ that the coach gives you. | コーチが出すすべての指示を注意して聞きなさい。 | proverb, compliment, farewell
+678 determine | The choices you make today may ____ your future. | 今日のあなたの選択が、将来を決めるかもしれない。 | reveal, imitate, calculate
+679 conclude | From the data, we can ____ that the medicine works. | データから、その薬は効くと結論を下すことができる。 | doubt, boast, propose
+680 distinguish | It is hard to ____ the twins from each other. | その双子を互いに区別するのは難しい。 | protect, remove, release
+681 classify | We can ____ these leaves into three groups by shape. | これらの葉は、形によって3つのグループに分類できる。 | combine, dissolve, translate
+682 estimate | Experts ____ that the repairs will take two years. | 専門家たちは、修理には2年かかると見積もっている。 | doubt, insist, boast
+683 organize | Make a list to ____ your thoughts before you speak. | 話す前に、考えをまとめるためのリストを作りなさい。 | abandon, exaggerate, interrupt
+684 recognize | I didn't ____ her at first because she had cut her hair. | 髪を切っていたので、最初は彼女が誰だかわからなかった。 | forgive, envy, interrupt
+685 suppose | I ____ you are tired after such a long trip. | あんなに長い旅の後だから、きっとお疲れだと思います。 | doubt, boast, declare
+686 assume | Don't ____ that he is rich just because of his clothes. | 服装だけで、彼が金持ちだと決めつけてはいけない。 | boast, announce, guarantee
+687 care | I don't ____ what other people say about me. | 他の人が私のことを何と言おうと気にしない。 | recall, mention, imitate
+688 approve | My parents will never ____ of such a dangerous trip. | 両親はそんな危険な旅行を決して認めないだろう。 | boast, consist, warn
+689 notice | Did you ____ that the clock has stopped? | 時計が止まっていることに気がついていましたか。 | announce, prove, ensure
+690 aware | I was not ____ of the danger at that time. | 私はそのとき、危険に気づいていなかった。 | ashamed, capable, jealous
+691 conscious | The driver was badly hurt but still ____. | 運転手は大けがをしていたが、まだ意識があった。 | energetic, talkative, diligent
+692 concerned | Many people are ____ about the future of this small town. | 多くの人がこの小さな町の将来を懸念している。 | curious, positive, ignorant
+693 regard | Many fans ____ him as the best player in history. | 多くのファンが彼を史上最高の選手とみなしている。 | dismiss, reject, hire
+694 commit | She wants to ____ herself to helping poor children. | 彼女は貧しい子どもたちを助けることに専念したいと思っている。 | expose, limit, attach
+695 doubt | I ____ his story because it keeps changing. | 内容がいつも変わるので、私は彼の話を疑っている。 | defend, praise, memorize
+696 memorize | I have to ____ fifty new words by Friday. | 金曜日までに新しい単語を50個暗記しなければならない。 | translate, define, submit
+697 forgive | Please ____ me for being late. | 遅れたことを許してください。 | punish, scold, praise
+698 grant | The school may ____ her special permission to leave early. | 学校は彼女に早退の特別な許可を与えるかもしれない。 | refuse, owe, guarantee
+699 recall | I can't ____ where I put my glasses. | 眼鏡をどこに置いたか思い出せない。 | reveal, mention, prove
+700 outlook | Living abroad changed her ____ on life. | 海外での生活は、人生に対する彼女の考え方を変えた。 | impact, accent, reputation
+701 perspective | Let's look at the problem from a different ____. | 違った視点からその問題を見てみよう。 | era, district, habitat
+702 abandon | They had to ____ the ship because it was sinking. | 船が沈みかけていたので、彼らは船を捨てなければならなかった。 | launch, polish, occupy
+703 eliminate | We need to ____ waste to save money. | お金を節約するために、無駄を排除する必要がある。 | generate, ignore, measure
+704 rid | I want to get ____ of these old magazines. | これらの古い雑誌を処分したい。 | proceed, glimpse, seize
+705 remove | Please ____ your shoes before you enter the room. | 部屋に入る前に靴を脱いでください。 | polish, exchange, tie
+706 resource | Oil is a natural ____ that will run out someday. | 石油は、いつかなくなってしまう天然資源だ。 | disaster, remedy, shelter
+707 conservation | This group works for the ____ of wild animals. | この団体は野生動物の保護のために活動している。 | transportation, isolation, purchase
+708 preserve | We must ____ this forest for our children. | 私たちは子どもたちのために、この森を保護しなければならない。 | abandon, burn, occupy
+709 disaster | The town is preparing for the next natural ____. | その町は次の自然災害に備えている。 | resource, remedy, phenomenon
+710 planet | Mars is the fourth ____ from the sun. | 火星は太陽から4番目の惑星だ。 | satellite, horizon, orbit
+711 environment | Children need a safe ____ to grow up in. | 子どもが育つには安全な環境が必要だ。 | vehicle, ingredient, strategy
+712 horizon | We watched the sun go down below the ____. | 私たちは太陽が水平線の下に沈むのを見た。 | planet, aisle, canal
+713 layer | A thick ____ of ice covered the lake. | 厚い氷の層が湖を覆っていた。 | fragment, brick, sculpture
+714 agriculture | Most people in this village work in ____. | この村のほとんどの人は農業に携わっている。 | transportation, construction, architecture
+715 crop | Rice is the most important ____ in this area. | 米はこの地域で最も重要な作物だ。 | ingredient, souvenir, grocery
+716 soil | Carrots grow well in soft, rich ____. | ニンジンは柔らかくて豊かな土でよく育つ。 | moisture, debris, fog
+717 weed | My grandmother pulled up every ____ in her garden. | 祖母は庭の雑草をすべて抜いた。 | crop, brick, pole
+718 pollen | My eyes get red when there is a lot of ____ in the air. | 空気中に花粉が多いと、私は目が赤くなる。 | moisture, oxygen, radiation
+719 drown | Small children can ____ even in a bathtub. | 幼い子どもは浴槽でも溺れ死ぬことがある。 | float, starve, tremble
+720 leak | Water began to ____ from the old pipe. | 古い管から水が漏れ始めた。 | bounce, melt, tremble
+721 climate | The ____ here is mild, so oranges grow well. | ここの気候は温暖なので、オレンジがよく育つ。 | flavor, breeze, radiation
+722 atmosphere | This café has a relaxing ____, so I often study here. | このカフェはくつろげる雰囲気なので、私はよくここで勉強する。 | reputation, aisle, remedy
+723 forecast | The weather ____ says it will rain tomorrow. | 天気予報によると、明日は雨が降るそうだ。 | journal, satellite, laboratory
+724 humid | Summers in Japan are hot and ____. | 日本の夏は暑くて湿気が多い。 | brief, steady, moderate
+725 tropical | Bananas grow best in ____ countries. | バナナは熱帯の国で一番よく育つ。 | independent, conservative, distant
+726 solar | We use ____ energy to heat the water in our house. | わが家では太陽のエネルギーを使って水を温めている。 | nuclear, chemical, tropical
+727 species | Scientists found a new ____ of butterfly in the forest. | 科学者たちは森でチョウの新しい種を見つけた。 | gene, habitat, skeleton
+728 pesticide | Farmers use ____ to keep insects away from their vegetables. | 農家は、虫を野菜に寄せつけないために殺虫剤を使う。 | perfume, oxygen, soil
+729 extinct | Dinosaurs became ____ millions of years ago. | 恐竜は何百万年も前に絶滅した。 | enormous, rare, energetic
+730 feed | Don't forget to ____ the dog before you go to school. | 学校へ行く前に、忘れずに犬にえさを与えてね。 | hug, scold, chase
+731 energetic | My grandfather is very ____ and walks five kilometers every day. | 祖父はとても活発で、毎日5キロ歩く。 | greedy, passive, ignorant
+732 greedy | The ____ man wanted all the gold for himself. | その貪欲な男は、金をすべて自分のものにしたがった。 | generous, modest, punctual
+733 brave | The ____ girl jumped into the river to save a child. | その勇敢な女の子は、子どもを助けるために川へ飛び込んだ。 | selfish, cruel, jealous
+734 generous | My ____ uncle always pays for everyone's dinner. | 気前のよいおじは、いつもみんなの夕食代を払ってくれる。 | greedy, stubborn, nasty
+735 intellectual | She enjoys ____ games such as chess. | 彼女はチェスのような知的なゲームを楽しむ。 | risky, cruel, ridiculous
+736 curious | The ____ boy asks his teacher many questions every day. | 好奇心が強いその少年は、毎日先生にたくさん質問をする。 | indifferent, jealous, selfish
+737 imaginative | The ____ writer created a whole new world in her book. | その想像力豊かな作家は、本の中にまったく新しい世界を作り出した。 | conventional, punctual, modest
+738 afford | I can't ____ to buy a new computer now. | 今は新しいパソコンを買う余裕がない。 | refuse, hesitate, resolve
+739 eager | She is ____ to learn more about Japanese history. | 彼女は日本の歴史についてもっと学ぶことにとても熱心だ。 | reluctant, ashamed, bound
+740 selfish | It is ____ to think only about yourself. | 自分のことだけを考えるのは自分勝手だ。 | modest, sincere, generous
+741 aggressive | Be careful, because that dog is ____ to strangers. | その犬は知らない人に攻撃的なので、気をつけて。 | loyal, indifferent, innocent
+742 cruel | It is ____ to keep animals in such small cages. | そんなに小さなおりで動物を飼うのは残酷だ。 | reasonable, legal, efficient
+743 addicted | My brother is ____ to video games and never studies. | 兄はテレビゲームの中毒になっていて、まったく勉強しない。 | indifferent, superior, relevant
+744 stubborn | He is so ____ that he never listens to our advice. | 彼はとても頑固なので、私たちの助言を決して聞かない。 | modest, sincere, flexible
+745 bold | Starting a company at eighteen was a ____ decision. | 18歳で会社を始めたのは大胆な決断だった。 | passive, typical, neutral
+746 guilty | I felt ____ about telling her a lie. | 彼女にうそをついたことを申し訳なく思った。 | curious, positive, indifferent
+747 innocent | The new video proved that the man was ____. | 新しい映像によって、その男性が無実だと証明された。 | guilty, greedy, cruel
+748 sincere | Please accept my ____ apology for the mistake. | その間違いについて、心からのおわびを申し上げます。 | vague, casual, reluctant
+749 modest | Although she is a famous artist, she is very ____. | 彼女は有名な芸術家だが、とても謙虚だ。 | stubborn, greedy, talkative
+750 stupid | I made a ____ mistake because I was half asleep. | 半分眠っていたので、ばかな間違いをしてしまった。 | subtle, rare, critical
+751 indifferent | He is ____ to fashion and wears the same clothes every day. | 彼はファッションに無関心で、毎日同じ服を着ている。 | addicted, relevant, loyal
+752 punctual | She is always ____ and has never been late for work. | 彼女はいつも時間を守り、仕事に遅れたことが一度もない。 | talkative, generous, energetic
+753 coward | He was called a ____ because he always ran away from danger. | 彼はいつも危険から逃げていたので、臆病者と呼ばれた。 | merchant, victim, volunteer
+754 precise | We need ____ measurements to build this machine. | この機械を作るには、正確な測定が必要だ。 | partial, rough, temporary
+755 accurate | This clock is always ____, so you can trust it. | この時計はいつも正確なので、信頼していいですよ。 | delicate, precious, weird
+756 proper | You need ____ shoes to climb that mountain. | その山に登るには適切な靴が必要だ。 | fake, casual, precious
+757 tidy | Her room is always ____ because she cleans it every day. | 彼女は毎日掃除しているので、部屋はいつもきちんとしている。 | vacant, damp, narrow
+758 efficient | This new machine is more ____ and uses less electricity. | この新しい機械はより無駄がなく、使う電気が少ない。 | complicated, delicate, conventional
+759 reasonable | The food there is good, and the prices are ____. | そこの料理はおいしくて、値段も手ごろだ。 | ridiculous, horrible, temporary
+760 significant | This discovery was a ____ step in the history of medicine. | この発見は、医学の歴史において重要な一歩だった。 | temporary, casual, risky
+761 precious | Don't waste your ____ time on such a small problem. | そんな小さな問題に、あなたの貴重な時間を無駄に使ってはいけない。 | vacant, previous, dull
+762 essential | Water is ____ for all living things. | 水はすべての生き物にとって不可欠だ。 | risky, accidental, typical
+763 fundamental | Reading is a ____ skill that everyone needs. | 読むことは、誰もが必要とする基本的な技能だ。 | dull, weird, clinical
+764 outweigh | The good points of this plan ____ the bad ones. | この計画の良い点は悪い点に勝る。 | resemble, generate, reveal
+765 critical | The next few days will be ____ for the patient. | これからの数日間が、その患者にとって重大な時期になるだろう。 | ordinary, dull, casual
+766 serious | Air pollution is a ____ problem in many big cities. | 大気汚染は多くの大都市で深刻な問題だ。 | rare, subtle, ridiculous
+767 complex | The human brain is a very ____ organ. | 人間の脳はとても複雑な器官だ。 | solid, stiff, rough
+768 complicated | The rules of this game are too ____ for small children. | このゲームのルールは幼い子どもには複雑すぎる。 | severe, plain, abstract
+769 delicate | This is a ____ issue, so choose your words carefully. | これは微妙な問題なので、言葉を慎重に選びなさい。 | plain, typical, financial
+770 plain | The letter was written in ____ English, so I could understand it. | その手紙はわかりやすい英語で書かれていたので、私にも理解できた。 | awkward, classical, conventional
+771 obvious | It was ____ from his face that he was lying. | 顔を見れば、彼がうそをついているのは明白だった。 | odd, ridiculous, reasonable
+772 remarkable | She made ____ progress in English in only three months. | 彼女はわずか3か月で、英語においてすばらしい進歩を遂げた。 | partial, moderate, steady
+773 outstanding | He is an ____ pianist who has won many prizes. | 彼は多くの賞を取ってきた傑出したピアニストだ。 | ordinary, ignorant, intermediate
+774 various | People from ____ countries live in this town. | この町には、さまざまな国から来た人々が住んでいる。 | distant, independent, tropical
+775 diversity | The ____ of plants in this forest is amazing. | この森の植物の多様性には驚かされる。 | shortage, flavor, origin
+776 sort | What ____ of music do you like? | どんな種類の音楽が好きですか。 | era, volume, region
+777 marvelous | We had a ____ view of the mountains from our hotel. | ホテルからは山々の素晴らしい景色が見えた。 | partial, dull, narrow
+778 active | The cat sleeps all day but is very ____ at night. | その猫は一日中寝ているが、夜はとても活発だ。 | calm, passive, uneasy
+779 positive | Try to stay ____ even when things go wrong. | 物事がうまくいかないときでも、前向きでいるようにしなさい。 | passive, neutral, guilty
+780 pure | The air in the mountains is cool and ____. | 山の空気は涼しくて澄んでいる。 | damp, humid, rotten
+781 steady | Slow but ____ work is the key to success. | ゆっくりでも着実な取り組みが成功の鍵だ。 | rough, reluctant, dull
+782 flexible | My schedule is ____, so any day is fine with me. | 私の予定は融通がきくので、どの日でも大丈夫です。 | complicated, intense, precise
+783 ripe | These bananas are not ____ yet, so let's wait a few days. | このバナナはまだ熟していないので、数日待とう。 | rotten, available, bitter
+784 stable | She wants a ____ job so that she can support her family. | 彼女は家族を養えるように、安定した仕事を望んでいる。 | temporary, risky, casual
+785 negative | She gave a ____ answer to my request. | 彼女は私の頼みに否定的な返事をした。 | positive, vague, sincere
+786 vague | I have only a ____ memory of that day. | その日のことは、漠然とした記憶しかない。 | vivid, precious, bitter
+787 weird | I heard a ____ noise in the old house last night. | 昨夜、その古い家で変な物音を聞いた。 | typical, steady, faint
+788 rough | The surface of this wood is ____, so wear gloves. | この木材は表面が粗いので、手袋をしてください。 | damp, delicate, stiff
+789 severe | We had a very ____ winter with heavy snow last year. | 昨年は大雪の降る、とても厳しい冬だった。 | brief, humid, ordinary
+790 passive | Don't be ____ in class; share your own ideas. | 授業で受動的になってはいけない。自分の考えを話しなさい。 | aggressive, jealous, nasty
+791 vain | I tried in ____ to open the old door. | その古いドアを開けようとしたが、無駄だった。 | brief, general, particular
+792 fake | The man was trying to use a ____ passport. | その男は偽造のパスポートを使おうとしていた。 | valid, brand-new, previous
+793 risky | It is ____ to swim in the sea in bad weather. | 天気が悪いときに海で泳ぐのは危険だ。 | legal, essential, marvelous
+794 odd | Seven is an ____ number, but eight is not. | 7は奇数だが、8はそうではない。 | ordinary, enormous, accidental
+795 ignorant | He is completely ____ of the history of his own town. | 彼は自分の町の歴史についてまったく無知だ。 | ashamed, aware, critical
+796 contrast | The ____ between the dark sky and the white moon was beautiful. | 暗い空と白い月の対比が美しかった。 | conflict, border, relationship
+797 valid | This train ticket is ____ for three days. | この電車の切符は3日間有効だ。 | vacant, stable, relevant
+798 rare | It is ____ to see snow in this warm town. | この暖かい町で雪を見るのは珍しい。 | ordinary, typical, inevitable
+799 casual | You can wear ____ clothes to the party. | パーティーには気楽な服装で来ていいですよ。 | brand-new, secondhand, magnificent
+800 available | Fresh vegetables are ____ at this store all year. | この店では新鮮な野菜が一年中手に入る。 | precious, rare, rotten
+801 practical | This book gives ____ advice to people who live alone. | この本は一人暮らしの人に実用的な助言を与えてくれる。 | abstract, legal, vague
+802 abstract | It is hard to explain ____ ideas such as freedom and love. | 自由や愛のような抽象的な考えを説明するのは難しい。 | practical, weird, selfish
+803 brand-new | He bought a ____ car with the money he had saved. | 彼は貯めたお金で新品の車を買った。 | secondhand, tiny, peculiar
+804 secondhand | This ____ bike was cheap, but it still runs well. | この中古の自転車は安かったが、まだよく走る。 | brand-new, weird, magnificent
+805 rapid | The ____ growth of the city caused many problems. | その都市の急速な成長は多くの問題を引き起こした。 | partial, moderate, annual
+806 urgent | I have an ____ message for the school principal. | 校長先生に緊急の伝言があります。 | official, odd, ordinary
+807 shallow | The river is ____ here, so we can walk across it. | 川はここでは浅いので、歩いて渡ることができる。 | steep, narrow, vast
+808 sharp | Be careful with that knife because it is very ____. | そのナイフはとても鋭いので、気をつけて。 | stiff, dull, delicate
+809 calm | Please stay ____ during an earthquake. | 地震のときは落ち着いていてください。 | tense, stubborn, energetic
+810 naked | Some baby birds look ____ because they have no feathers yet. | ひな鳥の中には、まだ羽がないので裸に見えるものもいる。 | enormous, aggressive, guilty
+811 independent | She got a job so that she could be ____ of her parents. | 彼女は親から独立できるように仕事に就いた。 | ashamed, jealous, ignorant
+812 tense | The room became ____ when the two players began to argue. | 2人の選手が言い争い始めると、部屋は張り詰めた空気になった。 | vacant, tidy, calm
+813 narrow | This street is too ____ for big trucks. | この通りは大型トラックには狭すぎる。 | shallow, steep, vacant
+814 vacant | There was only one ____ seat on the bus. | バスには空いている席が1つしかなかった。 | narrow, damp, stiff
+815 vivid | I still have ____ memories of my first trip abroad. | 初めての海外旅行の鮮明な記憶が今でも残っている。 | vague, bitter, miserable
+816 awkward | There was an ____ silence after his joke. | 彼の冗談の後、気まずい沈黙があった。 | eternal, absolute, accidental
+817 objective | Newspapers should report the news from an ____ point of view. | 新聞は客観的な視点からニュースを伝えるべきだ。 | aggressive, ignorant, odd
+818 manual | He does ____ work on a farm during the summer. | 彼は夏の間、農場で身体を使う仕事をしている。 | clinical, intellectual, military
+819 alike | The twins look so ____ that I can't tell who is who. | その双子はとても似ているので、どちらがどちらかわからない。 | fluent, weird, sincere
+820 alien | The customs of that country felt ____ to me at first. | その国の習慣は、最初は私には異質に感じられた。 | obvious, reasonable, relevant
+821 tend | Young people ____ to stay up late on weekends. | 若者は週末に夜更かしする傾向にある。 | hesitate, refuse, deserve
+822 deserve | You worked so hard that you ____ a long holiday. | あなたはとても一生懸命働いたのだから、長い休暇をもらう価値がある。 | waste, refuse, spoil
+823 fragment | I found a small ____ of glass on the floor. | 床の上に小さなガラスの破片を見つけた。 | statue, pole, vessel
+824 range | The test covers a wide ____ of topics. | そのテストは幅広い範囲の話題を扱っている。 | diameter, path, layer
+825 scale | We were surprised at the ____ of the festival. | 私たちはその祭りの規模に驚いた。 | origin, expense, chaos
+826 unique | These animals are ____ to Australia. | これらの動物はオーストラリアに特有のものだ。 | alien, indifferent, relevant
+827 particular | Is there a ____ color that you want for your room? | 部屋に使いたい特定の色はありますか。 | vivid, subtle, rare
+828 typical | Rice, fish and soup make a ____ Japanese breakfast. | ご飯と魚と汁物は、典型的な日本の朝食だ。 | weird, rare, miserable
+829 general | The ____ opinion is that the new park is a good idea. | 新しい公園は良い考えだというのが一般的な意見だ。 | legal, previous, odd
+830 ordinary | It was just an ____ day until I got a strange phone call. | 奇妙な電話を受けるまでは、ごく平凡な一日だった。 | uneasy, awkward, intense

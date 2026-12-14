@@ -1,0 +1,191 @@
+# number word | English with ____ | Japanese | 3 wrong choices
+1211 cherish | I will always ____ the memories of our school trip. | 修学旅行の思い出をいつまでも大切にします。 | abandon, modify, reveal
+1212 intend | I ____ to study abroad after I finish high school. | 高校を卒業したら留学するつもりだ。 | hesitate, refuse, deserve
+1213 suspect | I ____ that he already knows our secret. | 彼はもう私たちの秘密を知っているのではないかと思う。 | doubt, declare, guarantee
+1214 identify | The police are trying to ____ the man in the photo. | 警察は写真の男性を特定しようとしている。 | release, persuade, protect
+1215 permit | The school does not ____ students to use phones in class. | その学校は、授業中に生徒が電話を使うことを許可していない。 | forbid, warn, force
+1216 acknowledge | It takes courage to ____ your own mistakes. | 自分の間違いを認めるには勇気がいる。 | ignore, imitate, defend
+1217 perceive | Some people ____ failure as a chance to learn. | 失敗を学ぶ機会だと認識する人もいる。 | dismiss, advertise, preserve
+1218 evaluate | It is difficult to ____ a student's ability with only one test. | たった1回のテストで生徒の能力を評価するのは難しい。 | enhance, restrict, restore
+1219 cultivate | The farmers use machines to ____ the land. | 農家の人々は土地を耕すために機械を使う。 | occupy, measure, sweep
+1220 shade | Let's rest in the ____ under that big tree. | あの大きな木の下の日陰で休もう。 | fog, soil, stream
+1221 breeze | A cool ____ from the sea felt good on my face. | 海からの涼しいそよ風が顔に心地よかった。 | tide, fog, ray
+1222 desert | Few plants can grow in the ____ because it hardly ever rains. | めったに雨が降らないので、砂漠で育つ植物は少ない。 | suburb, kingdom, reef
+1223 fog | The ____ was so thick that we could not see the road. | 霧がとても濃くて、道が見えなかった。 | pollen, crop, layer
+1224 moisture | This cream helps your skin keep its ____ in winter. | このクリームは、冬に肌の水分を保つのを助けてくれる。 | oxygen, flavor, sensation
+1225 damp | Don't put on that shirt; it is still ____. | そのシャツを着ないで。まだ湿っているから。 | stiff, rough, narrow
+1226 path | A narrow ____ led us through the forest to the lake. | 私たちは細い小道をたどって森を抜け、湖に着いた。 | stream, border, vein
+1227 trail | We followed the ____ to the top of the mountain. | 私たちは山道をたどって山頂まで行った。 | crew, border, flock
+1228 stream | The children caught small fish in the ____ behind the house. | 子どもたちは家の裏の小川で小さな魚を捕まえた。 | canal, shade, shelter
+1229 tide | When the ____ goes out, we can walk to that small island. | 潮が引くと、あの小さな島まで歩いて行ける。 | fog, crew, satellite
+1230 reef | The ship was damaged when it hit a ____ near the island. | その船は島の近くで岩礁にぶつかって損傷した。 | pole, statue, canal
+1231 habitat | Pandas are losing their natural ____ because forests are being cut down. | 森が伐採されているため、パンダは自然の生息地を失いつつある。 | heritage, appetite, outlook
+1232 volcano | The ____ became active again and covered the town with ash. | その火山は再び活動を始め、町を灰で覆った。 | satellite, desert, laboratory
+1233 mine | My grandfather worked in a coal ____ when he was young. | 祖父は若い頃、石炭の鉱山で働いていた。 | laboratory, union, canal
+1234 swallow | This pill is too big for me to ____. | この薬は大きすぎて、私には飲み込めない。 | dissolve, scratch, fold
+1235 web | The spider caught a fly in its ____. | クモは自分の巣でハエを捕まえた。 | tongue, chin, territory
+1236 mosquito | A ____ bit me on the arm, and now it itches. | 蚊に腕を刺されて、今かゆい。 | kitten, beast, thief
+1237 cattle | The farmer's ____ must eat a lot of grass every day. | その農家のウシは、毎日たくさんの草を食べなければならない。 | kitten, crew, mosquito
+1238 kitten | The ____ was so small that it could sleep in my hat. | その子ネコはとても小さくて、私の帽子の中で眠れるほどだった。 | ape, swallow, mosquito
+1239 organism | Even the smallest ____ needs energy to live. | どんなに小さな生物でも、生きるためにはエネルギーが必要だ。 | molecule, vehicle, institution
+1240 wildlife | The new road may harm the ____ in this forest. | 新しい道路は、この森の野生生物に害を与えるかもしれない。 | soil, monument, cattle
+1241 beast | In the story, a terrible ____ lives in a castle deep in the forest. | その物語では、恐ろしい野獣が森の奥の城に住んでいる。 | thief, merchant, editor
+1242 ape | The gorilla is the largest ____ in the world. | ゴリラは世界で最も大きな類人猿だ。 | mosquito, vessel, organ
+1243 flock | A ____ of birds flew over the lake at sunset. | 夕暮れに、鳥の群れが湖の上を飛んで行った。 | portion, layer, strip
+1244 vein | The nurse put the needle into a ____ in my arm. | 看護師は私の腕の静脈に針を刺した。 | muscle, layer, wound
+1245 breed | Many birds come to this island to ____ in spring. | 春になると、多くの鳥が繁殖するためにこの島へ来る。 | bleed, rest, compete
+1246 reproduce | These insects can ____ very quickly in warm weather. | これらの昆虫は、暖かい気候ではとても速く繁殖することができる。 | recover, leap, dissolve
+1247 talkative | My brother is quiet at school but very ____ at home. | 弟は学校では静かだが、家ではとてもおしゃべりだ。 | stubborn, generous, selfish
+1248 earnest | She is an ____ student who never misses a lesson. | 彼女は授業を一度も休まない真面目な生徒だ。 | ignorant, ordinary, aggressive
+1249 diligent | The ____ workers finished the job two days early. | 勤勉な作業員たちは、予定より2日早く仕事を終えた。 | reluctant, greedy, casual
+1250 principal | The ____ gave a short speech to all the students. | 校長が全校生徒に短いスピーチをした。 | minister, witness, physician
+1251 prime | The police think that he is the ____ suspect. | 警察は、彼が最重要の容疑者だと考えている。 | former, neutral, loyal
+1252 definite | We need a ____ answer by Friday. | 私たちは金曜日までに明確な答えが必要だ。 | vague, rapid, modest
+1253 evident | It was ____ from her smile that she had passed the exam. | 彼女の笑顔から、試験に合格したことは明らかだった。 | inevitable, ridiculous, essential
+1254 prominent | He is a ____ scientist who often appears on TV. | 彼はテレビによく出る著名な科学者だ。 | conservative, stubborn, cruel
+1255 marked | There has been a ____ improvement in his English. | 彼の英語には著しい進歩が見られる。 | subtle, temporary, moderate
+1256 grace | She danced across the stage with ____. | 彼女は舞台の上を優美に踊った。 | rage, despair, sympathy
+1257 charm | This old town has a special ____ that attracts visitors. | この古い町には、観光客を引きつける特別な魅力がある。 | hazard, policy, monument
+1258 fancy | For her birthday, we had dinner at a ____ restaurant. | 彼女の誕生日に、私たちは高級なレストランで夕食を食べた。 | casual, typical, narrow
+1259 rational | Try to stay calm and make a ____ decision. | 落ち着いて、理性的な決断をするようにしなさい。 | bold, selfish, reluctant
+1260 magnificent | We enjoyed a ____ view of the mountains from the hotel. | 私たちはホテルから山々の壮大な眺めを楽しんだ。 | partial, dull, distant
+1261 superior | This new camera is ____ to the old one in every way. | この新しいカメラは、あらゆる点で古いものより優れている。 | equal, prior, relevant
+1262 loyal | The dog stayed ____ to its owner all its life. | その犬は生涯ずっと飼い主に忠実だった。 | superior, indifferent, cruel
+1263 horrible | The weather was ____, so we stayed inside all day. | 天気がとてもひどかったので、私たちは一日中家の中にいた。 | marvelous, moderate, typical
+1264 miserable | He felt ____ after losing both his job and his friends. | 仕事も友達も失って、彼はとても不幸な気持ちになった。 | energetic, curious, secure
+1265 dull | The movie was so ____ that I fell asleep. | その映画はとても退屈だったので、私は眠ってしまった。 | vivid, tense, complex
+1266 nasty | There is a ____ smell coming from the kitchen. | 台所から不快なにおいがしてくる。 | subtle, delicate, marvelous
+1267 insane | You must be ____ to swim in such a cold sea. | こんなに冷たい海で泳ぐなんて、正気でないに違いない。 | brave, desperate, conscious
+1268 ridiculous | Don't be ____; nobody can finish all this in an hour. | ばかげたことを言わないで。これを全部1時間で終えられる人なんていないよ。 | jealous, modest, greedy
+1269 rotten | One ____ apple can spoil all the others in the box. | 腐ったリンゴが1個あると、箱の中の他のリンゴも全部だめになることがある。 | ripe, tiny, bitter
+1270 notorious | This road is ____ for its terrible traffic. | この道はひどい渋滞で悪名高い。 | responsible, valid, essential
+1271 evil | In the movie, an ____ king tries to control the world. | その映画では、悪い王が世界を支配しようとする。 | innocent, intellectual, energetic
+1272 mess | My room is always a ____ before exams. | 試験の前になると、私の部屋はいつも乱雑になる。 | shelter, prison, luxury
+1273 vast | A ____ desert covers the northern part of Africa. | 広大な砂漠がアフリカの北部を覆っている。 | narrow, distant, shallow
+1274 huge | A ____ tree fell across the road during the storm. | 嵐の間に、巨大な木が倒れて道をふさいだ。 | rotten, rare, tiny
+1275 tiny | The baby held my finger with her ____ hand. | 赤ちゃんはとても小さな手で私の指を握った。 | stiff, rough, enormous
+1276 sphere | The earth is not a perfect ____; it is slightly flattened at the poles. | 地球は完全な球体ではなく、両極の部分が少しつぶれている。 | satellite, strip, layer
+1277 strip | She tied the box with a long ____ of cloth. | 彼女は細長い一片の布で箱を縛った。 | bunch, layer, pole
+1278 vessel | The doctor found a broken blood ____ in his eye. | 医師は、彼の目の中に切れた血管を見つけた。 | cell, substance, symptom
+1279 internal | The X-ray showed that he had no ____ injuries. | レントゲン検査で、彼には体内の傷がないことがわかった。 | severe, permanent, previous
+1280 mobile | Please turn off your ____ during the movie. | 映画の間は、携帯電話の電源を切ってください。 | alarm, vehicle, satellite
+1281 steep | The hill was so ____ that I had to push my bicycle up. | 坂がとても険しかったので、自転車を押して上らなければならなかった。 | narrow, remote, stable
+1282 intense | He felt ____ anger when he heard the lie. | そのうそを聞いたとき、彼は強烈な怒りを感じた。 | moderate, mutual, subtle
+1283 inevitable | If you never practice, failure is ____. | まったく練習しなければ、失敗は避けられない。 | accidental, temporary, ridiculous
+1284 neutral | When my parents argue, I try to stay ____. | 両親が言い争うとき、私は中立でいるようにしている。 | aggressive, conscious, active
+1285 brief | Please keep your speech ____ because we have little time. | 時間があまりないので、スピーチは手短にしてください。 | abstract, vivid, neutral
+1286 bare | Never touch a ____ wire; you could get an electric shock. | むき出しの電線に絶対に触ってはいけない。感電するおそれがある。 | spare, stiff, secondhand
+1287 mutual | A good friendship is based on ____ respect. | 良い友情は相互の尊敬に基づいている。 | financial, temporary, passive
+1288 potential | We must think about the ____ risks before we start. | 始める前に、潜在的な危険について考えなければならない。 | obvious, previous, financial
+1289 tough | The training was ____, but it made us stronger. | その練習は厳しかったが、そのおかげで私たちは強くなった。 | flexible, casual, brief
+1290 conventional | Some doctors use new methods instead of ____ treatment. | 従来の治療の代わりに、新しい方法を使う医師もいる。 | urgent, contemporary, remarkable
+1291 supreme | Long ago, the king had ____ power over the whole country. | 昔、その王は国全体に対して最高の権力を持っていた。 | global, official, military
+1292 resemble | The two sisters ____ each other so much that I often mix them up. | その2人の姉妹は互いにとても似ているので、私はよく間違える。 | envy, respect, irritate
+1293 contrary | "Are you tired?" "On the ____, I feel great." | 「疲れていますか。」「それどころか、とても元気です。」 | surface, edge, agenda
+1294 category | Which ____ does this movie belong to, comedy or drama? | この映画は、喜劇とドラマのどちらの範疇に入りますか。 | era, region, union
+1295 scope | That question is outside the ____ of today's lesson. | その質問は今日の授業の範囲外です。 | motive, deadline, volume
+1296 given | You must finish the test within the ____ time. | 定められた時間内にテストを終えなければならない。 | spare, previous, typical
+1297 peculiar | This custom is ____ to our village. | この習慣は私たちの村に固有のものだ。 | alien, superior, essential
+1298 sufficient | We have ____ food for everyone at the party. | パーティーに来る全員に十分な食べ物がある。 | rotten, domestic, bitter
+1299 numerous | She has won ____ prizes for her paintings. | 彼女は絵で多くの賞を取っている。 | particular, fake, annual
+1300 substantial | He saved a ____ amount of money for his trip. | 彼は旅行のためにかなりの額のお金をためた。 | tiny, moderate, proper
+1301 unit | The meter is a ____ of length. | メートルは長さの単位だ。 | method, formula, portion
+1302 diameter | The ____ of this circle is ten centimeters. | この円の直径は10センチだ。 | height, volume, capacity
+1303 arithmetic | Adding and subtracting are the basics of ____. | 足し算と引き算は算術の基本だ。 | ecology, poetry, geography
+1304 quantity | Quality is more important than ____. | 質は量よりも大切だ。 | luxury, height, status
+1305 deficiency | A ____ of iron can make you feel tired. | 鉄分の不足によって、疲れを感じることがある。 | layer, molecule, fragment
+1306 maximum | This elevator can carry a ____ of ten people. | このエレベーターは最大で10人まで運ぶことができる。 | crew, committee, council
+1307 bunch | He gave his mother a ____ of flowers. | 彼は母親に花束をあげた。 | breed, strip, scale
+1308 lessen | This medicine will ____ the pain in your back. | この薬は背中の痛みを減らしてくれる。 | trigger, measure, extend
+1309 era | The internet started a new ____ in human history. | インターネットは人類の歴史に新しい時代を開いた。 | empire, myth, inquiry
+1310 session | We have a practice ____ every Saturday morning. | 毎週土曜日の朝に練習の時間がある。 | deadline, document, shelter
+1311 pause | After a short ____, the music began again. | 短い休止の後、音楽がまた始まった。 | debate, nap, glimpse
+1312 annual | The ____ school festival is held in October. | 年に1度の学園祭は10月に開かれる。 | global, rural, official
+1313 eternal | Many old stories are about the search for ____ life. | 昔の物語には、永遠の命を探し求める話が多い。 | ordinary, domestic, independent
+1314 initial | My ____ plan was to go by bus, but I took the train. | 最初の計画ではバスで行くつもりだったが、私は電車に乗った。 | alternative, complex, entire
+1315 prior | No ____ experience is needed for this job. | この仕事には、以前の経験は必要ありません。 | clinical, practical, military
+1316 subsequent | The first test was hard, but the ____ tests were easier. | 最初のテストは難しかったが、それに続くテストはもっと易しかった。 | previous, urgent, valid
+1317 meanwhile | I'll cook dinner. ____, please set the table. | 私が夕食を作ります。その間に、食卓の準備をしてください。 | otherwise, ironically, frankly
+1318 routine | Walking my dog before breakfast is part of my daily ____. | 朝食前に犬を散歩させるのは、私の日課の一つだ。 | wage, journal, appetite
+1319 souvenir | I bought this cup as a ____ of my trip to Okinawa. | 沖縄旅行の記念品として、このカップを買った。 | warranty, clue, symptom
+1320 brick | The old station was built of red ____. | その古い駅は赤いれんがで造られた。 | soil, debris, tissue
+1321 pole | The flag was flying at the top of a tall ____. | 高いさおの先で旗がはためいていた。 | statue, monument, volcano
+1322 mischief | Those boys are always full of ____. | あの男の子たちは、いつもいたずらばかりしている。 | courage, sorrow, passion
+1323 superstition | It is only a ____ that black cats bring bad luck. | 黒猫が不運を運んでくるというのは、ただの迷信だ。 | proverb, forecast, theory
+1324 storage | We use this small room for ____. | 私たちはこの小さな部屋を物の保管に使っている。 | laundry, meditation, surgery
+1325 shelter | During the storm, hundreds of people stayed in a ____. | 嵐の間、何百人もの人々が避難所で過ごした。 | prison, pharmacy, laboratory
+1326 garment | Wash this ____ by hand because it is made of silk. | この衣類は絹でできているので、手で洗ってください。 | cabinet, envelope, sculpture
+1327 canal | Ships can pass through the ____ between the two seas. | 船は2つの海の間の運河を通ることができる。 | desert, aisle, suburb
+1328 cabinet | The plates are in the ____ above the sink. | 皿は流し台の上の戸棚にあります。 | envelope, laundry, aisle
+1329 incident | The police are looking into the strange ____ at the station. | 警察は駅で起きた奇妙な出来事を調べている。 | statue, garment, device
+1330 circumstance | The judge considered every ____ before making a decision. | 裁判官は判断を下す前に、あらゆる事情を考慮した。 | obstacle, option, remedy
+1331 fetch | Could you ____ my glasses from the bedroom? | 寝室から私の眼鏡を取って来てくれませんか。 | polish, mend, launch
+1332 distribute | Volunteers will ____ food and water to people in need. | ボランティアが、困っている人々に食べ物と水を配る。 | advertise, owe, restrict
+1333 purchase | You can ____ tickets at the front desk. | 受付でチケットを購入することができます。 | exchange, submit, register
+1334 statue | There is a ____ of a famous doctor in front of the hospital. | 病院の前に有名な医師の像がある。 | biography, relative, client
+1335 sculpture | He studied ____ at art school and now works with stone. | 彼は美術学校で彫刻を学び、今は石を使って作品を作っている。 | poetry, architecture, philosophy
+1336 myth | The Greek ____ about the flying horse is my favorite. | 空飛ぶ馬についてのギリシャ神話が、私のお気に入りだ。 | biography, proverb, tragedy
+1337 craft | This village is famous for the traditional ____ of making paper by hand. | この村は手すき和紙の伝統工芸で有名だ。 | agriculture, feast, remedy
+1338 journal | Her research was published in a science ____. | 彼女の研究は科学の専門誌に掲載された。 | questionnaire, laboratory, biography
+1339 encyclopedia | I looked up the history of tea in an ____. | 私は百科事典でお茶の歴史を調べた。 | envelope, agenda, agency
+1340 heaven | Taking a hot bath after a long day feels like ____. | 長い一日の後に熱いお風呂に入ると、天国にいるような気分だ。 | chaos, prison, despair
+1341 funeral | Many people wore black to the old man's ____. | 多くの人が黒い服を着て、その老人の葬式に行った。 | reception, trial, feast
+1342 soul | Some people believe that the ____ lives on after death. | 死んだ後も魂は生き続けると信じている人もいる。 | skeleton, tongue, muscle
+1343 priest | The ____ at the temple told us about its long history. | その寺の僧侶が、寺の長い歴史について話してくれた。 | merchant, secretary, spectator
+1344 faith | I have great ____ in my teammates. | 私はチームメートに大きな信頼を寄せている。 | authority, motive, sorrow
+1345 sacred | This mountain is ____ to the local people, so nobody cuts its trees. | この山は地元の人々にとって神聖なので、誰もそこの木を切らない。 | alien, indifferent, ordinary
+1346 divine | In old stories, kings were often thought to have ____ power. | 昔の物語では、王は神の力を持つと考えられていることが多かった。 | military, legal, solar
+1347 Muslim | My friend is a ____, so she does not eat pork. | 私の友達はイスラム教徒なので、豚肉を食べない。 | physician, merchant, secretary
+1348 context | You can often guess the meaning of a word from the ____. | 単語の意味は、文脈から推測できることが多い。 | accent, remark, vowel
+1349 singular | "Mouse" is the ____ form of "mice." | 「mouse」は「mice」の単数形だ。 | abstract, official, previous
+1350 command | My dog sits down only at my father's ____. | うちの犬は、父の命令でしかおすわりをしない。 | expense, funeral, departure
+1351 instance | You can save energy in many ways; for ____, you can turn off the lights. | 省エネの方法はたくさんある。例えば、明かりを消すことができる。 | charity, profit, liberty
+1352 dialogue | Read the ____ with your partner, and then change roles. | ペアの相手と会話を読み、それから役を交代しなさい。 | proverb, questionnaire, journal
+1353 usage | This dictionary explains the ____ of each word with examples. | この辞書は、例文を使ってそれぞれの単語の語法を説明している。 | origin, accent, vowel
+1354 vowel | The letter "a" is a ____, but "b" is not. | 「a」の文字は母音だが、「b」は違う。 | pronoun, dialect, formula
+1355 pronoun | Use a ____ such as "he" or "she" instead of repeating the name. | 名前を繰り返す代わりに、「he」や「she」のような代名詞を使いなさい。 | vowel, proverb, dialect
+1356 accent | He speaks Japanese with a slight English ____. | 彼は少し英語訛りのある日本語を話す。 | tongue, proverb, script
+1357 outline | Please ____ your plan in three minutes. | 3分であなたの計画の要点を述べてください。 | revise, submit, reject
+1358 remote | The doctor works in a ____ village far from any city. | その医師は、どの都市からも遠い辺鄙な村で働いている。 | tropical, typical, tidy
+1359 ambition | Her ____ is to open her own restaurant someday. | 彼女の願望は、いつか自分のレストランを開くことだ。 | occupation, duty, destiny
+1360 temper | My uncle has a bad ____ and gets angry easily. | おじは気性が荒く、すぐに怒る。 | reputation, accent, cough
+1361 affection | She looked at her grandchild with ____. | 彼女は愛情を込めて孫を見つめた。 | envy, despair, sorrow
+1362 enthusiasm | The students talked about the school festival with great ____. | 生徒たちは大変な熱意をもって学園祭について話した。 | sympathy, shame, hardship
+1363 rage | He was shaking with ____ when he saw the broken window. | 割れた窓を見たとき、彼は激怒して震えていた。 | fear, pain, sorrow
+1364 incredible | It is ____ that a five-year-old boy can play the piano so well. | 5歳の男の子がこんなに上手にピアノを弾けるとは信じられない。 | typical, proper, inevitable
+1365 chuckle | His funny stories always make me ____. | 彼のおかしな話を聞くと、私はいつもくすくす笑ってしまう。 | tremble, yawn, sigh
+1366 dare | I did not ____ to tell my father the truth. | 私は思い切って父に本当のことを言うことができなかった。 | hesitate, arrange, intend
+1367 scream | I heard someone ____ when the lights went out. | 明かりが消えたとき、誰かが悲鳴を上げるのが聞こえた。 | whisper, sneeze, chuckle
+1368 soothe | The mother sang a song to ____ her crying baby. | 母親は泣いている赤ちゃんをなだめるために歌を歌った。 | scold, irritate, imitate
+1369 tempt | Don't ____ me with chocolate; I'm on a diet. | チョコレートで私を誘惑しないで。ダイエット中なんだから。 | punish, reward, scare
+1370 scold | My mother will ____ me if I come home late. | 帰りが遅くなると、母は私を叱るだろう。 | forgive, envy, amuse
+1371 oppress | A good ruler does not ____ the weak. | 良い支配者は弱い者を虐げたりしない。 | defend, respect, consult
+1372 threaten | Rising sea levels ____ many small islands. | 海面の上昇は、多くの小さな島々を脅かしている。 | surround, enrich, unite
+1373 mourn | The whole school gathered to ____ the death of a beloved teacher. | 学校中の人々が集まり、慕われていた先生の死を悼んだ。 | announce, investigate, ignore
+1374 sacrifice | She had to ____ her free time to finish the project. | その企画を終えるために、彼女は自由時間を犠牲にしなければならなかった。 | extend, arrange, preserve
+1375 curse | In the story, the witch put a ____ on the prince. | その物語では、魔女が王子に呪いをかけた。 | tax, burden, limit
+1376 stem | Many health problems ____ from a lack of sleep. | 多くの健康問題は、睡眠不足が原因である。 | recover, escape, resign
+1377 trigger | Strong smells can ____ a headache. | 強いにおいは頭痛を誘発することがある。 | cure, detect, soothe
+1378 consequence | The accident was a ____ of careless driving. | その事故は不注意な運転の結果だった。 | remedy, motive, witness
+1379 process | Learning a language is a slow ____. | 言語を学ぶことは、時間のかかる過程だ。 | voyage, vehicle, recession
+1380 resort | We should not ____ to violence to solve problems. | 問題を解決するために暴力に訴えるべきではない。 | object, adapt, respond
+1381 formula | We learned the ____ for finding the area of a circle. | 私たちは円の面積を求める公式を習った。 | device, motive, laboratory
+1382 procedure | Follow the correct ____ when you use this machine. | この機械を使うときは、正しい手順に従ってください。 | strategy, proportion, trend
+1383 extraordinary | She has an ____ memory and never forgets a face. | 彼女は並外れた記憶力を持っていて、人の顔を決して忘れない。 | ordinary, abstract, uneasy
+1384 absolute | I have ____ trust in my best friend. | 私は親友に絶対的な信頼を置いている。 | partial, modest, vague
+1385 overwhelming | The plan was accepted with ____ support from the students. | その計画は、生徒たちの圧倒的な支持を得て受け入れられた。 | reluctant, financial, passive
+1386 altogether | The snow will disappear ____ by the end of April. | 4月の終わりまでには、雪は完全に消えるだろう。 | somewhat, frequently, necessarily
+1387 entire | She read the ____ book in one day. | 彼女は1日でその本を丸ごと全部読んだ。 | dull, brief, secondhand
+1388 tremendous | The truck hit the wall with a ____ noise. | トラックはすさまじい音を立てて壁にぶつかった。 | faint, steady, casual
+1389 sheer | The ____ size of the whale surprised the children. | クジラのとてつもない大きさに、子どもたちは驚いた。 | proper, precise, moderate
+1390 partial | The concert was only a ____ success. | そのコンサートは部分的な成功にすぎなかった。 | total, remarkable, permanent
+1391 barely | He ran fast and ____ caught the last train. | 彼は速く走って、かろうじて最終電車に間に合った。 | possibly, frequently, eventually
+1392 approximately | It takes ____ two hours to get to the airport. | 空港まで行くのに約2時間かかる。 | merely, literally, eventually
+1393 frequently | Buses run ____ between the station and the airport. | 駅と空港の間では、バスが頻繁に走っている。 | barely, lately, somehow
+1394 apparently | ____, the store is closed today; all the lights are off. | どうやらその店は今日は休みらしい。明かりが全部消えている。 | regardless, moreover, otherwise
+1395 merely | Don't worry; it is ____ a small mistake. | 心配しないで。それは小さな間違いにすぎないよ。 | possibly, eventually, ironically
+1396 nevertheless | The test was very difficult. ____, most students passed. | そのテストはとても難しかった。それにもかかわらず、ほとんどの生徒が合格した。 | otherwise, thus, moreover
+1397 somehow | We must ____ finish this work by tomorrow. | 私たちは何とかして、明日までにこの仕事を終えなければならない。 | merely, largely, otherwise
+1398 thus | The store sold fewer goods and ____ made less profit. | その店は売れた商品が減り、それゆえに利益も減った。 | nevertheless, otherwise, frankly
+1399 afterward | We had lunch, and ____ we went for a walk. | 私たちは昼食をとり、その後、散歩に行った。 | meanwhile, otherwise, regardless
+1400 on behalf of | I would like to thank you ____ all the students. | 全生徒を代表して、お礼を申し上げます。 | according to, despite, via

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sentence review</title><link rel="icon" href="data:,">
+<style>
+body{margin:0;background:#eef4fb;color:#24324a;font:16px/1.55 system-ui,"Yu Gothic UI",sans-serif}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid #d5deea;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h1{font-size:18px;margin:0 8px 0 0}input[type=search]{flex:1 1 200px;font:inherit;padding:8px 12px;border:2px solid #9fb0c8;border-radius:10px}
+button{font:inherit;padding:8px 14px;border:2px solid #d5deea;border-radius:10px;background:#fff;cursor:pointer}button.on{background:#24324a;color:#fff}
+main{max-width:1100px;margin:auto;padding:12px}
+.row{background:#fff;border:1px solid #d5deea;border-radius:12px;padding:12px 16px;margin-bottom:8px;display:grid;grid-template-columns:130px 1fr auto;gap:4px 16px}
+.row.flag{background:#fff5da;border-color:#e2b23c}.row b{color:#1b4c9f}.en{font-weight:600;font-size:17px}.ja{color:#44526a}.x{color:#5d6b82;font-size:14px}
+.row input{grid-column:2;font:inherit;padding:6px 10px;border:1px solid #c9a53a;border-radius:8px}.n{color:#5d6b82}
+@media(max-width:600px){.row{grid-template-columns:1fr auto}.row>div:nth-child(2){grid-column:1/-1;grid-row:2}.row input{grid-column:1/-1}}
+</style></head><body>
+<header><h1>Sentence review</h1><input type="search" id="q" placeholder="Search a word, number or Japanese"><button id="only">Flagged only</button><button id="copy">Copy flagged</button><span id="count"></span></header>
+<main id="list"></main>
+<script src="../js/words.js"></script><script src="../js/sentences.js"></script>
+<script>
+const W=new Map(WORDS.map(w=>[w.n,w.w])),$=id=>document.getElementById(id);let F={},only=false;
+try{F=JSON.parse(localStorage.getItem('eigo.review'))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('eigo.review',JSON.stringify(F))}catch(e){}};
+const el=(t,c,...k)=>{const e=document.createElement(t);e.className=c;e.append(...k);return e};
+const rows=SENTENCES.map(s=>{
+  const[a,b]=s.en.split('____'),note=el('input',''),btn=el('button','','Flag'),r=el('div','row',el('div','',el('b','',W.get(s.n)),' ',el('span','n',s.n)),
+    el('div','',el('div','en',a,el('b','',W.get(s.n)),b),el('div','ja',s.ja),el('div','x','Wrong choices: '+s.x.map(n=>W.get(n)).join(', '))),btn,note);
+  note.placeholder='What is wrong? (optional)';note.oninput=()=>{F[s.n]=note.value;save()};
+  const paint=()=>{const on=s.n in F;r.classList.toggle('flag',on);btn.textContent=on?'Flagged':'Flag';btn.className=on?'on':'';note.hidden=!on;note.value=F[s.n]||''};
+  btn.onclick=()=>{s.n in F?delete F[s.n]:F[s.n]='';save();paint();count()};paint();
+  return{r,s,text:(s.n+' '+W.get(s.n)+' '+s.en+' '+s.ja).toLowerCase()};
+});
+$('list').append(...rows.map(x=>x.r));
+function count(){$('count').textContent=SENTENCES.length+' sentences, '+Object.keys(F).length+' flagged'}
+function filter(){const q=$('q').value.trim().toLowerCase();for(const x of rows)x.r.hidden=!x.text.includes(q)||only&&!(x.s.n in F),x.r.style.display=x.r.hidden?'none':''}
+$('q').oninput=filter;$('only').onclick=e=>{only=!only;e.target.className=only?'on':'';filter()};
+$('copy').onclick=async e=>{const t=rows.filter(x=>x.s.n in F).map(x=>x.s.n+' '+W.get(x.s.n)+': '+(F[x.s.n]||'flagged')).join('\n');
+  try{await navigator.clipboard.writeText(t);e.target.textContent='Copied'}catch(_){prompt('Copy this:',t)}setTimeout(()=>e.target.textContent='Copy flagged',1500)};
+count();
+</script></body></html>

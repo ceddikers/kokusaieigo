@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wardrobe try-on</title>
+<style>body{margin:0;background:#0c1335;color:#fff;font:600 15px/1.35 'Segoe UI',system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:12px}
+canvas{image-rendering:pixelated;display:block}#stage{position:sticky;top:0;z-index:2;background:linear-gradient(#1f3370 82%,#d5e3f8 82%);border:3px solid #fff}#big{width:288px;height:232px;margin:auto}
+h2{font-size:16px;margin:14px 0 6px}.r{display:flex;flex-wrap:wrap;gap:6px}button{min-height:44px;padding:4px 12px;border:0;background:#24305f;color:#fff;font:inherit;border-left:4px solid #d9304f;cursor:pointer}button.on{background:#62d3ff;color:#0c1335}
+.r.pic button{width:92px;padding:4px 2px;font-size:12px;border-left:0}.pic canvas{width:84px;height:87px;margin:auto}i{width:24px;height:24px;display:inline-block;vertical-align:middle}</style>
+<main><div id="stage"><canvas id="big" width="72" height="58"></canvas></div><div id="ui"></div></main>
+<script src="../../js/hero-art.js"></script><script src="../../js/wardrobe.js"></script>
+<script>
+const NEW={outfit:WARDROBE.outfits,hat:WARDROBE.hats,back:WARDROBE.backs,face:WARDROBE.faces},NAMES=/*names*/{"catears":"Cat ears","bunny":"Bunny ears","bow":"Big ribbon","catphones":"Cat headphones","beret":"Beret","halo":"Angel halo","flowers":"Flower crown","horns":"Little horns","foxmask":"Festival fox mask","glasses":"Glasses","shades":"Sunglasses","hearts":"Heart glasses","stars":"Star sticker","angel":"Angel wings","devil":"Little devil wings","butterfly":"Butterfly wings","cattail":"Cat tail","foxtail":"Ice fox tail","backpack":"Backpack and bear","sailor":"Sailor uniform","gakuran":"Gakuran","hoodie":"Big hoodie","jersey":"Gym jersey","kimono":"New Year kimono","dino":"Dinosaur pyjamas","shiba":"Shiba pyjamas"};
+const OLD={outfit:{...HERO_OUTFITS,...HERO_EARNED},hat:HERO_HATS,back:HERO_BACKS,face:{}};
+const ALL=k=>[...Object.keys(NEW[k]),...Object.keys(OLD[k])];
+let look={outfit:'sailor',hat:'catears',back:'cattail',style:'bob',hair:'black',skin:0,eyes:'brown',weapon:'sword'},queue=[];
+const paint=(c,l,p)=>{const g=c.getContext('2d'),o=c.width===72?0:9;g.clearRect(0,0,99,99);heroPixels(l,p).forEach((r,y)=>r.forEach((q,x)=>{if(q){g.fillStyle=q;g.fillRect(x-o,y,1,1)}}))};
+(function step(){if(!queue.length)queue=HERO_MOVES.idle.slice();const[p,t]=queue.shift();paint(big,look,p);setTimeout(step,t*50)})();
+const play=m=>{queue=HERO_MOVES[m].slice()};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function row(title,list,cls=''){const h=document.createElement('h2'),d=document.createElement('div');h.textContent=title;d.className='r '+cls;for(const[n,fn,on,l]of list){const b=document.createElement('button');if(l){const c=document.createElement('canvas');c.width=56;c.height=58;paint(c,l,{});b.append(c)}b.append(n);b.setAttribute('aria-pressed',!!on);if(on)b.className='on';b.onclick=()=>{fn();draw()};d.append(b)}ui.append(h,d)}
+function draw(){ui.textContent='';
+  row('Moves',[['Attack',()=>play('attack')],['Get hit',()=>play('hurt')],['Win',()=>play('victory')],['Surprise me',()=>{look={...look,style:pick(Object.keys(HERO_HAIR)),hair:pick(Object.keys(HERO_COLOURS.hair)),outfit:pick(ALL('outfit')),hat:pick(['',...ALL('hat')]),back:pick(['',...ALL('back')]),face:pick(['','','',...ALL('face')])};play('victory')}]]);
+  for(const[k,t]of[['outfit','Clothes'],['hat','Ears and hats'],['back','Wings, tails and bags'],['face','Glasses and stickers']])
+    row(t,[...(k==='outfit'?[]:[['None',()=>{look={...look,[k]:''}},!look[k],{...look,[k]:''}]]),...ALL(k).map(v=>[NAMES[v]||v[0].toUpperCase()+v.slice(1)+' (in the game)',()=>{look={...look,[k]:v}},look[k]===v,{...look,[k]:v}])],'pic');
+  row('Hair',Object.keys(HERO_HAIR).map(v=>[v,()=>{look={...look,style:v}},look.style===v]));
+  row('Hair colour',Object.keys(HERO_COLOURS.hair).map(v=>[v,()=>{look={...look,hair:v}},look.hair===v]));
+  row('Skin',[0,1,2,3].map(v=>[v+1,()=>{look={...look,skin:v}},look.skin===v]));
+  row('Weapon',HERO_WEAPONS.map(v=>[v,()=>{look={...look,weapon:v}},look.weapon===v]))}
+draw();
+</script></html>

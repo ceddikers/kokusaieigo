@@ -1,0 +1,211 @@
+'use strict';
+(()=>{
+  const root=document.getElementById('app'),C=QuizCore;
+  const word=new Map(WORDS.map(w=>[w.n,w])),sent=new Map(SENTENCES.map(s=>[s.n,s]));
+  let lang=Store.get('lang')||0,num=Store.get('num')||'',view=null,starting=false;
+  // ?date=2026-12-26&hour=9 pretends it is another time, on this computer only
+  const local=/^(localhost|127\.0\.0\.1|)$/.test(location.hostname),par=new URLSearchParams(location.search);
+  const now=()=>{const d=new Date();return{date:local&&par.get('date')||C.dateOf(d),hour:local&&par.has('hour')?+par.get('hour'):d.getHours()}};
+  const t=(k,v={})=>TEXT[k][lang].replace(/\{(\w)\}/g,(_,x)=>v[x]);
+  const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e};
+  const button=(cls,label,fn)=>{const b=el('button',cls,...[].concat(label));b.type='button';b.onclick=fn;return b};
+
+  // big tilted words: every letter gets its own height (screen readers get the plain words)
+  const pop=(tag,cls,text)=>{const h=el(tag,'pop '+cls,text.split(' ').flatMap((w,i)=>[i?' ':null,el('i',lang?'':'w',[...w].map(c=>el('i','l',c)))]));h.setAttribute('aria-label',text);return h};
+  let last=null;
+  function show(fn,...a){
+    const same=fn===last,first=!last;last=fn;view=()=>fn(...a);
+    const go=same?null:Flow.leave(root,{back:fn===home||fn===signIn,slash:fn===question||fn===result});
+    draw(same?'step':first?'enter fresh':'enter');scrollTo(0,0);
+    same?Flow.walk(root):go(myLook());
+  }
+  function draw(how){
+    document.documentElement.lang=lang?'ja':'en';document.title=t('title');
+    const body=view(),title=view===titleView,bar=el('header','',title?el('span',''):Scene.logo('small-logo',['EIGO TANGO']),button('lang',t('lang'),switchLang));
+    bar.lastChild.lang=lang?'en':'ja';
+    root.replaceChildren(bar,el('main',typeof how==='string'?how:'',body));
+    const f=root.querySelector('[data-focus]');if(f)f.focus({preventScroll:true});
+  }
+  // changing language halfway through a question keeps what was typed or picked
+  function switchLang(){
+    const typed=root.querySelector('input'),on=root.querySelector('.choice.on');
+    lang=1-lang;Store.set('lang',lang);draw();
+    const inp=root.querySelector('input');
+    if(typed&&inp){inp.value=typed.value;if(inp.oninput)inp.oninput()}
+    if(on)for(const b of root.querySelectorAll('.choice'))if(b.textContent===on.textContent)b.click();
+  }
+
+  // the character against a leaning band of ice, with a huge dim word behind
+  const spot=(word,...kids)=>{const w=el('div','word',word);w.setAttribute('aria-hidden','true');for(const k of kids)if(k.tagName==='CANVAS')k.dataset.hero='';return el('section','spot',el('div','band',w),...kids)};
+  let titleView=null;
+  function signIn(error,typed=''){
+    titleView=view;
+    const inp=el('input','number');Object.assign(inp,{inputMode:'numeric',maxLength:8,autocomplete:'off',value:typed,id:'num'});inp.dataset.focus='';
+    const form=el('form','card',el('label','big',t('signin')),el('p','soft',t('signinHelp')),inp,
+      error&&el('p','error',t('badNumber')),Object.assign(el('button','main',t('next')),{type:'submit'}));
+    form.querySelector('label').htmlFor='num';
+    form.onsubmit=e=>{e.preventDefault();const n=inp.value.normalize('NFKC').trim();C.validNumber(n)?show(confirmNumber,n):show(signIn,true,n)};
+    return titled(form);
+  }
+  // the title screen's logo and friends stay put while the panel under them changes
+  function titled(card){
+    const party=PARTY.map(l=>heroCanvas(l,''));party[1].dataset.hero='';
+    return el('div','title',Scene.logo('big-logo',['EIGO','TANGO']),el('p','subtitle',t('tagline')),el('div','party',party),card);
+  }
+  function confirmNumber(n){
+    titleView=view;
+    return titled(el('div','card',el('p','big',t('confirm',{n})),button('main',t('yes'),()=>{num=n;Store.set('num',n);Store.get('look.'+n)?show(home):show(creator,cleanLook(),'style')}),button('plain',t('no'),()=>show(signIn))));
+  }
+
+  // what the student has done so far, for earning gear
+  const progress=()=>{const p=PracticeCore.load(Store.get('prac.'+num));return{quizzes:C.days.filter(d=>{const q=Store.quiz(num,d);return q&&q.done}).length,words:PracticeCore.mastered(p),stage:p.stage,beat:p.beat,told:p.told}};
+  const myLook=()=>cleanLook(Store.get('look.'+num));
+  // the dress-up screen: the character stays in view, one tab for each kind of choice
+  function creator(look,tab){
+    const me=heroCanvas(look,'big-hero'),tabs=el('div','tabs'),grid=el('div','grid');
+    const got=progress(),locked=(p,k)=>lockOn(p,k,got);
+    let page=null; // phones show 8 choices at a time, so the screen never scrolls; opens on the page with the one being worn
+    function fill(){
+      const part=LOOK_PARTS.find(p=>p.key===tab);
+      tabs.replaceChildren(...LOOK_PARTS.map(p=>{const b=button('tab'+(p===part?' on':''),t('part_'+p.key),()=>{tab=p.key;page=null;view=()=>creator(look,tab);fill()});b.setAttribute('aria-pressed',p===part);return b}));
+      grid.className='grid '+(part.thumb||'swatches');
+      const all=[...part.list].sort((a,b)=>!!locked(part.key,a)-!!locked(part.key,b)),many=matchMedia('(max-width:799px)').matches&&all.length>8,pages=many?Math.ceil(all.length/7):1;
+      if(page===null)page=many?Math.floor(Math.max(0,all.indexOf(look[part.key]))/7):0;page%=pages;
+      grid.replaceChildren(...(many?all.slice(page*7,page*7+7):all).map(k=>{
+        const name=LOOK_NAMES[part.key][k][lang],on=look[part.key]===k,lock=locked(part.key,k),b=button('pick'+(on?' on':''),'',()=>{look={...look,[part.key]:k};view=()=>creator(look,tab);me.wear(look);fill()});
+        if(part.thumb){const c=el('canvas','hero');heroPaint(c,{...look,[part.key]:k},{},part.thumb);c.setAttribute('aria-hidden','true');b.append(c,el('span','',name))}
+        else{const s=el('i','swatch');s.style.background=part.swatch(k);b.append(s,el('span','',name))}
+        if(lock){b.disabled=true;b.classList.add('locked');b.lastChild.textContent=UNLOCK_TEXT[lock.by[0]][lang].replace('{n}',lock.by[1])}
+        b.setAttribute('aria-pressed',on);return b;
+      }),...(many?[button('pick more',[el('b','',(page+1)+' / '+pages),el('span','',t('more'))],()=>{page++;fill()})]:[]));
+    }
+    fill();
+    return el('div','card creator',spot('STYLE',me,button('plain small-btn',t('surprise'),()=>{look=randomLook((p,k)=>!locked(p,k));view=()=>creator(look,tab);me.wear(look);fill()})),
+      el('div','',pop('h1','',t('make')),tabs,grid,button('main',t('looksGood'),()=>{Store.set('look.'+num,look);show(home,true)})));
+  }
+
+  const chevrons=()=>{const c=el('span','go',el('i'),el('i'),el('i'));c.setAttribute('aria-hidden','true');return c};
+  function home(cheer){
+    const{date}=now(),q=Store.quiz(num,date);let msg,go=null;
+    if(date<C.FIRST)msg='before';
+    else if(date>C.LAST)msg='after';
+    else if(q&&q.elsewhere)msg='elsewhere';
+    else if(q&&q.done){msg='doneToday';go=button('row',t('review'),()=>show(result,date))}
+    else{msg=C.OPTIONAL.includes(date)?'optional':'about';go=button('main',[el('span','',t(q?'cont':'start'),el('small','',t('short'))),chevrons()],()=>q?show(question,date):show(ready))}
+    const strip=el('div','days',C.days.map(d=>{
+      const r=Store.quiz(num,d),[,m,dd]=d.split('-');
+      return el('div','day'+(d===date?' now':'')+(r&&r.done?' done':''),el('span','',+m+'/'+ +dd),el('b','',r&&r.done?[Scene.star(true,''),el('span','',r.score)]:r?'…':''));
+    }));
+    const me=heroCanvas(myLook(),'big-hero',cheer===true&&'victory');if(cheer===true)view=()=>home();
+    const free=PracticeCore.open(date,q),soon=button('row',free?t('practice'):[t('practice'),el('small','',t('practiceLater'))],practise);soon.disabled=!free;
+    return el('div','home',spot('WINTER',me,el('div','id',el('div','plate',t('hello',{n:num})),button('mini',t('change'),()=>{num='';Store.set('num','');show(signIn)}))),
+      el('div','menu',msg!=='about'&&el('div','tag',t(msg,{s:q&&q.score})),go,soon,
+        button('row',t('dress'),()=>show(creator,myLook(),'style'))),
+      el('section','ribbon',el('h2','',t('days')),strip));
+  }
+
+  const practise=()=>{Practice.open(num,myLook(),progress().quizzes);show(practice)};
+  const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home)});
+  function ready(){
+    return el('div','ready',spot('READY',heroCanvas(myLook(),'big-hero')),el('div','card',pop('h1','',t('warnTitle')),el('p','',t('warn')),button('main',t('go'),begin),button('plain',t('back'),()=>show(home))));
+  }
+  function waiting(){
+    return el('div','ready',spot('READY',heroCanvas(myLook(),'big-hero')),el('div','card',el('p','big',t('wait'))));
+  }
+  async function begin(){
+    if(starting)return;starting=true;
+    try{
+      const{date,hour}=now();
+      if(Store.quiz(num,date)||date<C.FIRST||date>C.LAST)return show(home);
+      const id=num+'-'+date+'-'+Math.random().toString(36).slice(2,10);
+      const q={id,hour,qs:C.makeQuiz(date,hour,WORDS,SENTENCES),ans:[],started:new Date().toISOString()};
+      const msg={act:'start',id,num,date,hour,at:q.started};
+      Store.saveQuiz(num,date,q); // locked from this moment, even if the page is closed
+      if(SHEET_URL){
+        show(waiting);
+        try{const r=await Store.post(msg,8000);if(r.taken){Store.saveQuiz(num,date,{elsewhere:true});return show(home)}}
+        catch(e){Store.queue({...msg,late:true})} // no signal: carry on, and tell the Sheet later
+      }
+      show(question,date);
+    }finally{starting=false}
+  }
+
+  function meanings(w){
+    return el('ol','meanings',w.s.map(([p,m])=>el('li','',el('span','pos',POS[p][lang]),el('span','m',m))));
+  }
+  function question(date){
+    const q=Store.quiz(num,date),i=q.ans.length;
+    if(i>=q.qs.length)return result(date);
+    const cur=q.qs[i],last=i===q.qs.length-1,w=word.get(cur.n);
+    const answer=a=>{
+      if(Store.quiz(num,date).ans.length!==i)return show(question,date); // already answered in another tab
+      q.ans.push(a);if(q.ans.length===q.qs.length)finish(date,q);
+      Store.saveQuiz(num,date,q);show(q.done?result:question,date);
+    };
+    // the character walks from stone to stone towards the star
+    const head=el('canvas','head');head.dataset.hero='';const at=(e,k)=>{e.style.left=k*10+'%';return e};heroPaint(head,myLook(),{},'hat');
+    const top=el('div','walk',el('span','q',t('q',{i:i+1})),el('div','path',q.qs.map((_,k)=>at(el('i',k<i?'past':''),k)),Scene.star(true,'goal'),at(head,i)));
+    top.lastChild.setAttribute('aria-hidden','true');
+    if(cur.k==='type'){
+      const inp=el('input','answer');
+      Object.assign(inp,{type:'text',autocomplete:'off',spellcheck:false,maxLength:40,enterKeyHint:'next'});
+      for(const[k,v]of[['autocorrect','off'],['autocapitalize','none'],['lang','en'],['aria-label',t('typeIt')]])inp.setAttribute(k,v);
+      inp.dataset.focus='';
+      const go=Object.assign(el('button','main',t(last?'finish':'next')),{type:'submit',disabled:true});
+      inp.oninput=()=>{go.disabled=!inp.value.trim()};
+      const slots=C.slots(w),count=t('letters',{n:C.letters(w)});
+      const hint=el('p','slots',slots.map(c=>el('span',c==='_'?'gap':'',c===' '?' ':c==='_'?'':c)));
+      hint.setAttribute('aria-label',slots.join('').replace(/_.*/,'')+'…, '+count);
+      const form=el('form','card typing',top,el('div','split',el('div','',el('h1','',t('typeIt')),meanings(w)),
+        el('div','',hint,el('p','soft mid count',count),inp,go,button('plain',t('skip'),()=>answer('')))));
+      form.onsubmit=e=>{e.preventDefault();if(inp.value.trim())answer(inp.value.trim())};
+      return form;
+    }
+    const s=sent.get(cur.n),[a,b]=s.en.split('____');let pick=null;
+    const go=button('main',t(last?'finish':'next'),()=>pick&&answer(pick));go.disabled=true;
+    const gap=el('span','blank',' ');
+    const opts=cur.c.map((n,k)=>button('choice',[el('span','key',k+1),word.get(n).w],e=>{
+      pick=n;go.disabled=false;gap.textContent=word.get(n).w;
+      opts.forEach(o=>{const on=o===e.currentTarget;o.classList.toggle('on',on);o.setAttribute('aria-pressed',on)});
+    }));
+    const en=el('p','en',a,gap,b);en.lang='en';const ja=el('p','ja',s.ja);ja.lang='ja';
+    return el('div','card',top,el('div','split',el('div','',el('h1','',t('pick')),en,ja),el('div','',el('div','choices',opts),go,el('p','soft keys',t('keys')))));
+  }
+  // sends what is waiting, and updates the line on the results page once it has gone
+  const send=()=>Store.flush().then(()=>{const p=root.querySelector('.sent');if(p&&p.dataset.id&&!Store.waiting(p.dataset.id))p.textContent=t('saved')});
+  const right=(c,a)=>c.k==='type'?C.typedRight(word.get(c.n),a):a===c.n;
+  function finish(date,q){
+    q.done=true;q.score=q.qs.filter((c,i)=>right(c,q.ans[i])).length;
+    Store.queue({act:'finish',id:q.id,num,date,hour:q.hour,at:new Date().toISOString(),started:q.started,
+      items:q.qs.map((c,i)=>({w:word.get(c.n).w,ok:right(c,q.ans[i]),a:c.k==='type'?q.ans[i]:word.get(q.ans[i]).w}))});
+    send();
+  }
+  function result(date){
+    const q=Store.quiz(num,date),miss=q.qs.map((c,i)=>[c,q.ans[i]]).filter(([c,a])=>!right(c,a));
+    const sentLine=el('p','soft sent',t(!SHEET_URL?'noSheet':Store.waiting(q.id)?'saving':'saved'));if(SHEET_URL)sentLine.dataset.id=q.id;
+    const stars=q.score>=9?3:q.score>=6?2:q.score>0?1:0;
+    return el('div','result',spot(q.score>=6?'CLEAR':'FIGHT',heroCanvas(myLook(),'big-hero',q.score>=6&&'victory')),el('section','card center',el('div','stars',[0,1,2].map(k=>Scene.star(k<stars,''))),pop('h1','',t(q.score>=9?'great':q.score>=6?'good':'keep')),
+        el('p','score',t('score',{s:q.score})),sentLine),
+      miss.length>0&&el('section','card review',pop('h2','slab-title',t('missed')),el('div','misses',miss.map(([c,a],k)=>{
+        const w=word.get(c.n),s=c.k==='blank'&&sent.get(c.n);
+        return el('div',k?'miss':'miss at',el('h3','',w.w),el('p','yours',t('yours',{a:c.k==='type'?a||t('none'):word.get(a).w})),meanings(w),
+          s&&el('p','en small',s.en.replace('____',w.w)),s&&el('p','ja small',s.ja));
+      })),miss.length>1&&button('plain pager',[el('span','',t('nextWord')),el('small','','1 / '+miss.length)],e=>{const l=[...root.querySelectorAll('.miss')],k=(l.findIndex(x=>x.classList.contains('at'))+1)%l.length;l.forEach((x,i)=>x.classList.toggle('at',i===k));e.currentTarget.lastChild.textContent=(k+1)+' / '+l.length})),button('main',t('practice'),practise),button('plain',t('home'),()=>show(home)));
+  }
+
+  Scene.page();
+  // computers: 1-4 picks a choice, Enter goes on
+  document.addEventListener('keydown',e=>{
+    // up and down move through the home menu
+    const menu=[...root.querySelectorAll('.menu button:enabled')];
+    if(menu.length&&/^Arrow(Up|Down)$/.test(e.key)){e.preventDefault();const i=menu.indexOf(document.activeElement),d=e.key==='ArrowDown'?1:-1;menu[i<0?0:(i+d+menu.length)%menu.length].focus();return}
+    const opts=root.querySelectorAll('.choice');if(!opts.length||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+    if(/^[1-4]$/.test(e.key))opts[e.key-1].click();
+    else if(e.key==='Enter'&&!document.activeElement.matches('.lang,.main')&&root.querySelector('.choice.on')){e.preventDefault();root.querySelector('.main').click()}
+  });
+
+  num?Store.get('look.'+num)?show(home):show(creator,cleanLook(),'style'):show(signIn);
+  send();addEventListener('online',send);setInterval(()=>{if((Store.get('outbox')||[]).length)send()},30000);
+  // a page left open overnight shows the new day when it is looked at again
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){send();if(root.querySelector('.days'))draw()}});
+})();

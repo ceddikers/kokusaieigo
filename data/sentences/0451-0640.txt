@@ -1,0 +1,191 @@
+# number word | English with ____ | Japanese | 3 wrong choices
+451 stomachache | I ate too much ice cream and got a ____. | アイスクリームを食べすぎて、腹痛になった。 | cough, scratch, wound
+452 symptom | A high fever is a common ____ of the flu. | 高熱はインフルエンザのよくある症状だ。 | remedy, habitat, method
+453 cancer | Doctors say that smoking can cause ____. | 喫煙はがんを引き起こすことがあると、医師たちは言っている。 | unemployment, pollen, radiation
+454 ambulance | An old man fell down the stairs, so we called an ____. | おじいさんが階段から落ちたので、私たちは救急車を呼んだ。 | editor, agency, official
+455 recover | It took her a week to ____ from her cold. | 彼女が風邪から回復するのに1週間かかった。 | escape, resign, derive
+456 sore | I have a ____ throat, so I can't sing today. | のどが痛いので、今日は歌えない。 | dizzy, shallow, narrow
+457 swell | If you hurt your ankle, it may ____. | 足首を痛めると、腫れるかもしれない。 | bleed, shake, fade
+458 cough | The dust in the old room made me ____. | 古い部屋のほこりのせいで、私は咳をした。 | sneeze, yawn, sigh
+459 bleed | Even a small cut on your finger can ____ a lot. | 指の小さな切り傷でも、たくさん出血することがある。 | sweat, swell, melt
+460 faint | We saw a ____ light at the end of the tunnel. | トンネルの先に、かすかな光が見えた。 | steady, vivid, pure
+461 exhaust | A full day of skiing will ____ you. | 丸1日スキーをすれば、あなたは疲れ果てるだろう。 | entertain, bore, frustrate
+462 cure | Scientists are looking for a ____ for the disease. | 科学者たちはその病気の治療法を探している。 | trigger, motive, substitute
+463 disabled | The hotel has special rooms for ____ guests. | そのホテルには、障がいのあるお客様のための特別な部屋がある。 | pregnant, loyal, permanent
+464 stiff | My shoulders get ____ when I study for a long time. | 長時間勉強すると、肩が凝る。 | damp, bare, rough
+465 muscle | Swimming uses almost every ____ in your body. | 水泳は体のほとんどすべての筋肉を使う。 | organ, vein, molecule
+466 tongue | The soup was so hot that I burned my ____. | スープがとても熱かったので、舌をやけどした。 | thumb, chin, chest
+467 sense | Dogs have a very good ____ of smell. | 犬はにおいの感覚がとても優れている。 | flavor, method, function
+468 sweat | People ____ a lot when they run in summer. | 夏に走ると、人はたくさん汗をかく。 | yawn, sneeze, tremble
+469 gender | Anyone can join the club, regardless of age or ____. | 年齢や性別に関係なく、誰でもそのクラブに入ることができる。 | religion, height, income
+470 nationality | Please write your name and ____ on this form. | この用紙に名前と国籍を書いてください。 | occupation, address, height
+471 citizen | Every ____ can vote from the age of eighteen. | 国民は誰でも18歳から投票できる。 | orphan, spectator, merchant
+472 civil | Free speech is one of our basic ____ rights. | 言論の自由は、私たちの基本的な市民の権利の一つだ。 | financial, clinical, military
+473 racial | The students learned about the history of ____ discrimination. | 生徒たちは人種差別の歴史について学んだ。 | legal, global, internal
+474 rural | She left the city to live in a ____ village. | 彼女は都会を離れて、田舎の村で暮らすことにした。 | tropical, military, vacant
+475 domestic | This airport only has ____ flights, so we can't fly abroad from here. | この空港には国内の便しかないので、ここから海外へは飛べない。 | global, military, remote
+476 global | Climate change is a ____ problem that affects every country. | 気候変動は、すべての国に影響する世界的な問題だ。 | domestic, rural, temporary
+477 suburb | They live in a quiet ____ about an hour from the city center. | 彼らは市の中心部から1時間ほどの静かな郊外に住んでいる。 | desert, kingdom, facility
+478 border | You need to show your passport when you cross the ____. | 国境を越えるときは、パスポートを見せる必要がある。 | desert, track, canal
+479 burden | Taking care of the farm alone was a great ____ for her. | 一人で農場の世話をすることは、彼女にとって大きな負担だった。 | honor, fortune, compliment
+480 impact | Smartphones have had a big ____ on our daily lives. | スマートフォンは私たちの日常生活に大きな影響を与えてきた。 | ban, profit, debate
+481 status | In the past, owning land was a sign of high social ____. | 昔、土地を持っていることは高い社会的地位のしるしだった。 | welfare, crisis, service
+482 equal | All people should have ____ rights under the law. | すべての人は、法の下で平等な権利を持つべきだ。 | partial, temporary, vague
+483 relationship | I have a good ____ with my host family. | 私はホストファミリーと良い関係にある。 | reputation, contract, appointment
+484 reputation | The restaurant has a good ____ for its friendly service. | そのレストランは、親切な接客で評判が良い。 | income, remedy, forecast
+485 trend | Working from home has become a new ____ in many countries. | 在宅勤務は、多くの国で新しい傾向になっている。 | superstition, crisis, species
+486 service | There is no bus ____ to the village on Sundays. | 日曜日には、その村へ行くバスの便がない。 | industry, agency, crew
+487 religion | In many countries, people are free to choose their own ____. | 多くの国では、人々は自分の宗教を自由に選ぶことができる。 | occupation, destiny, dialect
+488 moral | My grandmother taught me that helping others is a ____ duty. | 祖母は、他人を助けることは道徳的な義務だと教えてくれた。 | legal, military, financial
+489 standard | The ____ of living in the country has gone up. | その国の生活水準は上がった。 | method, aim, burden
+490 prosperity | Trade brought peace and ____ to the town. | 貿易は町に平和と繁栄をもたらした。 | poverty, justice, sorrow
+491 crisis | Many countries sent help during the food ____. | 食料危機の間、多くの国が援助を送った。 | feast, industry, session
+492 prejudice | We should try to see other people without ____. | 私たちは偏見を持たずに他人を見るように努めるべきだ。 | caution, courage, sympathy
+493 discrimination | The new law protects workers from ____ based on age. | 新しい法律は、年齢に基づく差別から労働者を守る。 | praise, overwork, divorce
+494 charity | The students sold old books to raise money for ____. | 生徒たちは慈善事業の資金を集めるために古本を売った。 | construction, insurance, agriculture
+495 benefit | Better sleep is a major ____ of regular exercise. | よく眠れるようになることは、定期的な運動がもたらす大きな恩恵だ。 | obstacle, symptom, ingredient
+496 welfare | The city spends a lot of money on child ____. | その市は児童福祉に多くのお金を使っている。 | labor, poetry, biology
+497 community | Cleaning the park together is good for our local ____. | 一緒に公園を掃除することは、私たちの地域社会のためになる。 | climate, dialect, agency
+498 individual | Our teacher respects each student as an ____. | 私たちの先生は、生徒一人一人を個人として尊重している。 | enemy, authority, orphan
+499 official | A government ____ explained the new rule to us. | 政府の役人が新しい規則を私たちに説明してくれた。 | spectator, client, victim
+500 immigrant | His grandfather came to Brazil as an ____ from Japan. | 彼の祖父は、日本からの移民としてブラジルに来た。 | acquaintance, editor, official
+501 volunteer | She helps at the hospital as a ____ on weekends. | 彼女は週末、ボランティアとして病院で手伝いをしている。 | physician, secretary, priest
+502 interact | The camp is a chance to ____ with people from other countries. | そのキャンプは、外国の人々と交流する機会だ。 | compete, negotiate, struggle
+503 contribute | Everyone can ____ to a cleaner environment. | 誰もが、よりきれいな環境づくりに貢献できる。 | object, respond, adapt
+504 abolish | Many students want to ____ the old school rule. | 多くの生徒がその古い校則を廃止したいと思っている。 | obey, violate, memorize
+505 impose | The city will ____ a tax on plastic bags. | 市はレジ袋に税金を課す予定だ。 | abolish, lower, estimate
+506 access | Every student has ____ to the computer room after school. | 放課後は、すべての生徒にコンピューター室を利用する権利がある。 | sympathy, duty, credit
+507 duty | It is our ____ to keep the sea clean for our children. | 子どもたちのために海をきれいに保つことは、私たちの義務だ。 | option, ambition, profit
+508 responsible | Parents are ____ for the safety of their children. | 親は子どもの安全に責任がある。 | eager, desperate, sufficient
+509 policy | The government announced a new ____ on education. | 政府は教育に関する新しい政策を発表した。 | journal, poll, encyclopedia
+510 elect | We will ____ a new class leader by vote tomorrow. | 私たちは明日、投票で新しい学級委員長を選ぶ。 | dismiss, hire, scold
+511 industry | The car ____ is very important to this city. | この都市にとって、自動車産業はとても重要だ。 | insurance, crash, exhaust
+512 income | He has two jobs now, so his ____ is higher than before. | 彼は今、仕事を2つしているので、収入が以前より多い。 | debt, status, height
+513 profit | The shop made a large ____ by selling umbrellas. | その店は傘を売って、大きな利益を上げた。 | mess, purchase, deposit
+514 tax | Does the price on this shirt include ____? | このシャツの値段には税金が含まれていますか。 | laundry, transportation, instruction
+515 expense | The company will pay every ____ of your business trip. | あなたの出張の費用は、すべて会社が払います。 | debt, ingredient, souvenir
+516 debt | It took him ten years to pay back his ____. | 彼が借金を返すのに10年かかった。 | income, reward, charity
+517 deposit | You must pay a ____ before you rent the apartment. | アパートを借りる前に、保証金を払わなければならない。 | tax, reward, debt
+518 charge | There is no extra ____ for breakfast at this hotel. | このホテルでは、朝食の追加料金はかからない。 | portion, ingredient, deadline
+519 wage | The factory workers are asking for a higher ____. | 工場の労働者たちは、より高い賃金を求めている。 | status, pole, standard
+520 recession | Many people lost their jobs during the ____. | 不況の間に、多くの人が職を失った。 | revolution, voyage, trial
+521 consume | Big cars ____ more fuel than small ones. | 大型車は小型車より多くの燃料を消費する。 | generate, absorb, supply
+522 waste | Don't ____ water when you brush your teeth. | 歯を磨くときに、水を無駄にしてはいけない。 | swallow, obtain, stir
+523 invest | She decided to ____ her money in a small company. | 彼女は自分のお金を小さな会社に投資することにした。 | calculate, bury, exchange
+524 import | Japan has to ____ most of its oil from other countries. | 日本は石油の大部分を他の国から輸入しなければならない。 | deliver, preserve, eliminate
+525 financial | The family had ____ problems after the father lost his job. | 父親が職を失った後、その家族は金銭的な問題を抱えていた。 | mental, legal, moral
+526 hire | The store will ____ two more people for the busy season. | その店は忙しい時期に向けて、あと2人雇う予定だ。 | dismiss, arrest, entertain
+527 employ | The new factory will ____ about 200 people. | 新しい工場は約200人を雇う予定だ。 | endanger, feed, amaze
+528 resign | The mayor decided to ____ because of poor health. | 市長は体調不良のため、辞職することを決めた。 | commute, compete, volunteer
+529 qualify | You must pass three tests to ____ for this job. | この仕事の資格を得るには、3つの試験に合格しなければならない。 | account, substitute, compete
+530 assign | Our teacher will ____ a different topic to each group. | 先生は各グループに違うテーマを割り当てるつもりだ。 | submit, transfer, recite
+531 occupation | The doctor asked me about my age and ____. | 医師は私に年齢と職業を尋ねた。 | appetite, nationality, income
+532 career | She hopes to build a ____ in the world of music. | 彼女は音楽の世界でキャリア（経歴）を築きたいと思っている。 | monument, fortune, reputation
+533 profession | Teaching is a ____ that needs a lot of patience. | 教師は多くの忍耐を必要とする職業だ。 | policy, mission, theory
+534 unemployment | Because of high ____, many young people cannot find work. | 失業率が高いため、多くの若者が仕事を見つけられない。 | prosperity, confidence, ambition
+535 document | Please read this ____ carefully before you sign it. | サインする前に、この書類をよく読んでください。 | proverb, envelope, biography
+536 department | My sister works in the sales ____ of a big company. | 姉は大企業の営業部門で働いている。 | laboratory, journal, parliament
+537 branch | The bank will open a new ____ near the station. | その銀行は駅の近くに新しい支店を開く予定だ。 | account, prison, pharmacy
+538 retail | The ____ price of this bag is much higher than its cost. | このかばんの小売り価格は、原価よりずっと高い。 | fuel, stock, labor
+539 colleague | I often have lunch with a ____ from my office. | 私はよく会社の同僚と昼食をとる。 | client, secretary, relative
+540 system | The library has a new ____ for borrowing books. | その図書館には、本を借りるための新しい制度がある。 | motive, envelope, deadline
+541 structure | This model shows the ____ of the human ear. | この模型は人間の耳の構造を示している。 | function, origin, sensation
+542 architecture | Many tourists visit the town to see its old ____. | 多くの観光客が、古い建築を見るためにその町を訪れる。 | sculpture, literature, wildlife
+543 construction | The ____ of the new bridge will take three years. | 新しい橋の建設には3年かかるだろう。 | crash, launch, forecast
+544 function | The main ____ of the heart is to send blood around the body. | 心臓の主な機能は、血液を全身に送ることだ。 | disorder, hazard, motive
+545 surface | The ____ of the lake was as smooth as a mirror. | 湖の表面は鏡のようになめらかだった。 | climate, horizon, stream
+546 aspect | The most interesting ____ of the city is its long history. | その都市の最も興味深い側面は、長い歴史だ。 | district, monument, citizen
+547 edge | Don't put your cup on the ____ of the table. | カップをテーブルの端に置かないで。 | surface, bend, strip
+548 makeup | She put on some ____ before going to the party. | 彼女はパーティーに行く前に化粧をした。 | perfume, dye, moisture
+549 consist | Each team must ____ of five players. | 各チームは5人の選手で構成されていなければならない。 | approve, boast, hesitate
+550 compose | He can ____ beautiful music on his computer. | 彼はコンピューターで美しい音楽を作曲できる。 | recite, imitate, broadcast
+551 attach | Please ____ a photo to your e-mail. | メールに写真を添付してください。 | adapt, expose, dedicate
+552 connect | The new bridge will ____ the two islands. | 新しい橋が2つの島をつなげることになる。 | split, surround, illuminate
+553 relate | Try to ____ the lesson to your own life. | 授業の内容を自分の生活に関連づけてみなさい。 | submit, sacrifice, announce
+554 associate | Many people ____ the smell of coffee with morning. | 多くの人はコーヒーの香りから朝を連想する。 | replace, confuse, contrast
+555 stick | Don't forget to ____ a stamp on the envelope. | 封筒に切手を貼り付けるのを忘れないで。 | trace, fold, shake
+556 thief | The police caught the ____ who stole the bicycles. | 警察は自転車を盗んだ泥棒を捕まえた。 | coward, merchant, recruit
+557 crime | Stealing is a ____, even if the thing is small. | たとえ小さな物でも、盗むことは犯罪だ。 | tragedy, trick, duty
+558 motive | The police are trying to find the ____ for the crime. | 警察はその犯罪の動機を突き止めようとしている。 | witness, procedure, suspect
+559 punish | Some parents ____ their children for telling lies. | うそをついたことで子どもを罰する親もいる。 | forgive, praise, reward
+560 violate | Drivers who ____ this law must pay a fine. | この法律に違反する運転手は、罰金を払わなければならない。 | obey, respect, approve
+561 legal | In some countries, it is ____ to drive at sixteen. | 16歳で車を運転することが合法な国もある。 | ridiculous, awkward, risky
+562 enemy | In this game, you have to hide from the ____. | このゲームでは、敵から隠れなければならない。 | beast, priest, spectator
+563 conflict | The two countries ended their long ____ through talks. | 両国は話し合いによって長い対立を終わらせた。 | contract, union, voyage
+564 compete | The two stores ____ with each other for customers. | その2つの店は、客を得るために互いに競争している。 | cooperate, interact, negotiate
+565 defeat | Our team was able to ____ last year's champions. | 私たちのチームは、昨年の優勝チームを打ち負かすことができた。 | entertain, imitate, recruit
+566 victim | He was the only ____ of the accident. | 彼はその事故のただ一人の犠牲者だった。 | witness, consequence, trigger
+567 obstacle | Lack of money was the biggest ____ to his dream. | お金がないことが、彼の夢にとって最大の障害だった。 | clue, link, compliment
+568 harm | Too much sun can ____ your skin. | 日光を浴びすぎると、肌に害を与えることがある。 | heal, soothe, polish
+569 invade | Reading my diary would ____ my privacy. | 私の日記を読めば、私のプライバシーを侵害することになる。 | protect, respect, restore
+570 endanger | Plastic in the sea can ____ fish and birds. | 海のプラスチックは、魚や鳥を危険にさらすことがある。 | attract, classify, feed
+571 interrupt | Please don't ____ me while I'm talking. | 私が話している間は、話を遮らないでください。 | ignore, imitate, amuse
+572 spoil | One rude guest can ____ the whole party. | 失礼な客が1人いるだけで、パーティー全体を台無しにすることがある。 | organize, entertain, enrich
+573 spectator | Every ____ stood up when Ken scored a goal. | ケンがゴールを決めると、観客は全員立ち上がった。 | secretary, resident, minister
+574 relative | She visited a ____ who lives in Hokkaido. | 彼女は北海道に住んでいる親戚を訪ねた。 | physician, client, colleague
+575 departure | Please come to the airport two hours before ____. | 出発の2時間前に空港に来てください。 | surgery, reception, broadcast
+576 destination | After driving for ten hours, we finally reached our ____. | 10時間運転した後、私たちはついに目的地に着いた。 | limit, habitat, orbit
+577 transportation | Trains are the most popular form of ____ in this city. | この都市では、電車が最も人気のある交通機関だ。 | meditation, storage, literature
+578 vehicle | You cannot park a large ____ on this street. | この通りに大型の車両を止めることはできない。 | satellite, statue, garment
+579 baggage | You can leave your ____ at the hotel until three. | 3時までホテルに手荷物を預けておくことができます。 | laundry, questionnaire, kitten
+580 via | We flew from Osaka to London ____ Dubai. | 私たちはドバイ経由で大阪からロンドンへ飛んだ。 | despite, according to, on behalf of
+581 lead | All of these paths ____ to the top of the mountain. | これらの小道はどれも山頂に至る。 | refer, respond, contribute
+582 rise | Tomorrow, the sun will ____ before five. | 明日、太陽は5時前に昇る。 | fade, sink, melt
+583 flow | Many small rivers ____ into this lake. | 多くの小さな川がこの湖に流れ込んでいる。 | transform, bounce, leap
+584 burst | If you put too much air in the balloon, it will ____. | 風船に空気を入れすぎると、破裂するよ。 | sink, melt, fade
+585 melt | The snow will ____ when the weather gets warmer. | 暖かくなれば、雪は溶けるだろう。 | scatter, burn, leak
+586 commute | Many people ____ to the city by train every day. | 多くの人が毎日電車でその都市へ通勤している。 | escape, flock, proceed
+587 accompany | Two teachers will ____ the students to the museum. | 2人の先生が生徒たちと一緒に博物館へ行く。 | attract, assign, drag
+588 emit | Electric cars do not ____ harmful gases. | 電気自動車は有害なガスを排出しない。 | absorb, detect, burn
+589 progress | She has made a lot of ____ in math this year. | 彼女は今年、数学で大きな進歩を遂げた。 | profit, mischief, fuss
+590 advance | This new medicine is a great ____ in science. | この新しい薬は、科学における大きな進歩だ。 | tragedy, defeat, shortage
+591 deal | She knows how to ____ with difficult customers. | 彼女は気難しい客をどう扱えばよいか知っている。 | chat, cooperate, compete
+592 handle | Please ____ these glasses with care. | これらのグラスは注意して扱ってください。 | polish, deliver, distribute
+593 treat | Please don't ____ me like a child. | 私を子どものように扱わないでください。 | scold, praise, feed
+594 clue | The police found an important ____ in the room. | 警察はその部屋で重要な手がかりを見つけた。 | document, envelope, substance
+595 restrict | The school will ____ the use of smartphones in class. | 学校は授業中のスマートフォンの使用を制限する予定だ。 | approve, promote, expand
+596 limit | You should ____ your screen time to one hour a day. | 画面を見る時間を1日1時間に制限するべきだ。 | extend, boost, stretch
+597 forbid | My parents ____ me to go out after ten at night. | 両親は、私が夜10時以降に外出するのを禁じている。 | persuade, permit, command
+598 ban | The city decided to ____ smoking in all parks. | 市は、すべての公園で喫煙を禁止することに決めた。 | permit, investigate, advertise
+599 refuse | It is hard to ____ a request from a close friend. | 親しい友人からの頼みを断るのは難しい。 | recall, grant, interpret
+600 reject | The committee may ____ his plan because it costs too much. | 費用がかかりすぎるので、委員会は彼の計画を却下するかもしれない。 | adopt, approve, launch
+601 persuade | I tried to ____ my father to stop smoking. | 私は父を説得して、たばこをやめさせようとした。 | force, forbid, challenge
+602 convince | He tried to ____ us of his innocence. | 彼は自分の無実を私たちに確信させようとした。 | accuse, deprive, warn
+603 inspire | Her speech will ____ many young people. | 彼女のスピーチは多くの若者を奮起させるだろう。 | offend, confuse, bore
+604 discourage | Don't let one mistake ____ you. | 1つの失敗でやる気をなくしてはいけない。 | inspire, amuse, puzzle
+605 promote | The city wants to ____ the use of bicycles. | 市は自転車の利用を促進したいと考えている。 | forbid, investigate, restrict
+606 boost | TV ads can ____ the sales of a product. | テレビ広告は、商品の売り上げを増大させることがある。 | lower, calculate, confirm
+607 expand | The company plans to ____ its business next year. | その会社は来年、事業を拡大する計画だ。 | abandon, restore, evaluate
+608 extend | Could you ____ the deadline by two days? | 締め切りを2日延長していただけますか。 | confirm, announce, lessen
+609 broaden | Studying abroad will ____ your view of the world. | 留学は、あなたの世界に対する見方を広げてくれるだろう。 | narrow, spoil, restrict
+610 spread | Let's ____ the map on the table. | テーブルの上に地図を広げよう。 | fold, trace, sort
+611 tie | Please ____ these old newspapers together with string. | これらの古新聞をひもで縛ってください。 | fold, scatter, sweep
+612 fasten | Please ____ your seat belt before we start. | 出発する前に、シートベルトを留めてください。 | release, remove, stretch
+613 fix | My brother can ____ old bicycles by himself. | 兄は自分一人で古い自転車を修理できる。 | purchase, polish, load
+614 install | The school will ____ air conditioners in every classroom. | 学校はすべての教室にエアコンを設置する予定だ。 | examine, monitor, lower
+615 resist | I cannot ____ chocolate cake, so I always eat too much. | 私はチョコレートケーキを我慢できないので、いつも食べすぎてしまう。 | swallow, afford, recognize
+616 obey | Drivers must ____ traffic rules at all times. | 運転手は常に交通規則に従わなければならない。 | ignore, revise, criticize
+617 engage | Many students ____ in volunteer work on weekends. | 多くの学生が週末にボランティア活動に従事している。 | specialize, persist, invest
+618 bump | Be careful not to ____ into other people in the dark. | 暗闇で他の人にぶつからないように気をつけて。 | leap, transform, gaze
+619 bend | You need to ____ your knees when you jump. | 跳ぶときは、ひざを曲げる必要がある。 | stretch, scratch, press
+620 hug | She ran across the airport to ____ her grandmother. | 彼女は祖母を抱きしめるために、空港の中を走っていった。 | scold, chase, warn
+621 stare | It is rude to ____ at people on the train. | 電車で人をじっと見つめるのは失礼だ。 | yell, glance, chuckle
+622 gaze | We lay on the grass to ____ at the stars. | 私たちは星を見つめるために、芝生に寝転んだ。 | aim, yell, nod
+623 glance | I saw him ____ at his watch during the meeting. | 会議中に、彼が腕時計をちらりと見るのが見えた。 | stare, sigh, chuckle
+624 glimpse | I caught a ____ of the singer through the window. | 窓越しに、その歌手の姿がちらりと見えた。 | sigh, breeze, trace
+625 stretch | You should ____ your legs before you run. | 走る前に脚を伸ばしたほうがいい。 | bend, scratch, shake
+626 stumble | Watch your step, or you will ____ on the stairs. | 足元に気をつけないと、階段でつまずくよ。 | leap, hesitate, nap
+627 press | You have to ____ the red button to stop the machine. | 機械を止めるには、赤いボタンを押さなければならない。 | scratch, twist, remove
+628 drag | The box was so heavy that I had to ____ it. | その箱はとても重かったので、引きずらなければならなかった。 | shake, abandon, bounce
+629 lean | Please do not ____ against the train door. | 電車のドアに寄りかからないでください。 | sneeze, struggle, bounce
+630 scratch | Cats often ____ furniture with their claws. | 猫はよく爪で家具をひっかく。 | wipe, drag, bury
+631 bow | In Japan, people often ____ to each other when they meet. | 日本では、人々は会うとよくお互いにおじぎをする。 | whisper, yell, yawn
+632 nod | If you agree, just ____ without saying anything. | 賛成なら、何も言わずにただうなずいてください。 | bow, chuckle, stare
+633 sigh | The bad news made him ____ deeply. | 悪い知らせを聞いて、彼は深くため息をついた。 | bow, yawn, cough
+634 yawn | The long speech made everyone ____. | 長いスピーチのせいで、みんなあくびをした。 | scream, tremble, protest
+635 sneeze | Please cover your mouth and nose when you ____. | くしゃみをするときは、口と鼻を覆ってください。 | yawn, cough, chuckle
+636 bury | Some dogs ____ bones in the garden. | 庭に骨を埋める犬もいる。 | swallow, detect, scatter
+637 perform | The band will ____ three new songs tonight. | そのバンドは今夜、新曲を3曲演奏する。 | compose, memorize, release
+638 adopt | The company decided to ____ her idea. | その会社は彼女の案を採用することに決めた。 | reject, revise, criticize
+639 escape | The bird tried to ____ from its cage. | その鳥はかごから逃れようとした。 | recover, yell, transfer
+640 scatter | Farmers ____ seeds over the field in spring. | 農家の人々は春に畑に種をまき散らす。 | preserve, burn, drag
