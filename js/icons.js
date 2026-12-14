@@ -3,6 +3,8 @@
 const ICONS={
   crown:['............','............','.o...oo...o.','oYo.oYYo.oyo','oYyooYyooyyo','oYyyYyyyyyyo','oYyyyyyyyyyo','oYyRyyiyyRyo','oYyyyyyyyyyo','.oooooooooo.','.oYyyyyyyyo.','.oooooooooo.'],
   star:['.....oo.....','....oYYo....','....oYyo....','oooooYyooooo','oYYYYwyyyyyo','.oYwwyyyyyo.','..oYyyyyyo..','..oYyyyyyo..','.oYyyooyyyo.','.oyyo..oyyo.','.ooo....ooo.','............'],
+  sound:['............','.....ww.....','....www..w..','...wwww...w.','.wwwwww.w..w','.wwwwww..w.w','.wwwwww..w.w','.wwwwww.w..w','...wwww...w.','....www..w..','.....ww.....','............'],
+  quiet:['............','.....ww.....','....www.....','...wwww.....','.wwwwwwR...R','.wwwwww.R.R.','.wwwwww..R..','.wwwwww.R.R.','...wwwwR...R','....www.....','.....ww.....','............'],
   atk:['.........www','........wSSw','.......wSSsw','......wSSsw.','.....wSSsw..','.y..wSSsw...','.yy.SSsw....','..yySsw.....','...yyw......','..bbyy......','.bb..yy.....','bb..........'],
   hp:['............','..rrr..rrr..','.rppRrrRRRr.','rpwpRRRRRRRr','rppRRRRRRRRr','rRRRRRRRRRRr','.rRRRRRRRRr.','..rRRRRRRr..','...rRRRRr...','....rRRr....','.....rr.....','............'],
   gold:['....oooo....','..ooYYYYoo..','.oYYwwYYYYo.','.oYwyyyyYyo.','oYYwyooyyyyo','oYYyyooyyyyo','oYYyyooyyyyo','oYYyyooyyyyo','.oYyyyyyyyo.','.oyyyyyyyyo.','..ooyyyyoo..','....oooo....'],

@@ -2,6 +2,7 @@
 const TEXT={
  title:['Eigo Tango','英単語チャレンジ'],
  lang:['日本語','English'],
+ soundOn:['Sound: on','音：オン'],soundOff:['Sound: off','音：オフ'],
  tagline:['Winter word adventure','冬休みの英単語アドベンチャー'],
  signin:['Type your student number','学籍番号を入力してください'],
  signinHelp:['4 numbers, for example 1101','数字4けた（例：1101）'],
@@ -31,7 +32,7 @@ const TEXT={
  practice:['Practice','練習'],practiceLater:["Opens after today's quiz",'今日の小テストが終わると開きます'],
  ask_ej:['What does it mean?','意味はどれですか？'],ask_je:['Which word is it?','どの単語ですか？'],ask_blank:['Fill the blank','空所に入る単語は？'],ask_type:['Type the word','英単語を入力'],
  answerIt:['Answer','答える'],timeUp:["Time's up!",'時間切れ！'],wordStars:['{n} of 3 stars','星3つ中{n}つ'],
- ranks:['Leaderboard','ランキング'],rankBy:['Ranked by words with 3 stars','星3つの単語の数で決まります'],everyone:['Everyone','全員'],you:['You','あなた'],word1:['word','語'],wordN:['words','語'],quizN:['Quizzes {n}','小テスト{n}回'],
+ ranks:['Leaderboard','ランキング'],rankBy:['Ranked by words with 3 stars','星3つの単語の数で決まります'],everyone:['Everyone','全員'],classN:['Class {n}','{n}組'],you:['You','あなた'],word1:['word','語'],wordN:['words','語'],quizN:['Quizzes {n}','小テスト{n}回'],
  pageBack:['Previous page','前のページ'],pageNext:['Next page','次のページ'],boardEmpty:['More students will appear here.','ここにほかの生徒が表示されます。'],
  boardTest:['Test version: only you are shown.','テスト版：自分だけが表示されます。'],boardSoon:['The class leaderboard is not open yet.','クラスのランキングはまだ始まっていません。'],
  boardOff:["Can't load the leaderboard. Please try again later.",'ランキングを読み込めません。あとでもう一度試してください。'],boardKept:['Offline: showing the last saved leaderboard','オフライン：前回のランキングを表示しています'],

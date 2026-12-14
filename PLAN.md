@@ -7,8 +7,9 @@ with your answers.
 computers; real Sheet connected, receiving results, and refusing a second try the same day; character, moves and
 options approved; character creator built; all
 1,000 sentences written and checked blind (1,000 of 1,000 solved); review page at `tools/review.html`. three monsters, abilities and earned gear drawn;
-practice mode with five bosses and passives; leaderboard and saving across devices built and tested on a pretend
-Sheet (the real Sheet needs the new `sheet/Code.gs`, version 3). Not started: timer helpers, sound.
+practice mode with five bosses and passives; leaderboard and saving across devices (the real Sheet runs version 3
+of the script since 12/14); sounds made in code (`js/sound.js`, all of them at `tools/sounds.html`) with an on/off button.
+The daily quiz makes no right or wrong sounds. No music. Not started: timer helpers, three more monsters.
 Checks: `node tools/test.js`, `node tools/test-send.js`, `node tools/test-practice.js`.
 
 ## 1. What it is
@@ -189,7 +190,7 @@ on the choice buttons. Missed words and gear are shown a page at a time. With th
 
 **Built 12/14:** `js/board.js` (the screen), `js/sync.js` (saving), `sheet/Code.gs` version 3.
 - The top three stand on blocks; everyone else is in pages. Ties on words go by stage, then level. A student's own
-  place is always in view. Tabs for everyone, 11xx, 12xx and 13xx show each group's total words.
+  place is always in view. Tabs for everyone, Class 1 (11xx), Class 2 (12xx) and Class 3 (13xx) show each group's total words.
 - 3 stars on a word takes about a day, so on 12/25 nearly everyone has 0 words and the order comes from stages.
 - Practice and looks save to the `Progress` tab: on opening the page, going home, leaving the page, and every 4
   minutes in practice. Typing the same number on another device brings them back. If two devices both played, the one

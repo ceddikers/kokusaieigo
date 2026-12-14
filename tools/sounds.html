@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Eigo Tango sounds</title>
+<style>body{font:17px/1.5 system-ui,sans-serif;max-width:560px;margin:auto;padding:16px;background:#f7fbff;color:#0c1335}div{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}button{font:inherit;font-weight:700;min-height:52px;border:0;background:#0c1335;color:#fff;padding:4px 10px}</style></head>
+<body><h1>Every sound in the game</h1><div id="list"></div>
+<script src="../js/config.js"></script><script src="../js/store.js"></script><script src="../js/sound.js"></script>
+<script>
+const NAMES={tap:'Small button',go:'Big button',right:'Right answer (rises with the streak)',wrong:'Wrong answer',late:"Time's up",tick:'Automatic hit (very quiet)',hit:'Word strike',frost:'Frost breaker',heal:'Hot cocoa, petals',bell:'Golden bell, lucky cat',sparkle:'Small passive',big:'Big move starts',boom:'Boss attack, big move lands',thud:'Monster attack',boss:'Boss arrives',gold:'Gold',buy:'Buy',level:'Level up',stage:'Next stage',gear:'New gear or ability',lost:'Sent back a stage',win:'Boss beaten, quiz 6 or more',done:'Quiz under 6'};
+if(!Sound.isOn())Sound.toggle();let streak=0;
+for(const k in Sound.SOUNDS){const b=document.createElement('button');b.className='mute';b.textContent=NAMES[k]||k;b.onclick=()=>setTimeout(()=>Sound.play(k,k==='right'?streak++%10+1:1),30);list.append(b)}
+</script></body></html>

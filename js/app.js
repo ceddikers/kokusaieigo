@@ -22,11 +22,11 @@
   }
   function draw(how){
     document.documentElement.lang=lang?'ja':'en';document.title=t('title');
-    const body=view(),title=view===titleView,bar=el('header','',title?el('span',''):Scene.logo('small-logo',['EIGO TANGO']),button('lang',t('lang'),switchLang));
-    bar.lastChild.lang=lang?'en':'ja';
+    const body=view(),title=view===titleView,bar=el('header','',title?el('span',''):Scene.logo('small-logo',['EIGO TANGO']),el('div','tools',mute(),Object.assign(button('lang',t('lang'),switchLang),{lang:lang?'en':'ja'})));
     root.replaceChildren(bar,el('main',typeof how==='string'?how:'',body));
     const f=root.querySelector('[data-focus]');if(f)f.focus({preventScroll:true});
   }
+  const mute=()=>{const b=button('lang mute','',()=>{Sound.toggle();look()}),look=()=>{const on=Sound.isOn();b.replaceChildren(icon(on?'sound':'quiet'));b.setAttribute('aria-label',t(on?'soundOn':'soundOff'));b.title=t(on?'soundOn':'soundOff')};look();return b};
   // changing language halfway through a question keeps what was typed or picked
   function switchLang(){
     const typed=root.querySelector('input'),on=root.querySelector('.choice.on');
@@ -188,7 +188,7 @@
   const send=()=>Store.flush().then(()=>{const p=root.querySelector('.sent');if(p&&p.dataset.id&&!Store.waiting(p.dataset.id))p.textContent=t('saved')});
   const right=(c,a)=>c.k==='type'?C.typedRight(word.get(c.n),a):a===c.n;
   function finish(date,q){
-    q.done=true;q.score=q.qs.filter((c,i)=>right(c,q.ans[i])).length;
+    q.done=true;q.score=q.qs.filter((c,i)=>right(c,q.ans[i])).length;setTimeout(()=>Sound.play(q.score>=6?'win':'done'),350);
     Store.queue({act:'finish',id:q.id,num,date,hour:q.hour,at:new Date().toISOString(),started:q.started,
       items:q.qs.map((c,i)=>({w:word.get(c.n).w,ok:right(c,q.ans[i]),a:c.k==='type'?q.ans[i]:word.get(q.ans[i]).w}))});
     send();

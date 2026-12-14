@@ -35,7 +35,7 @@ const Board=(()=>{
       const l=ranked(of(group));
       podium.replaceChildren(...[1,0,2].map(i=>{const r=l[i];if(!r)return el('div','stand p'+(i+1)+' none',el('div','block',el('i','',i+1)));
         return el('div','stand p'+(i+1)+(r.num===me?' me':''),heroCanvas(cleanLook(r.look),''),el('div','block',el('i','',r.place),el('span','who',r.num),el('span','words',count(r.words))))}));
-      tabs.replaceChildren(...['',...CLASSES].map(g=>{const b=button('group'+(g===group?' on':''),[el('span','',g?g+'xx':t('everyone')),el('small','',of(g).reduce((a,r)=>a+r[1],0))],()=>{group=g;page=0;draw()});b.setAttribute('aria-pressed',g===group);return b}));
+      tabs.replaceChildren(...['',...CLASSES].map(g=>{const b=button('group'+(g===group?' on':''),[el('span','',g?t('classN',{n:g[1]}):t('everyone')),el('small','',of(g).reduce((a,r)=>a+r[1],0))],()=>{group=g;page=0;draw()});b.setAttribute('aria-pressed',g===group);return b}));
       // your own place is always in view; pressing it goes to your page
       const own=ranked(of(me.startsWith(group)?group:'')).find(r=>r.num===me),b=button('me-row',[el('span','tagged',t('you')),...line(own)],()=>{if(!me.startsWith(group))group='';const k=ranked(of(group)).findIndex(r=>r.num===me);page=k>2?Math.floor((k-3)/Math.max(1,fit)):0;draw()});
       b.querySelector('.head').dataset.hero='';you.replaceChildren(b);fill();
