@@ -144,7 +144,7 @@ const Practice=(()=>{
     }
     function done(given){
       if(P.phase!=='ask'||!shelf.hidden)return;const q=P.q,ok=q.k==='type'?QuizCore.typedRight(word.get(q.n),given||''):given===q.n,late=given===null;
-      P.phase=ok?'right':'wrong';Sound.play(ok?'right':late?'late':'wrong',P.streak+1);P.given=given;const kept=!ok&&P.streak>1&&R.useGuard(s);P.streak=ok?P.streak+1:kept?P.streak:0;if(kept)P.news.push(['saved',{n:P.streak}]);if(ok&&P.streak%PASSIVES.fire.every===0)P.fifth=true;P.deadline=0;P.timed=!late;
+      P.phase=ok?'right':'wrong';Sound.play(ok?'right':late?'late':'wrong',P.streak+1);P.given=given;const kept=!ok&&P.streak>1&&R.useGuard(s);P.streak=ok?P.streak+1:kept?P.streak:0;if(kept)P.news.push(['streakSaved',{n:P.streak}]);if(ok&&P.streak%PASSIVES.fire.every===0)P.fifth=true;P.deadline=0;P.timed=!late;
       const out=earning(()=>R.answer(s,q,ok,P.streak,Date.now()));save();
       if(out.levels){P.life=R.maxHp(s);P.news.push(['levelUp',{n:s.level}])}for(const k of out.skills)P.news.push(['newSkill',{x:TEXT['skill_'+k]}]);
       if(ok){const hit=R.wordHit(s,P.streak),w=P.queue.find(x=>x[0]==='word');P.life=Math.min(R.maxHp(s),P.life+R.maxHp(s)*.04);w?w[1]+=hit:P.queue.push(['word',hit]);P.wait=setTimeout(()=>{if(ask.isConnected)next()},650)}

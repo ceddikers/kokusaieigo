@@ -24,6 +24,10 @@ ok('typing: capitals, spaces, full-width forgiven; spelling not',()=>{
 ok('every listed word is accepted, and no meaning shows it',()=>W.forEach(w=>{
   A(C.typedRight(w,w.w));w.s.forEach(([,m])=>A(!m.toLowerCase().includes(w.w.toLowerCase()),w.w))}));
 ok('hints',()=>{A.equal(C.slots(by(401)).join(''),'d_____');A.equal(C.slots(by(455)).join(''),'rec____');A.equal(C.slots(by(887)).join(''),'v______ _______')});
+ok('every text has its own name, and every name used in the code exists',()=>{
+  const read=f=>fs.readFileSync(path.join(__dirname,'../js',f),'utf8'),src=read('i18n.js'),text=src.slice(0,src.indexOf('const POS')),keys=[...text.matchAll(/(?:^|[\s,{])(\w+):\[(?=['"])/g)].map(m=>m[1]);
+  A.deepEqual(keys.filter((k,i)=>keys.indexOf(k)!==i),[]);A(keys.length>150);
+  for(const f of['app.js','practice.js','board.js'])for(const m of read(f).matchAll(/\bt\('(\w+)'[,)]|news\.push\(\['(\w+)'|state='(\w{5,})'/g))A(keys.includes(m[1]||m[2]||m[3]),f+' uses '+(m[1]||m[2]||m[3]))});
 ok('every text has English and Japanese',()=>{
   const T=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/i18n.js'),'utf8')+';TEXT');
   for(const k in T)A(T[k].length===2&&T[k].every(Boolean),k)});
