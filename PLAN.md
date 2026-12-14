@@ -306,6 +306,10 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   try-out page with made-up students, `tools/square.html`. Not in the game yet and not connected to anything. Code: `js/square-art.js`
   (the place), `js/square.js` (people), `css/square.css`; check with `node tools/test-square.js`. Others stroll by the clock, so all
   screens agree without messages. Still open: how students really see each other, and the board games.
+- **Like Club Penguin (your wish, 12/14):** students see each other live and do activities together. Walk up to something, others join,
+  play a short game. Built in the try-out: live players between two windows on one computer (`js/live.js`), and the **sled race** for 1 to 4
+  (`js/sled.js`, check with `node tools/test-sled.js`): right answers push the sled, monsters fill empty sleds. Needs an online service
+  before students on different devices can meet. Ideas for next, not decided: reversi at the table, word duel, snowball fight, ice fishing, own rooms.
 - **The village square:** a snowy place where everyone's characters stand around together. Refreshed when opened and
   about once a minute from the Sheet, so it looks busy even when few are online. Tap a character to see their look and
   stars. Ready-made reactions only (wave, cheer, snowball); no typed chat. Never shows missed quizzes or low scores.

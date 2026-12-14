@@ -29,13 +29,43 @@
 .sq-step{margin:0;font-size:26px;padding:0;min-height:52px}
 .sq-word{font-size:24px;line-height:1.2}
 
+.sq-call{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);min-height:48px;padding:6px 26px;border:0;font-size:17px;font-weight:900;color:var(--ink);background:var(--gold);clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);white-space:nowrap}
+.sq-call[hidden]{display:none}
+
+/* the sled race: the hill above, the words below */
+.sled{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;background:#0a0f2c}
+.sled-stage{position:relative;flex:1;min-height:0;overflow:hidden}
+.sled-view{display:block}
+.sled-stage .sq-tag{font-size:12px;padding:0 7px 1px}
+.sled-stage .sq-tag.bot{display:none}
+.sled-bar{position:absolute;left:12px;right:12px;top:8px;height:44px}
+.sled-bar .line{position:absolute;left:8px;right:8px;bottom:4px;height:6px;background:var(--night2);border:2px solid #fff}
+.sled-bar canvas{position:absolute;bottom:8px;width:34px;height:34px}.sled-bar canvas.mine{z-index:1;width:40px;height:40px}
+.sled-bar canvas.end{right:0;bottom:0;width:24px;height:20px}
+.sled-big{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:64px;font-weight:900;font-style:italic;line-height:1;color:var(--gold);text-shadow:4px 5px 0 var(--ink);pointer-events:none}
+.sled-ask{display:flex;flex-direction:column;justify-content:center;height:262px;padding:12px 18px 16px;background:var(--snow);border-top:5px solid var(--red);text-align:center}
+.sled-ask h2{font-size:24px;margin:0}.sled-ask p{margin:0 0 4px}.sled-ask .how{font-weight:800}.sled-ask .small{font-size:14px;color:var(--soft)}.sled-ask .starts{font-size:22px;font-weight:900;color:var(--red)}
+.sled-ask .plain,.sled-ask .main{min-height:48px;margin-top:8px;font-size:18px}
+.sled-ask .sled-word{font-size:27px;font-weight:900;line-height:1.25;min-height:44px;display:grid;place-items:center;margin-bottom:8px}
+.sled-ask .choices{flex:1;min-height:0;display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr));gap:12px 16px;margin:0;padding:0 4px}
+.sled-ask .choice{min-height:48px;font-size:18px;line-height:1.2;padding:2px 10px;text-align:center}.sled-ask .choice.tight{font-size:15px}
+.sled-ask .choice .key{display:none}
+.sled-ask .choice.bad{color:#fff}.sled-ask .choice.bad:before{background:var(--bad);box-shadow:none}
+.sled-rank{list-style:none;margin:0;padding:0;display:grid;gap:3px;text-align:left}
+.sled-rank li{display:grid;grid-template-columns:46px 1fr auto;align-items:center;padding:4px 12px;font-weight:800;background:#e6f0fc}.sled-rank li.me{background:var(--ink);color:#fff}
+.sled-rank b{color:var(--red);font-size:19px}.sled-rank li.me b{color:var(--gold)}.sled-rank i{font-style:normal}
+.sled-two{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:0 6px}.sled-two .main,.sled-two .plain{font-size:16px;line-height:1.2;padding:4px 10px}
+
 @media (min-width:800px) and (min-height:481px){
+  .sled-ask{height:280px;padding:16px max(24px,calc(50vw - 380px)) 22px}.sled-ask .choice{font-size:20px}.sled-ask .choice.tight{font-size:18px}.sled-ask .choice .key{display:inline;opacity:.6;margin-right:10px}.sled-ask .sled-word{font-size:32px}.sled-stage .sq-tag{font-size:14px}.sled-big{font-size:110px}
   .sq-bar{grid-template-columns:1fr 480px;align-items:center;padding:12px 28px 16px}
   .sq-who{font-size:16px}.sq-who b{font-size:22px}.sq-hint{font-size:17px}.sq-act{font-size:17px}.sq-tag{font-size:15px}
 }
 @media (max-height:480px){
+  .sled{flex-direction:row}.sled-ask{height:auto;width:46%;border-top:0;border-left:5px solid var(--red);padding:8px 16px 12px}.sled-ask .sled-word{font-size:23px}.sled-ask .choice{font-size:16px}.sled-ask .choice.tight{font-size:13.5px}.sled-rank li{padding:2px 10px}
   .sq-bar{grid-template-columns:1fr 1.2fr;align-items:center;padding:6px 14px 8px}
   .sq-who{min-height:44px;font-size:12.5px}.sq-who b{font-size:16px}.sq-act{min-height:44px;font-size:14px}
   .sq-pick{flex-direction:row;gap:10px;padding:8px 18px}.sq-pick .card{padding:12px 24px 18px}.sq-pick .main{margin-top:12px;min-height:48px}.sq-pick .small-btn{margin-top:10px}.sq-pick h1{margin:0}
 }
 @media (max-height:600px) and (orientation:portrait){.sq-me{flex-basis:140px}.sq-pick .main{margin-top:14px}}
+@media (max-width:350px){.sled-ask{padding:10px 12px 14px}.sled-ask .choice{font-size:16px;padding:2px 6px}.sled-ask .choice.tight{font-size:13.5px}}

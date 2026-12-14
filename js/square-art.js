@@ -3,10 +3,10 @@ if(typeof require!=='undefined'&&typeof module!=='undefined')Object.assign(globa
 // The village square: a snowy place at night, warm wherever there is a light. Everything is drawn once and kept.
 // Things stand on (x,y), the spot where they touch the ground; whoever stands lower on the screen is in front.
 const SQ={W:560,H:420,TOP:136, // the size of the place, and how far up people can walk
-  tree:[280,236],pond:[436,322,84,36],fire:[118,336],stall:[84,212],table:[262,356],cat:[486,222],lamps:[[200,262],[360,262],[208,400],[20,290]],pines:[[14,418],[64,424],[552,424],[498,428]],ball:[338,392],board:[378,188],
+  tree:[280,236],pond:[436,322,84,36],fire:[118,336],stall:[84,212],table:[262,356],cat:[486,222],lamps:[[200,262],[360,262],[208,400],[20,290]],pines:[[14,418],[64,424],[552,424],[498,428]],ball:[338,392],board:[378,188],sled:[438,166],
   houses:[[30,134,0],[170,128,1],[352,126,2],[520,136,0]]};
 // what people walk around: middle, half width, half height
-const SQ_SOLID=[[280,232,30,11],[118,334,18,9],[84,208,42,12],[262,354,22,9],[486,219,34,9],[378,187,15,6],[338,391,18,7]];
+const SQ_SOLID=[[280,232,30,11],[118,334,18,9],[84,208,42,12],[262,354,22,9],[486,219,34,9],[378,187,15,6],[438,165,27,8],[338,391,18,7]];
 const onPond=(x,y,k=1)=>((x-SQ.pond[0])/SQ.pond[2])**2+((y-SQ.pond[1])/SQ.pond[3])**2<k;
 
 const SquareArt=(()=>{
@@ -110,9 +110,17 @@ const SquareArt=(()=>{
   function lamp(){const S=pxSheet(26,72),X=13,G=68;S.limb([X,G-46],[X,G],3,3.4,MON_C.coal,1).blob([[X,G-1,5,2.6,C.snow]],1);
     S.part(Array.from({length:13},(_,j)=>Array.from({length:11},(_,i)=>[X-5+i,G-58+j,i%5===0||j===12?MON_C.coal[1]:j<5?'#fff0b0':'#ffc857'])).flat(),1).blob([[X,G-59,8,4,C.snow]],1);return S.done()}
   function pine(n){const S=pxSheet(70,100),X=35,G=94;S.limb([X,G-12],[X,G],7,7,C.bark);for(let t=3;t>=0;t--){const b=G-76+t*21+3,w=11+t*6,y0=b-26,o=[],s=[];for(let y=y0;y<=b+3;y++)for(let x=-w;x<=w;x++){const u=(y-y0)/26,h=1+w*Math.min(1,u),e=b+((x+60+n)%6<3?0:2.5);if(Math.abs(x)>h||y>e)continue;const k=((x*3+y*5+n)%11+11)%11;o.push([X+x,y,ramp(C.pine,-x/w*.7+(k<3?.3:k>8?-.5:-.1))]);if(smooth(x/6+n*9,y/4,t+80)>.5&&u<.75&&x<w*.5)s.push([X+x,y,C.snow[x>0?1:x<-w*.4?3:2]])}S.part(o,1).part(s)}return S.done()}
+  // a sled from the side, its front to the right. The rider sits on the boards
+  function sled(c){const S=pxSheet(50,22),r=MON_C.coal;S.limb([9,18],[38,18],2.4,2.4,r).limb([38,18],[44,13],2.4,2.4,r).limb([44,13],[42,8],2.4,2.4,r);for(const x of[14,32])S.limb([x,12],[x,17],2.4,2.4,r);S.limb([8,11],[39,11],4.4,4.4,c,1);return S.done()}
+  // where races start: a heap of snow, two sleds and a chequered flag
+  function sledStand(){
+    const S=pxSheet(86,70),X=43,G=64;S.blob([[X-6,G-6,32,12,C.snow],[X+10,G-12,22,15,C.snow],[X+22,G-4,16,8,C.snow]],0);
+    S.limb([X+16,G-56],[X+16,G-16],3,3,C.wood,1);const f=[];for(let j=0;j<16;j++)for(let i=0;i<24;i++)f.push([X+18+i,G-56+j+Math.round(Math.sin(i*.35)*1.5),((i>>2)+(j>>2))%2?'#1b2550':'#ffffff']);S.part(f,1).blob([[X+16,G-58,2.6,2.6,C.gold]],1);
+    const put=(g,ax,ay)=>S.part(g.flatMap((r,y)=>r.flatMap((c,x)=>c?[[ax+x,ay+y,c]]:[])));put(sled(MON_C.red),X-32,G-38);put(sled(['#1f4a8a','#2f6fc4','#57a5ee','#a9d8ff']),X-40,G-22);return S.done();
+  }
   // flames: a pure function of the tick
   function flame(put,x,y,k){for(let j=0;j<24;j++)for(let i=-9;i<=9;i++){const u=j/24,sway=Math.sin(k*.5+j*.32)*u*3.4,w=(7.6-Math.abs(u-.16)*9.2)+Math.sin(k*.9+j*.8)*1.1,d=Math.abs(i-sway)/w;if(w<=0||d>1)continue;put(x+i,y-j,d<.35&&u<.4?'#ffffff':d<.6&&u<.6?'#ffe27a':d<.84?'#ffb52e':'#f0642c')}
     for(let i=0;i<5;i++){const u=((k+i*11)%46)/46;put(x+Math.round(Math.sin(k*.12+i*2)*7*u+(i-2)*3),y-20-Math.round(u*40),u<.5?'#ffe27a':'#f58a3c')}}
-  return{C,ground,house,tree,stall,logs,table,board,lamp,pine,flame,BULBS,rand,smooth};
+  return{C,sled,sledStand,ground,house,tree,stall,logs,table,board,lamp,pine,flame,BULBS,rand,smooth};
 })();
 if(typeof module!=='undefined')module.exports={SquareArt,SQ,SQ_SOLID,onPond};

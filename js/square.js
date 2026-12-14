@@ -13,8 +13,14 @@ const SQ_TEXT={
   square:['Village square','村の広場'],pickTitle:['Choose your nickname','ニックネームを選ぼう'],surprise:['Surprise me','おまかせ'],enter:['Go in','広場へ行く'],back:['Home','ホーム'],
   hint:['Tap the snow to walk. Tap someone to say hello.','雪をタップすると歩きます。人をタップしてあいさつしよう。'],
   wave:['Wave','手をふる'],cheer:['Cheer','よろこぶ'],ball:['Snowball','雪玉'],here:['{n} here now','いま{n}人'],now:['Here now','いま広場にいます'],
-  words:['{n} words with 3 stars','星3つの単語：{n}語'],stage:['Stage {n}','ステージ{n}'],games:['Board games are coming soon!','ボードゲームはもうすぐ！'],
+  words:['{n} words with 3 stars','星3つの単語：{n}語'],stage:['Stage {n}','ステージ{n}'],away:['Not here now: their character is out for a walk','いまはいません（キャラクターが散歩中）'],waved:['{n} waved at you!','{n}が手をふっています！'],race:['Join the sled race! {n}','そりレースに参加！ {n}'],games:['Board games are coming soon!','ボードゲームはもうすぐ！'],
   cake:['A hot fish-shaped cake!','あつあつのたい焼き！'],cat:['The cat is purring.','ネコがのどを鳴らしている。'],snow:['Hmph!','ふん！'],news:['Welcome to the square!','広場へようこそ！']};
+
+// shared with the games inside the square
+const SquareTools={toCanvas(rows){
+  const c=document.createElement('canvas'),q=c.getContext('2d');c.width=rows[0].length;c.height=rows.length;const d=q.createImageData(c.width,c.height);
+  rows.forEach((r,y)=>r.forEach((h,x)=>{if(h){const i=(y*c.width+x)*4,n=parseInt(h.slice(1),16);d.data[i]=n>>16;d.data[i+1]=n>>8&255;d.data[i+2]=n&255;d.data[i+3]=255}}));q.putImageData(d,0,0);return c;
+}};
 
 const Square=(()=>{
   const TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -77,10 +83,7 @@ const Square=(()=>{
     look:[[{head:[-1,0]},50],[{head:[-1,0],face:'blink'},3],[{face:'happy',head:[-1,-1]},30]],
     pat:[[{body:[2,3],hand:[26,24],face:'happy'},5],[{body:[2,3],hand:[23,26],face:'happy'},5],[{body:[2,3],hand:[26,24],face:'happy'},5],[{body:[2,3],hand:[23,26],face:'happy'},5]]};
   const lengthOf=l=>l.reduce((n,q)=>n+q[1],0),poseAt=(l,k)=>{for(let i=0;i<l.length;i++){if(k<l[i][1])return i;k-=l[i][1]}return l.length-1};
-  function toCanvas(rows){
-    const c=document.createElement('canvas'),q=c.getContext('2d');c.width=rows[0].length;c.height=rows.length;const d=q.createImageData(c.width,c.height);
-    rows.forEach((r,y)=>r.forEach((h,x)=>{if(h){const i=(y*c.width+x)*4,n=parseInt(h.slice(1),16);d.data[i]=n>>16;d.data[i+1]=n>>8&255;d.data[i+2]=n&255;d.data[i+3]=255}}));q.putImageData(d,0,0);return c;
-  }
+  const toCanvas=SquareTools.toCanvas;
   const busy=(p,tick)=>p.act&&tick-p.act.at<lengthOf(ACTS[p.act.k]);
   function frameOf(p,tick){
     let name,i,list;
@@ -96,7 +99,7 @@ const Square=(()=>{
   let art=null;
   function draw(){
     if(art)return art;const A=SquareArt,[b,f]=A.stall(),star=pxSheet(24,24);pineStar(star,12,12,0,8);
-    return art={ground:toCanvas(A.ground()),house:[0,1,2].map(k=>toCanvas(A.house(k))),tree:toCanvas(A.tree()),back:toCanvas(b),front:toCanvas(f),logs:toCanvas(A.logs()),table:toCanvas(A.table()),board:toCanvas(A.board()),lamp:toCanvas(A.lamp()),pines:[1,2,3,5].map(n=>toCanvas(A.pine(n))),star:toCanvas(star.done())};
+    return art={ground:toCanvas(A.ground()),house:[0,1,2].map(k=>toCanvas(A.house(k))),tree:toCanvas(A.tree()),back:toCanvas(b),front:toCanvas(f),logs:toCanvas(A.logs()),table:toCanvas(A.table()),board:toCanvas(A.board()),lamp:toCanvas(A.lamp()),sled:toCanvas(A.sledStand()),pines:[1,2,3,5].map(n=>toCanvas(A.pine(n))),star:toCanvas(star.done())};
   }
   const monPics=new Map();
   function mon(kind,move,k){
@@ -108,16 +111,17 @@ const Square=(()=>{
   const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e};
   const button=(cls,kids,fn)=>{const b=el('button',cls,kids);b.type='button';b.onclick=fn;return b};
 
-  // ---- opening it. box: where it goes; me: {id,look,nick:[a,b],words,stage}; people: the same, with here:true for those really there
-  function open(box,{me,people,lang=0,leave}){
+  // ---- opening it. box: where it goes; me: {id,look,nick:[a,b],words,stage}; people: the same, who stroll by the clock.
+  // live: from js/live.js, for seeing and playing with others who are there right now (or null). words: for the races
+  function open(box,{me,people,lang=0,live=null,words=[],leave}){
     const t=(k,v={})=>SQ_TEXT[k][lang].replace(/\{(\w)\}/g,(_,x)=>v[x]),nick=n=>NICK.adj[n[0]][lang]+(lang?'':' ')+NICK.animal[n[1]][lang];
     const A=draw(),still=matchMedia('(prefers-reduced-motion: reduce)').matches,view=el('canvas','sq-view'),g=view.getContext('2d'),tags=el('div','sq-tags'),toast=el('div','toast sq-toast'),who=el('div','sq-who');
     const make=p=>{const look=cleanLook(p.look);return{...p,seed:seedOf(p.id),pics:new Map(),look,top:52-heroPixels(look,{bare:true}).findIndex(r=>r.some(Boolean))}}; // top: how tall, hat and all
     const self=Object.assign(make(me),{x:276,y:322,face:1,mine:true,here:true,go:null}),all=[self,...people.map(make)];
-    for(const p of all)if(p.here){p.tag=el('span','sq-tag'+(p.mine?' mine':''),nick(p.nick));tags.append(p.tag)}
+    const tagOn=p=>{p.tag=el('span','sq-tag'+(p.mine?' mine':''),nick(p.nick));tags.append(p.tag)};tagOn(self);
     const extra=el('span','sq-tag');extra.hidden=true;tags.append(extra);
     const acts=[['wave','hand'],['cheer','note'],['ball','snowball']].map(([k,i])=>button('skill sq-act',[icon(i),el('span','',t(k))],()=>doAct(k)));
-    const stage=el('div','sq-stage',view,tags,el('div','sq-count',t('here',{n:all.filter(p=>p.here).length})),toast,button('exit sq-exit',t('back'),()=>{running=false;leave()}));
+    let count,call;const stage=el('div','sq-stage',view,tags,count=el('div','sq-count'),toast,call=button('sq-call','',()=>race()),button('exit sq-exit',t('back'),()=>{close();leave()}));call.hidden=true;
     const root=el('div','square',stage,el('div','sq-bar',who,el('div','sq-acts',acts)));box.replaceChildren(root);
     view.tabIndex=0;view.setAttribute('role','application');view.setAttribute('aria-label',t('square')+'. '+t('hint'));who.setAttribute('aria-live','polite');
 
@@ -127,33 +131,72 @@ const Square=(()=>{
     const mark=(p,k,c)=>marks.push({p,k,c,at:tick}),act=(p,k)=>{p.act={k,at:tick}},later=(n,fn)=>after.push([tick+n,fn]),turn=p=>{self.face=p.x<self.x?-1:1};
     const far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
     function showWho(){
-      who.replaceChildren(...picked?[el('b','',nick(picked.nick)),el('span','',Scene.star(true,''),' '+t('words',{n:picked.words})),el('span','',t('stage',{n:picked.stage})),...picked.here?[el('span','sq-now',t('now'))]:[]]:[el('span','sq-hint',t('hint'))]);
+      who.replaceChildren(...picked?[el('b','',nick(picked.nick)),el('span','',Scene.star(true,''),' '+t('words',{n:picked.words})),el('span','',t('stage',{n:picked.stage})),el('span',picked.here?'sq-now':'',t(picked.here?'now':'away'))]:[el('span','sq-hint',t('hint'))]);
       extra.hidden=!picked||!!picked.here;if(picked)extra.textContent=nick(picked.nick);
     }
     // waving and cheering are answered; a snowball sometimes comes back
     function doAct(k){
       if(busy(self,tick)&&tick-self.act.at<8)return;
-      walk=null;self.go=null;self.rest='';const to=picked||all.filter(p=>p!==self).sort((a,b)=>far(a,self)-far(b,self))[0];
+      walk=null;self.go=null;self.rest='';tell();const to=picked||all.filter(p=>p!==self&&!p.away).sort((a,b)=>far(a,self)-far(b,self))[0];
+      if(live)live.set('act',{k,to:to&&(picked||k==='ball'||far(to,self)<90)?to.id:null,n:++said});
       if(k==='ball'){act(self,'throw');if(to){turn(to);later(10,()=>throwAt(self,to))}return}
       act(self,k);if(k==='cheer')mark(self,'note','#ffd43f');
-      if(to&&(picked||far(to,self)<90)){if(k==='wave')turn(to);later(14,()=>{act(to,k);if(k==='wave')to.face=self.x<to.x?-1:1;mark(to,k==='wave'?'heart':'note',k==='wave'?'#ff7f9c':'#ffd43f')})}
+      if(to&&(picked||far(to,self)<90)){if(k==='wave')turn(to);answer(to,k,self)}
     }
+    // somebody who is only strolling answers by themselves; a real person answers when they want to
+    const answer=(p,k,from)=>{if(!p.live&&!p.mine)later(14,()=>{act(p,k);if(k==='wave')p.face=from.x<p.x?-1:1;mark(p,k==='wave'?'heart':'note',k==='wave'?'#ff7f9c':'#ffd43f')})};
+
+    // ---- the others who are really here
+    const guests=new Map(),num=(v,a,b)=>Number.isFinite(+v)?clamp(Math.round(+v),a,b):a;
+    const tidy=w=>({nick:[num(w&&w.nick&&w.nick[0],0,NICK.adj.length-1),num(w&&w.nick&&w.nick[1],0,NICK.animal.length-1)],look:cleanLook(w&&w.look),words:num(w&&w.words,0,1000),stage:num(w&&w.stage,1,9999)}); // never trust what arrives
+    const spotOf=v=>Array.isArray(v)&&v.length===4?[out([num(v[0],0,SQ.W),num(v[1],0,SQ.H)]),out([num(v[2],0,SQ.W),num(v[3],0,SQ.H)])]:null;
+    const tell=()=>{if(live)live.set('at',[self.x,self.y,self.x,self.y].map(Math.round))},counted=()=>{count.textContent=t('here',{n:guests.size+1})};
+    let said=0,rested='',keyed=0,paused=false,game=null;
+    function heard(id,k,v){
+      let p=guests.get(id);
+      if(k===null){if(p){guests.delete(id);p.tag.remove();all.splice(all.indexOf(p),1);if(picked===p){picked=null;showWho()}counted()}return}
+      const rec=live.all().get(id),to=rec&&spotOf(rec.at);
+      if(!p){
+        if(!rec||!rec.who||!to||guests.size>=60)return;
+        p=Object.assign(make({id,...tidy(rec.who)}),{x:to[1][0],y:to[1][1],face:1,go:null,here:true,live:true,away:!!rec.sled,rest:ACTS[rec.rest]?rec.rest:''});guests.set(id,p);all.push(p);tagOn(p);counted();return;
+      }
+      if(k==='at'&&to&&Math.hypot(to[1][0]-p.x,to[1][1]-p.y)>3){p.walk={r:route([p.x,p.y],to[1]),d:0};p.act=null;p.rest=''}
+      if(k==='rest')p.rest=ACTS[v]?v:'';
+      if(k==='sled')p.away=!!v;
+      if(k==='act'&&v&&['wave','cheer','ball','pat'].includes(v.k)){
+        const b=v.to===live.id?self:all.find(q=>String(q.id)===String(v.to));p.walk=null;p.go=null;act(p,v.k==='ball'?'throw':v.k);if(b&&b!==p)p.face=b.x<p.x?-1:1;
+        if(v.k==='ball'){if(b&&b!==p)later(10,()=>throwAt(p,b));return}
+        mark(p,v.k==='cheer'?'note':'heart',v.k==='cheer'?'#ffd43f':'#ff7f9c');if(b===self&&v.k==='wave')say(t('waved',{n:nick(p.nick)}));else if(b&&b!==self)answer(b,v.k,p);
+      }
+    }
+    // a race that is filling up can be joined from anywhere in the square
+    function calling(){
+      let best=0;if(live)for(const[,v]of live.all())if(v.sled&&!v.sled.done&&v.sled.go>live.now()+2500&&v.sled.go<live.now()+20e3&&(!best||v.sled.go<best))best=v.sled.go;
+      call.hidden=!best;if(best)call.textContent=t('race',{n:Math.ceil((best-live.now())/1000)});
+    }
+    function race(){
+      if(game||!words.length)return;paused=true;walk=null;self.go=null;keys.clear();root.classList.add('busy');
+      game=Sled.open(root,{me:{nick:me.nick,look:self.look},lang,live,words,nickOf:nick,tidy,leave:()=>{game=null;paused=false;root.classList.remove('busy');tell();view.focus({preventScroll:true})}});
+    }
+    const unhear=live?live.on(heard):()=>{};
+    function close(){if(!running)return;if(game)game.quit();running=false;unhear();if(live)live.close()}
     const throwAt=(a,b)=>balls.push({x:a.x+a.face*12,y:a.y-32,a,b,at:tick,n:Math.max(6,Math.round(far(a,b)/13))});
     function land({a,b}){
-      puffs.push({x:b.x,y:b.y-26,at:tick});if(b.mine){walk=null;b.go=null}act(b,'hit');b.face=a.x<b.x?-1:1;
-      if(a.mine&&R(tick,b.seed)<.6)later(26,()=>{act(b,'throw');b.face=a.x<b.x?-1:1;later(10,()=>throwAt(b,a))});
+      puffs.push({x:b.x,y:b.y-26,at:tick});if(b.mine){walk=null;b.go=null;tell()}b.walk=null;act(b,'hit');b.face=a.x<b.x?-1:1;
+      if(a.mine&&!b.live&&R(tick,b.seed)<.6)later(26,()=>{act(b,'throw');b.face=a.x<b.x?-1:1;later(10,()=>throwAt(b,a))});
     }
-    const goTo=(x,y,then)=>{walk={r:route([self.x,self.y],[x,y]),d:0,then};self.act=null;self.rest=''};
+    const goTo=(x,y,then)=>{if(live)live.set('at',[self.x,self.y,x,y].map(Math.round));walk={r:route([self.x,self.y],[x,y]),d:0,then};self.act=null;self.rest=''};
     const THINGS=[ // what you can tap: middle, half size, where to stand, what happens
       [SQ.stall[0],SQ.stall[1]-30,46,34,84,236,()=>{self.face=1;poked.hen=tick;self.rest='eat';say(t('cake'));mark(self,'heart','#ff7f9c')}],
-      [SQ.cat[0]-12,SQ.cat[1]-12,34,20,438,230,()=>{self.face=1;act(self,'pat');poked.cat=tick;say(t('cat'));later(8,()=>marks.push({x:SQ.cat[0]-18,y:SQ.cat[1]-34,k:'heart',c:'#ff7f9c',at:tick}))}],
+      [SQ.cat[0]-12,SQ.cat[1]-12,34,20,438,230,()=>{self.face=1;act(self,'pat');if(live)live.set('act',{k:'pat',to:null,n:++said});poked.cat=tick;say(t('cat'));later(8,()=>marks.push({x:SQ.cat[0]-18,y:SQ.cat[1]-34,k:'heart',c:'#ff7f9c',at:tick}))}],
       [SQ.ball[0],SQ.ball[1]-18,18,20,SQ.ball[0]-32,SQ.ball[1]+4,()=>{self.face=1;poked.ball=tick;say(t('snow'))}],
       [SQ.table[0],SQ.table[1]-18,26,20,226,366,()=>{self.face=1;say(t('games'))}],
+      [SQ.sled[0],SQ.sled[1]-24,36,32,438,190,()=>race()],
       [SQ.board[0],SQ.board[1]-28,20,20,378,204,()=>say(t('news'))],
       [SQ.fire[0],SQ.fire[1]-14,20,22,80,344,()=>{self.face=1;self.rest='warm'}]];
     view.onpointerdown=e=>{
       const b=view.getBoundingClientRect(),x=(e.clientX-b.left)/S+cx,y=(e.clientY-b.top)/S+cy;view.focus({preventScroll:true});
-      const p=all.filter(p=>p!==self&&Math.abs(p.x-x)<14&&y<p.y+6&&y>p.y-46).sort((a,b)=>b.y-a.y)[0];
+      const p=all.filter(p=>p!==self&&!p.away&&Math.abs(p.x-x)<14&&y<p.y+6&&y>p.y-46).sort((a,b)=>b.y-a.y)[0];
       if(p){picked=p;showWho();turn(p);const d=far(p,self);if(d>80){const k=(d-46)/d;goTo(self.x+(p.x-self.x)*k,self.y+(p.y-self.y)*k)}return}
       picked=null;showWho();const q=THINGS.find(q=>Math.abs(q[0]-x)<q[2]&&Math.abs(q[1]-y)<q[3]);
       if(q)return goTo(q[4],q[5],q[6]);
@@ -169,7 +212,8 @@ const Square=(()=>{
 
     function move(dt){
       const speed=onPond(self.x,self.y,.95)?92:66;let dx=0,dy=0;for(const k of keys){dx+=KEYS[k][0];dy+=KEYS[k][1]}
-      if(dx||dy){const l=Math.hypot(dx,dy);walk=null;self.act=null;self.rest='';[self.x,self.y]=out([self.x+dx/l*speed*dt,self.y+dy/l*speed*dt*.74]);if(dx)self.face=dx<0?-1:1;self.go=(self.go||0)+speed*dt;return}
+      if(dx||dy){const l=Math.hypot(dx,dy);walk=null;self.act=null;self.rest='';[self.x,self.y]=out([self.x+dx/l*speed*dt,self.y+dy/l*speed*dt*.74]);if(dx)self.face=dx<0?-1:1;self.go=(self.go||0)+speed*dt;if(Date.now()-keyed>280){keyed=Date.now();tell()}return}
+      if(keyed){keyed=0;tell()}
       if(!walk){self.go=null;return}
       walk.d+=speed*dt;const[x,y,q]=along(walk.r,walk.d);self.x=x;self.y=y;if(Math.abs(q)>.1)self.face=q<0?-1:1;self.go=walk.d;
       if(walk.d>=walk.r.total){const f=walk.then;walk=null;self.go=null;if(picked)turn(picked);if(f)f()}
@@ -178,6 +222,10 @@ const Square=(()=>{
     function others(sec,dt){
       for(const p of all)if(!p.mine){
         if(busy(p,tick)){p.held=true;continue}
+        if(p.live){
+          if(!p.walk){p.go=null;continue}
+          p.walk.d+=(onPond(p.x,p.y,.95)?92:66)*1.05*dt;const[x,y,q]=along(p.walk.r,p.walk.d);p.x=x;p.y=y;if(Math.abs(q)>.1)p.face=q<0?-1:1;p.go=p.walk.d;if(p.walk.d>=p.walk.r.total){p.walk=null;p.go=null}continue;
+        }
         const x=p.x,y=p.y,face=p.face;stroll(p,sec);
         if(p.held){const dx=p.x-x,dy=p.y-y,d=Math.hypot(dx,dy),s=110*dt;if(d>s){p.x=x+dx/d*s;p.y=y+dy/d*s;p.gone=(p.gone||0)+s;p.go=p.gone;p.face=Math.abs(dx)>2?(dx<0?-1:1):face}else p.held=false}
       }
@@ -214,6 +262,7 @@ const Square=(()=>{
       add(SQ.fire[1],()=>{pic(A.logs,...SQ.fire,50,24);SquareArt.flame(dot,SQ.fire[0],SQ.fire[1]-2,still?9:tick)});
       add(SQ.table[1],()=>pic(A.table,...SQ.table,40,44));
       add(SQ.board[1],()=>pic(A.board,...SQ.board,25,48,see(...SQ.board,18,44)));
+      add(SQ.sled[1],()=>pic(A.sled,...SQ.sled,43,64,see(...SQ.sled,36,56)));
       add(SQ.cat[1],()=>{const k=tick-poked.cat;beast(k<70?patted(k):mon('kotatsu','idle',tick),SQ.cat)});
       add(SQ.ball[1],()=>{const k=tick-poked.ball;beast(k<14?mon('snowball','hurt',k):mon('snowball','idle',tick),SQ.ball)});
       for(const[x,y]of SQ.lamps)add(y,()=>{pic(A.lamp,x,y,13,68);g.globalAlpha=.16;dot(x-14,y-62,'#ffdf90',29,20);dot(x-10,y-66,'#ffdf90',21,28);g.globalAlpha=1});
@@ -233,24 +282,25 @@ const Square=(()=>{
       if(!still)for(let i=0;i<70;i++){const z=R(i,21),s=z>.8?2:1,X=R(i,22)*vw+Math.sin(tick*.03+i)*8+part*.12*z-cx*(.3+z*.5),Y=R(i,23)*vh+part*(.35+z*.75)-cy*(.3+z*.5);g.globalAlpha=.5+z*.5;g.fillStyle='#ffffff';g.fillRect(px((X%vw+vw)%vw),px((Y%vh+vh)%vh),s,s)}
       g.globalAlpha=1;
     }
-    const place=(e,p)=>{const x=(p.x-cx)*S,y=(p.y-cy-p.top-(p===picked?9:3))*S;e.style.visibility=x<-40||x>vw*S+40||y<0||y>vh*S?'hidden':'';e.style.transform=`translate(${px(x)}px,${px(y)}px) translate(-50%,-100%)`};
+    const place=(e,p)=>{const x=(p.x-cx)*S,y=(p.y-cy-p.top-(p===picked?9:3))*S;e.style.visibility=p.away||x<-40||x>vw*S+40||y<0||y>vh*S?'hidden':'';e.style.transform=`translate(${px(x)}px,${px(y)}px) translate(-50%,-100%)`};
     let last=t0,fx=0,fy=0;
     function loop(now){
-      if(!running||!root.isConnected){watch.disconnect();running=false;return}requestAnimationFrame(loop);
+      if(!running||!root.isConnected){watch.disconnect();close();return}requestAnimationFrame(loop);if(paused){last=now;return}
       const dt=Math.min(.1,(now-last)/1000);if(dt<.015)return;last=now;if(document.hidden)return;
-      tick=Math.floor((now-t0)/50);others(Date.now()/1000,dt);move(dt);
+      tick=Math.floor((now-t0)/50);if(tick%5===0)calling();if(live&&self.rest!==rested){rested=self.rest||'';live.set('rest',rested)}others(Date.now()/1000,dt);move(dt);
       const due=after.filter(q=>tick>=q[0]);after=after.filter(q=>tick<q[0]);for(const q of due)q[1]();
       // the view follows you and stops at the edges
       const wx=clamp(self.x-vw/2,0,Math.max(0,SQ.W-vw)),wy=clamp(self.y-vh*.6,0,Math.max(0,SQ.H-vh)),e=first?1:1-Math.exp(-dt*6);fx+=(wx-fx)*e;fy+=(wy-fy)*e;first=false;cx=px(fx);cy=px(fy);
       g.imageSmoothingEnabled=false;g.drawImage(A.ground,-cx,-cy);
-      if(tick!==drawn){for(const p of all)if(p.go!=null&&onPond(p.x,p.y,.9))glide.push([p.x,p.y,tick]);glide=glide.filter(q=>tick-q[2]<34);drawn=tick}
+      if(tick!==drawn){for(const p of all)if(p.go!=null&&!p.away&&onPond(p.x,p.y,.9))glide.push([p.x,p.y,tick]);glide=glide.filter(q=>tick-q[2]<34);drawn=tick}
       for(const[x,y,a]of glide){g.globalAlpha=Math.max(0,1-(tick-a)/34);dot(x-1,y,'#e6f8ff',3,1)}g.globalAlpha=1;
       if(goal&&walk&&tick-goal.at<60){const r=3+(tick-goal.at)%14*.5;for(let a=0;a<14;a++)dot(goal.x+Math.cos(a/14*TAU)*r*1.7,goal.y+Math.sin(a/14*TAU)*r*.8,'#d8234a',a%2?1:2,1)}
-      const L=all.map(p=>[p.y,()=>person(p)]);scenery((y,f)=>L.push([y,f]));L.sort((a,b)=>a[0]-b[0]);for(const q of L)q[1]();
+      const L=all.filter(p=>!p.away).map(p=>[p.y,()=>person(p)]);scenery((y,f)=>L.push([y,f]));L.sort((a,b)=>a[0]-b[0]);for(const q of L)q[1]();
       overhead(now);for(const p of all)if(p.tag)place(p.tag,p);if(picked&&!picked.here)place(extra,picked);
     }
+    counted();if(live){live.set('who',{nick:me.nick,look:self.look,words:me.words,stage:me.stage});tell();for(const id of live.all().keys())heard(id,'who')}
     others(Date.now()/1000,0);requestAnimationFrame(loop);
-    return{self,all,goTo,act:doAct,pick:p=>{picked=p;showWho()},peek:()=>({S,cx,cy,vw,vh,walk,balls:balls.length}),close(){running=false}};
+    return{self,all,goTo,act:doAct,pick:p=>{picked=p;showWho()},peek:()=>({S,cx,cy,vw,vh,walk,balls:balls.length,guests:guests.size}),race,get game(){return game},close};
   }
 
   // ---- choosing a nickname first. done([adjective,animal])
