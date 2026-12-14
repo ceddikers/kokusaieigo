@@ -5,10 +5,10 @@ with your answers.
 
 **Progress (12/14):** word data cleaned; daily quiz page working in English and Japanese, on phones, tablets and
 computers; real Sheet connected, receiving results, and refusing a second try the same day; character, moves and
-options approved; character creator built (looks are kept on the device for now, not yet in the Sheet); all
+options approved; character creator built; all
 1,000 sentences written and checked blind (1,000 of 1,000 solved); review page at `tools/review.html`. three monsters, abilities and earned gear drawn;
-first playable practice mode working (saved on the device only). Not started: bosses, timer helpers, sound, saving
-practice to the Sheet, leaderboard.
+practice mode with five bosses and passives; leaderboard and saving across devices built and tested on a pretend
+Sheet (the real Sheet needs the new `sheet/Code.gs`, version 3). Not started: timer helpers, sound.
 Checks: `node tools/test.js`, `node tools/test-send.js`, `node tools/test-practice.js`.
 
 ## 1. What it is
@@ -186,6 +186,16 @@ on the choice buttons. Missed words and gear are shown a page at a time. With th
 - Ranked by **words mastered out of 1,000**, not time played. Also shown: highest stage, level, quizzes done.
 - A **class total** board (11xx against 12xx against 13xx) next to it.
 - Daily quiz scores are **not** on the board. Those are only in your Sheet.
+
+**Built 12/14:** `js/board.js` (the screen), `js/sync.js` (saving), `sheet/Code.gs` version 3.
+- The top three stand on blocks; everyone else is in pages. Ties on words go by stage, then level. A student's own
+  place is always in view. Tabs for everyone, 11xx, 12xx and 13xx show each group's total words.
+- 3 stars on a word takes about a day, so on 12/25 nearly everyone has 0 words and the order comes from stages.
+- Practice and looks save to the `Progress` tab: on opening the page, going home, leaving the page, and every 4
+  minutes in practice. Typing the same number on another device brings them back. If two devices both played, the one
+  with more questions answered leads, and every word keeps its newest stars.
+- Quizzes done on another device show a star without the score.
+- Try it with made-up students: `node tools/serve.js`, then http://localhost:5190/?sheet=test
 
 ## 9. Where the data goes
 

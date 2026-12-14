@@ -1,10 +1,13 @@
 // Eigo Tango: receives quiz results from the page and keeps the Daily and Summary tabs.
+// It also keeps each student's practice (Progress tab), for the leaderboard and for changing devices.
 // Set-up steps are in SETUP.md. Run setup() once, then deploy as a web app.
 var ZONE = 'Asia/Tokyo';
 var OPTIONAL = '2027-01-01';
 var HEAD = ['Student', 'Date', 'Hour', 'Score', 'Status', 'Started', 'Finished', 'Note',
   'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8', 'Q9', 'Q10', 'Received', 'Attempt'];
 var ID_COL = 20;
+// One row per student. Save is the game's own data: leave it alone. The rest is for reading.
+var PROGRESS = ['Student', 'Words mastered', 'Stage', 'Level', 'Questions answered', 'Right answers', 'Last played', 'Look', 'Rev', 'Save'];
 
 function quizDays() {
   var out = [];
@@ -41,14 +44,18 @@ function setup() {
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(B3="",B$2<TODAY(),B$1<>"optional")').setBackground('#f4c7c3').setRanges([grid]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=B3="started"').setBackground('#fce8b2').setRanges([grid]).build()
   ]);
+  progress();
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 2 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 3 }); }
 
 function doPost(e) {
   var m;
   try { m = JSON.parse(e.postData.contents); } catch (x) { return reply({ ok: false, error: 'not readable' }); }
   if (!m || !valid(m)) return reply({ ok: false, error: 'not valid' });
+  // These two don't wait in line, so they can never hold up a quiz.
+  if (m.act === 'board') return reply(board());
+  if (m.act === 'sync') return reply(sync(m));
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return reply({ ok: false, retry: true });
   try { return reply(m.act === 'start' ? start(m) : finish(m)); }
@@ -56,8 +63,10 @@ function doPost(e) {
 }
 
 function valid(m) {
-  if (m.act !== 'start' && m.act !== 'finish') return false;
+  if (m.act === 'board') return true;
   if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num))) return false;
+  if (m.act === 'sync') return m.rev >= 0 && (m.save === undefined || (tidyLook(m.look) !== '' && !!read(m.save)));
+  if (m.act !== 'start' && m.act !== 'finish') return false;
   if (quizDays().indexOf(m.date) < 0) return false;
   if (!/^[\w-]{10,60}$/.test(String(m.id))) return false;
   if (!(m.hour >= 0 && m.hour <= 23)) return false;
@@ -100,7 +109,93 @@ function finish(m) {
 
 function mark(m, value) {
   var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Summary');
-  s.getRange(students().indexOf(+m.num) + 3, quizDays().indexOf(m.date) + 2).setValue(value);
+  s.getRange(rowOf(s, m.num), quizDays().indexOf(m.date) + 2).setValue(value);
+}
+
+// The row is looked up by number, so sorting a tab never mixes students up.
+function rowOf(s, num) {
+  var col = s.getRange(1, 1, s.getLastRow(), 1).getValues();
+  for (var i = 0; i < col.length; i++) if (String(col[i][0]) === String(num)) return i + 1;
+  return 0;
+}
+
+// ---- practice: the Progress tab
+function progress() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), s = ss.getSheetByName('Progress');
+  if (s) return s;
+  s = ss.insertSheet('Progress');
+  s.getRange(1, 1, 1, PROGRESS.length).setValues([PROGRESS]).setFontWeight('bold');
+  var nums = students();
+  s.getRange(2, 1, nums.length, 1).setValues(nums.map(function (n) { return [n]; }));
+  s.setFrozenRows(1);
+  s.setFrozenColumns(1);
+  return s;
+}
+// Makes the tab the first time it is needed. Two students at once must not both make it.
+function progressTab() {
+  var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Progress');
+  if (s) return s;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try { return progress(); } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
+}
+
+// The practice data must be readable and small enough for one cell. Returns it, or null.
+function read(save) {
+  if (typeof save !== 'string' || save.length > 48000 || save.charAt(0) !== '{') return null;
+  try { var o = JSON.parse(save); } catch (x) { return null; }
+  return o && (o.words === undefined || (o.words && typeof o.words === 'object')) ? o : null;
+}
+function whole(v, low) { v = Math.floor(+v); return v >= low && v < 1e6 ? v : low; }
+// A look is a short list of simple names, nothing else. Returns it as text, or ''.
+function tidyLook(l) {
+  if (!l || typeof l !== 'object' || Array.isArray(l)) return '';
+  var keys = Object.keys(l), out = {};
+  if (!keys.length || keys.length > 15) return '';
+  for (var i = 0; i < keys.length; i++) {
+    if (!/^\w{1,16}$/.test(keys[i]) || !/^\w{1,16}$/.test(String(l[keys[i]]))) return '';
+    out[keys[i]] = l[keys[i]];
+  }
+  return JSON.stringify(out);
+}
+
+// A device says which version (rev) it last saw. If the Sheet has a newer one from another device, nothing is
+// written: the newer one goes back, the game joins the two together and sends again.
+function sync(m) {
+  var s = progressTab(), r = rowOf(s, m.num), days = daysDone(m.num);
+  if (!r) return { ok: false, error: 'no row' };
+  var row = s.getRange(r, 1, 1, PROGRESS.length).getValues()[0], rev = +row[8] || 0;
+  if (m.save === undefined || +m.rev !== rev) {
+    return { ok: true, stale: true, rev: rev, look: row[7] ? JSON.parse(row[7]) : null, save: row[9] ? String(row[9]) : null, days: days };
+  }
+  var o = read(m.save), words = 0;
+  for (var k in o.words || {}) if (Array.isArray(o.words[k]) && o.words[k][0] >= 3) words++;
+  s.getRange(r, 1, 1, PROGRESS.length).setValues([[+m.num, Math.min(words, 1000), whole(o.stage, 1), whole(o.level, 1),
+    whole(o.asked, 0), whole(o.right, 0), when(), tidyLook(m.look), rev + 1, m.save]]);
+  return { ok: true, rev: rev + 1, days: days };
+}
+
+// The days this student finished. The scores are left out on purpose: they are only for the teacher.
+function daysDone(num) {
+  var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Summary'), days = quizDays();
+  var row = s.getRange(rowOf(s, num), 2, 1, days.length).getValues()[0];
+  return days.filter(function (d, i) { return typeof row[i] === 'number'; });
+}
+
+// Everyone who has played: [number, words, stage, level, quizzes done, look]. Kept for a minute, so a whole class can look at once.
+function board() {
+  var cache = CacheService.getScriptCache(), kept = cache.get('board');
+  if (kept) return JSON.parse(kept);
+  var p = progressTab(), s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Summary'), done = {};
+  s.getRange(3, 1, students().length, quizDays().length + 1).getValues().forEach(function (r) {
+    done[r[0]] = r.slice(1).filter(function (v) { return typeof v === 'number'; }).length;
+  });
+  var rows = p.getRange(2, 1, Math.max(1, p.getLastRow() - 1), 9).getValues().filter(function (r) { return r[8] > 0; }).map(function (r) {
+    return [+r[0], +r[1], +r[2], +r[3], done[r[0]] || 0, JSON.parse(r[7])];
+  });
+  var out = { ok: true, rows: rows };
+  try { cache.put('board', JSON.stringify(out), 60); } catch (x) { } // too big to keep: it is simply read again
+  return out;
 }
 // Sheets turns date text into real dates, so both kinds are compared as text.
 function day(v) { return Object.prototype.toString.call(v) === '[object Date]' ? Utilities.formatDate(v, ZONE, 'yyyy-MM-dd') : String(v); }

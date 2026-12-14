@@ -29,22 +29,7 @@ ok('every text has English and Japanese',()=>{
   for(const k in T)A(T[k].length===2&&T[k].every(Boolean),k)});
 
 // --- a pretend Sheet
-function sheet(){
-  const c=[],get=(r,k)=>(c[r-1]||[])[k-1]??'',real=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)?new Date(v+'T00:00:00+09:00'):v, // the real Sheet turns date text into dates
-    put=(r,k,v)=>{v=real(v);while(c.length<r)c.push([]);c[r-1][k-1]=v};
-  const range=(r,k,h=1,w=1)=>{const o={
-    getValues:()=>Array.from({length:h},(_,i)=>Array.from({length:w},(_,j)=>get(r+i,k+j))),
-    setValues:v=>{A.equal(v.length,h);v.forEach((row,i)=>{A.equal(row.length,w);row.forEach((x,j)=>put(r+i,k+j,x))});return o},
-    setValue:v=>{put(r,k,v);return o},setFontWeight:()=>o,setNumberFormat:()=>o};return o};
-  return{c,getRange:(r,...a)=>typeof r==='string'?range(1,1):range(r,...a),getLastRow:()=>c.length,appendRow:v=>c.push(v.map(real)),
-    setFrozenRows(){},setFrozenColumns(){},setConditionalFormatRules(){}};
-}
-const tabs={},rule=()=>{const o={whenFormulaSatisfied:()=>o,setBackground:()=>o,setRanges:()=>o,build:()=>o};return o};
-const ss={setSpreadsheetTimeZone(){},getSheetByName:k=>tabs[k]||null,insertSheet:k=>tabs[k]=sheet()};
-const G=vm.createContext({SpreadsheetApp:{getActiveSpreadsheet:()=>ss,newConditionalFormatRule:rule,flush(){}},
-  LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},Utilities:{formatDate:(d,z,f)=>{const s=new Date(+d+9*36e5).toISOString();return f==='yyyy-MM-dd'?s.slice(0,10):s.slice(0,19).replace('T',' ')}},
-  ContentService:{MimeType:{},createTextOutput:t=>({setMimeType:()=>JSON.parse(t)})}});
-vm.runInContext(fs.readFileSync(path.join(__dirname,'../sheet/Code.gs'),'utf8'),G);
+const{G,tabs,cache}=require('./fake-sheet.js')();
 const send=m=>G.doPost({postData:{contents:JSON.stringify(m)}});
 const st=(num,id,x={})=>({act:'start',num,id,date:'2026-12-26',hour:9,at:'2026-12-26T00:00:00Z',...x});
 const fi=(num,id,good)=>({...st(num,id),act:'finish',items:Array.from({length:10},(_,i)=>({w:'debate',ok:i<good,a:'=1+1'}))});
@@ -63,4 +48,25 @@ ok('sheet: bad messages are refused',()=>{
   for(const m of[st('1141','attempt-dddd'),st('1102','attempt-dddd',{date:'2026-12-01'}),{act:'x'},null])A.equal(send(m).ok,false);
   A.equal(tabs.Daily.c.length,3)});
 ok('sheet: typed text never becomes a formula',()=>A.equal(G.text('=1+1'),"'=1+1"));
+// practice: saved, joined between devices, and shown on the board
+const L={style:'bob',hair:'black',skin:0},prac=(asked,words={},x={})=>JSON.stringify({asked,right:asked,stage:4,level:3,words,...x});
+const sy=(num,rev,save,look=L)=>({act:'sync',num,rev,...save?{save,look}:{}}),row=num=>tabs.Progress.c.find(r=>r[0]===num);
+ok('progress: a new student, then saving',()=>{
+  const a=send(sy('1101',0));A(a.ok&&a.stale&&a.rev===0&&a.save===null&&a.look===null);A.deepEqual([...a.days],['2026-12-26']);
+  const b=send(sy('1101',0,prac(20,{401:[3,1],402:[2,1],403:[3,1]})));A.equal(b.rev,1);A.deepEqual(row(1101).slice(0,6),[1101,2,4,3,20,20])});
+ok('progress: an older device gets the newer save back and changes nothing',()=>{
+  const b=send(sy('1101',0,prac(5)));A(b.stale);A.equal(b.rev,1);A.equal(JSON.parse(b.save).asked,20);A.equal(b.look.style,'bob');A.equal(row(1101)[1],2);
+  A.equal(send(sy('1101',1,prac(30))).rev,2);A.equal(row(1101)[4],30)});
+ok('progress: bad data is refused',()=>{
+  for(const m of[sy('1141',0),sy('1102',-1),sy('1102',0,'=1+1'),sy('1102',0,'{oops'),sy('1102',0,'{"words":5}'),sy('1102',0,'{"a":"'+'x'.repeat(49000)+'"}'),sy('1102',0,prac(1),{style:'=IMPORTXML(1)'}),sy('1102',0,prac(1),null),sy('1102',0,prac(1),[1])])A.equal(send(m).ok,false);
+  A.equal(row(1102)[8]||0,0)});
+ok('progress: sorting the tabs never mixes students up',()=>{
+  const h=tabs.Progress.c.shift();tabs.Progress.c.reverse().unshift(h);const[x,y]=tabs.Summary.c.splice(0,2);tabs.Summary.c.reverse().unshift(x,y);
+  A(send(sy('1205',0,prac(9,{401:[3,1]},{stage:12}))).ok);A.equal(row(1205)[2],12);A(send(fi('1205','attempt-eeee',6)).ok);A.equal(cell(1205),6);A.equal(cell(1101),7);A.equal(row(1101)[4],30)});
+ok('board: everyone who has played, quizzes counted, no scores',()=>{
+  cache.clear();const b=send({act:'board'});A(b.ok);A.deepEqual([...b.rows].map(r=>[...r].slice(0,5)).sort(),[[1101,0,4,3,1],[1205,1,12,3,1]]);
+  send(sy('1301',0,prac(1)));A.equal(send({act:'board'}).rows.length,2);cache.clear();A.equal(send({act:'board'}).rows.length,3)});
+ok('a save with all 1,000 words fits in a cell',()=>{
+  const w={};for(let i=401;i<=1400;i++)w[i]=[3,1766000000000];const s=prac(99999,w);A(s.length<40000,s.length);A(send(sy('1340',0,s)).ok);A.equal(row(1340)[1],1000)});
+ok('the Progress tab makes itself if setup was not run again',()=>{delete tabs.Progress;A.equal(send(sy('1103',0,prac(1))).rev,1);A.equal(tabs.Progress.c.length,121)});
 console.log(n+' checks passed');

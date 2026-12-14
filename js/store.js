@@ -5,10 +5,10 @@ const Store=(()=>{
   const get=k=>{try{const v=localStorage.getItem('eigo.'+k);return v?JSON.parse(v):mem[k]}catch(e){return mem[k]}};
   const set=(k,v)=>{mem[k]=v;try{localStorage.setItem('eigo.'+k,JSON.stringify(v))}catch(e){}};
   const key=(num,date)=>'quiz.'+num+'.'+date;
-  async function post(body,ms){
+  async function post(body,ms,keep){
     const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
     try{ // plain text, because Google's script can't answer a browser's JSON pre-check
-      const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'text/plain;charset=utf-8'},signal:c.signal});
+      const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'text/plain;charset=utf-8'},signal:c.signal,keepalive:!!keep});
       const j=await r.json();if(!j||typeof j.ok!=='boolean')throw Error('bad reply');return j;
     }finally{clearTimeout(t)}
   }

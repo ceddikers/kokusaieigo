@@ -18,6 +18,7 @@
     const go=same?null:Flow.leave(root,{back:fn===home||fn===signIn,slash:fn===question||fn===result});
     draw(same?'step':first?'enter fresh':'enter');scrollTo(0,0);
     same?Flow.walk(root):go(myLook());
+    if(fn===home)setTimeout(sync,700); // after practice has saved itself
   }
   function draw(how){
     document.documentElement.lang=lang?'ja':'en';document.title=t('title');
@@ -54,11 +55,21 @@
   }
   function confirmNumber(n){
     titleView=view;
-    return titled(el('div','card',el('p','big',t('confirm',{n})),button('main',t('yes'),()=>{num=n;Store.set('num',n);Store.get('look.'+n)?show(home):show(creator,cleanLook(),'style')}),button('plain',t('no'),()=>show(signIn))));
+    return titled(el('div','card',el('p','big',t('confirm',{n})),button('main',t('yes'),()=>enter(n)),button('plain',t('no'),()=>show(signIn))));
   }
 
+  // a student who has played on another device gets their character and practice back here
+  async function enter(n){
+    num=n;Store.set('num',n);
+    if(!Store.get('look.'+n)&&SHEET_URL){show(waiting);await Sync.run(n,playing,8000);if(num!==n)return}
+    Store.get('look.'+n)?show(home):show(creator,cleanLook(),'style');
+  }
+  const playing=()=>!!root.querySelector('.practice');
+  // sends progress quietly; if another device had something newer, the home screen shows it
+  const sync=keep=>num&&Store.get('look.'+num)&&Sync.run(num,playing,20000,keep).then(news=>{if(news&&root.querySelector('.days'))draw()});
+
   // what the student has done so far, for earning gear
-  const progress=()=>{const p=PracticeCore.load(Store.get('prac.'+num));return{quizzes:C.days.filter(d=>{const q=Store.quiz(num,d);return q&&q.done}).length,words:PracticeCore.mastered(p),stage:p.stage,beat:p.beat,told:p.told}};
+  const progress=()=>{const p=PracticeCore.load(Store.get('prac.'+num));return{quizzes:C.days.filter(d=>{const q=Store.quiz(num,d);return q&&(q.done||q.fin)}).length,words:PracticeCore.mastered(p),stage:p.stage,beat:p.beat,told:p.told}};
   const myLook=()=>cleanLook(Store.get('look.'+num));
   // the dress-up screen: the character stays in view, one tab for each kind of choice
   function creator(look,tab){
@@ -89,23 +100,25 @@
     const{date}=now(),q=Store.quiz(num,date);let msg,go=null;
     if(date<C.FIRST)msg='before';
     else if(date>C.LAST)msg='after';
-    else if(q&&q.elsewhere)msg='elsewhere';
+    else if(q&&q.elsewhere)msg=q.fin?'doneElse':'elsewhere';
     else if(q&&q.done){msg='doneToday';go=button('row',t('review'),()=>show(result,date))}
     else{msg=C.OPTIONAL.includes(date)?'optional':'about';go=button('main',[el('span','',t(q?'cont':'start'),el('small','',t('short'))),chevrons()],()=>q?show(question,date):show(ready))}
     const strip=el('div','days',C.days.map(d=>{
       const r=Store.quiz(num,d),[,m,dd]=d.split('-');
-      return el('div','day'+(d===date?' now':'')+(r&&r.done?' done':''),el('span','',+m+'/'+ +dd),el('b','',r&&r.done?[Scene.star(true,''),el('span','',r.score)]:r?'…':''));
+      return el('div','day'+(d===date?' now':'')+(r&&(r.done||r.fin)?' done':''),el('span','',+m+'/'+ +dd),el('b','',r&&(r.done||r.fin)?[Scene.star(true,''),el('span','',r.done?r.score:'')]:r?'…':''));
     }));
     const me=heroCanvas(myLook(),'big-hero',cheer===true&&'victory');if(cheer===true)view=()=>home();
     const free=PracticeCore.open(date,q),soon=button('row',free?t('practice'):[t('practice'),el('small','',t('practiceLater'))],practise);soon.disabled=!free;
     return el('div','home',spot('WINTER',me,el('div','id',el('div','plate',t('hello',{n:num})),button('mini',t('change'),()=>{num='';Store.set('num','');show(signIn)}))),
       el('div','menu',msg!=='about'&&el('div','tag',t(msg,{s:q&&q.score})),go,soon,
+        button('row',t('ranks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()});show(board)}),
         button('row',t('dress'),()=>show(creator,myLook(),'style'))),
       el('section','ribbon',el('h2','',t('days')),strip));
   }
 
   const practise=()=>{Practice.open(num,myLook(),progress().quizzes);show(practice)};
   const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home)});
+  const board=()=>{const p=progress(),s=PracticeCore.load(Store.get('prac.'+num));return Board.view({el,button,t,spot,mine:[+num,p.words,s.stage,s.level,p.quizzes,myLook()],leave:()=>show(home)})};
   function ready(){
     return el('div','ready',spot('READY',heroCanvas(myLook(),'big-hero')),el('div','card',pop('h1','',t('warnTitle')),el('p','',t('warn')),button('main',t('go'),begin),button('plain',t('back'),()=>show(home))));
   }
@@ -207,5 +220,6 @@
   num?Store.get('look.'+num)?show(home):show(creator,cleanLook(),'style'):show(signIn);
   send();addEventListener('online',send);setInterval(()=>{if((Store.get('outbox')||[]).length)send()},30000);
   // a page left open overnight shows the new day when it is looked at again
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){send();if(root.querySelector('.days'))draw()}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)sync(true);else{send();sync();if(root.querySelector('.days'))draw()}});
+  setInterval(()=>{if(!document.hidden&&playing())sync()},4*60e3);
 })();

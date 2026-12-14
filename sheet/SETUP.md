@@ -4,7 +4,7 @@
 2. Menu: **Extensions → Apps Script**. Delete what is there, paste in everything from `Code.gs`, and save.
 3. At the top, choose **setup** in the list of functions and press **Run**. Google asks for permission to edit
    your spreadsheets. Because the script is your own, it may say "Google hasn't verified this app": choose
-   **Advanced**, then go to the project. The Sheet now has a `Daily` and a `Summary` tab.
+   **Advanced**, then go to the project. The Sheet now has a `Daily`, a `Summary` and a `Progress` tab.
 4. Press **Deploy → New deployment**, click the gear and choose **Web app**, then set:
    - Execute as: **Me**
    - Who has access: **Anyone** (not "Anyone with a Google account")
@@ -14,5 +14,13 @@ A school account may not offer "Anyone". If so, use a personal Google account fo
 
 If `Code.gs` changes later: paste the new one in, then **Deploy → Manage deployments → pencil → New version**.
 That keeps the same link.
+
+Check it worked: open the web app link in a browser. It shows `"version":3`.
+
+Before 12/25, clear test results: in `Daily` delete the rows under the headings, in `Summary` clear the scores (not the
+student numbers), and delete the whole `Progress` tab, which makes itself again. Devices used for testing keep their own copy.
+
+`Progress` has each student's words mastered, stage, level, questions answered and last time played. Sorting is fine.
+Leave the Look, Rev and Save columns alone: they are the student's saved game.
 
 In `Summary`, red means a missed day, yellow means started but not finished, and 1/1 never turns red.
