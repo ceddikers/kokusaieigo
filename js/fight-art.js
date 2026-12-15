@@ -167,6 +167,9 @@ const Stage=(()=>{
       const W=M.w||MON_W,H=M.h||MON_H,s=M.draw(mp),soft=me&&/hurt|stun|escape/.test(mv);const G=M.g||MON_G,X0=M.x||MON_X,flat=big&&PASSIVES[big[2]].squash?PASSIVES[big[2]].squash(t-big[0]):1,wide=1+(1-flat)*.5; // a passive can press the monster flat
       for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=flat===1?x:Math.round(X0+(x-X0)/wide),b=flat===1?y:Math.round(G-(G-y)/flat),c=s[b]&&s[b][mp.flip?W-1-a:a];if(c)p(mx-X0+x,ST_G-G+y+2-(M.boss?mp.y||0:mp.rise||0),soft&&mk<1?lift(c):c)}}
     const hx=HERO_AT+(hp.dx||0),hy=ST_G-52-(hp.dy||0);shadow(hx+33+(hp.body?hp.body[0]:0),12-Math.min(6,(hp.dy||0)*.2));
+    // the pet stays put behind the character: it hops along with an attack and cheers at a win
+    if(!show.hide&&look.pet&&typeof PETS!=='undefined'&&PETS[look.pet]){const mv=he&&he[2]==='attack'&&hk<12?'hop':he&&he[2]==='victory'&&hk<20?'cheer':'idle',q=petPixels(look.pet,mv,mv==='idle'?t:hk),top=ST_G+2-(PET_H-1);
+      shadow(HERO_AT+12,7);q.forEach((r,y)=>r.forEach((c,x)=>p(HERO_AT+x,top+y,c)))}
     if(!show.hide)heroPixels(look,hp).forEach((r,y)=>r.forEach((c,x)=>p(hx+x,hy+y,c)));
     const b=hp.body||[0,0],hd=hp.hand||[20,25],hand={x:hx+HERO_X+b[0]+hd[0],y:hy+HERO_Y+b[1]+hd[1],a:(hp.blade==null?-45:hp.blade)*Math.PI/180};
     for(const e of ev){const k=t-e[0];if(k<0)continue;const s=e[1]==='hero'&&SKILLS[e[2]];if(s&&k<=s.len+30)s.fx(p,k,MON_AT,e===he?hand:null);

@@ -43,7 +43,7 @@ const TEXT={
  hello:['Student {n}','学籍番号 {n}'],change:['Not you?','別の人？'],
  dress:['Change look','見た目を変える'],tileWords:['Words','単語'],book:['My words','単語帳'],bookNote:['The words you met in practice','練習で出会った単語'],bk_recent:['Recent','最近'],bk_missed:['Most missed','よく間違える'],bk_mastered:['Mastered','覚えた'],bookEmpty:['Play practice to fill this list.','練習をするとここに単語が並びます。'],missedN:['missed {n}×','{n}回ミス'],tileRanks:['Ranking','ランキング'],tileDress:['My look','着がえ'],tileAnswers:['Answers','答え'],make:['Make your character','キャラクターを作ろう'],
  surprise:['Surprise me','おまかせ'],looksGood:['Looks good!','これでOK！'],
- part_style:['Hair','髪型'],part_hair:['Colour','髪の色'],part_skin:['Skin','肌'],part_eyes:['Eyes','目'],part_outfit:['Clothes','服'],part_hat:['Hats','帽子'],part_face:['Face','顔'],part_weapon:['Weapon','武器'],part_back:['Back','背中'],
+ part_style:['Hair','髪型'],part_hair:['Colour','髪の色'],part_skin:['Skin','肌'],part_eyes:['Eyes','目'],part_outfit:['Clothes','服'],part_hat:['Hats','帽子'],part_face:['Face','顔'],part_weapon:['Weapon','武器'],part_back:['Back','背中'],part_pet:['Pets','ペット'],
  today:["Today's quiz",'今日の小テスト'],
  short:['15 questions, once a day','15問・1日1回'],
  about:['15 questions. You can take it once a day.','15問です。1日に1回だけ受けられます。'],
@@ -118,6 +118,6 @@ const LOOK_NAMES={
  skin:[['1','1'],['2','2'],['3','3'],['4','4']],
  eyes:{brown:['Brown','茶'],blue:['Blue','青'],green:['Green','緑'],violet:['Violet','紫']},
  outfit:{adventurer:['Adventurer','冒険者'],wizard:['Wizard','魔法使い'],uniform:['Uniform','制服']},
- hat:{none:['None','なし']},face:{none:['None','なし']},weapon:{sword:['Sword','剣']},back:{none:['Plain','そのまま']},
+ hat:{none:['None','なし']},face:{none:['None','なし']},weapon:{sword:['Sword','剣']},back:{none:['Plain','そのまま']},pet:{none:['None','なし']},
 };
 if(typeof UNLOCKS!=='undefined')for(const u of UNLOCKS)LOOK_NAMES[u.part][u.key]=u.name;

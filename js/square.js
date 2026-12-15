@@ -132,6 +132,8 @@ const Square=(()=>{
     return p.last=[c,name,i];
   }
 
+  // pets' pictures, made once each
+  const pets=new Map(),petPic=(k,m,t)=>{if(typeof PETS==='undefined'||!PETS[k])return null;const n=PET_MOVES[m]||120,f=Math.floor(t/2)*2%n,key=k+m+f;if(!pets.has(key))pets.set(key,toCanvas(petPixels(k,m,f)));return pets.get(key)};
   // the pictures of a look are kept, for when they come back
   const closet=new Map(),picsOf=look=>{const k=JSON.stringify(look);if(!closet.has(k)){if(closet.size>90)closet.delete(closet.keys().next().value);closet.set(k,new Map())}return closet.get(k)};
 
@@ -332,7 +334,9 @@ const Square=(()=>{
       if(!seen(p))return;const[c,name,i]=frameOf(p,tick,()=>!p.last||p===self||spare()),x=px(p.x)-cx,y=px(p.y)-cy,f=p.face;
       if(onPond(p.x,p.y,.95)){g.save();g.globalAlpha=.22;g.translate(x,y+1);g.scale(f,-.55);g.drawImage(c,-33,-52);g.restore()} // a reflection in the ice
       else{g.fillStyle='rgba(52,74,132,.42)';g.fillRect(x-9,y-2,19,4);g.fillRect(x-12,y-1,25,2)}
-      g.save();g.translate(x,y);g.scale(f,1);g.drawImage(c,f<0?-34:-33,-52);
+      g.save();g.translate(x,y);g.scale(f,1);
+      if(p.look.pet&&p.look.pet!=='none'){const q=petPic(p.look.pet,name==='walk'||name==='skate'?'hop':name==='wave'||name==='cheer'?'cheer':'idle',tick+p.seed);if(q)g.drawImage(q,-7-PET_W,3-PET_H)} // the pet trots behind
+      g.drawImage(c,f<0?-34:-33,-52);
       if(name==='eat'){const a=BITE[i][0]-14,b=BITE[i][1]-37;g.fillStyle='#7a4426';g.fillRect(a-1,b-3,8,5);g.fillStyle='#e0a02e';g.fillRect(a,b-2,6,3);g.fillStyle='#ffd25e';g.fillRect(a,b-2,4,1)}
       if(name==='throw'&&i<2){const[a,b]=[[5,-5],[-13,-20]][i];g.fillStyle='#8fa9d6';g.fillRect(a-1,b-1,6,6);g.fillStyle='#ffffff';g.fillRect(a,b,4,4)}
       g.restore();

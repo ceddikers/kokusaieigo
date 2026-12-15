@@ -66,6 +66,17 @@ const UNLOCKS=[
   {part:'back',key:'jetpack',name:['Jetpack','ジェットパック'],by:['gold',50]},
   {part:'back',key:'dragon',name:['Dragon wings','ドラゴンの翼'],by:['gold',60]},
   {part:'back',key:'phoenix',name:['Phoenix wings','不死鳥の翼'],by:['gold',80]},
+  // pets (js/pets.js): the dearest things in the shop
+  {part:'pet',key:'mochi',name:['Mochi blob','おもちっこ'],by:['gold',60]},
+  {part:'pet',key:'snowy',name:['Little snowman','ちび雪だるま'],by:['gold',60]},
+  {part:'pet',key:'chick',name:['Penguin chick','ペンギンのひな'],by:['gold',70]},
+  {part:'pet',key:'seal',name:['Seal pup','アザラシの赤ちゃん'],by:['gold',70]},
+  {part:'pet',key:'cat',name:['Kotatsu kitten','こたつねこ'],by:['gold',70]},
+  {part:'pet',key:'daruma',name:['Mini daruma','ミニだるま'],by:['gold',80]},
+  {part:'pet',key:'foxkit',name:['Ice fox kit','アイスフォックスの子'],by:['gold',90]},
+  {part:'pet',key:'clione',name:['Sea angel','クリオネ'],by:['gold',100]},
+  {part:'pet',key:'dragon',name:['Baby dragon','ドラゴンの赤ちゃん'],by:['gold',150]},
+  {part:'pet',key:'phoenix',name:['Baby phoenix','不死鳥のひな'],by:['gold',150]},
 ];
 const UNLOCK_TEXT={quizzes:['{n} quizzes','小テスト{n}回'],words:['Master {n} words','{n}語をマスター'],stage:['Stage {n}','ステージ{n}'],beat:['{n} ice foxes','アイスフォックス{n}匹'],gold:['Shop','ショップ']};
 // p: {quizzes,words,stage,beat:{fox:..},own:['hat:santa',..]}. Shop pieces are kept as part:key, since a hat and an outfit can share a name

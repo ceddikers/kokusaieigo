@@ -167,8 +167,8 @@
 
   // the shop: pieces bought with practice gold. They show in My look only once bought; free and study pieces are in My look.
   // A tap tries it on; only the big button spends gold. Like the creator, the choices are paged so the screen never scrolls.
-  const SHOP_PARTS=['outfit','hat','face','back','weapon'];
-  function shop(tab='outfit',trying=null){
+  const SHOP_PARTS=['pet','outfit','hat','face','back','weapon'];
+  function shop(tab='pet',trying=null){
     {const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return home()}
     const load=()=>PracticeCore.load(Store.get('prac.'+num)),put=f=>{const v=load(),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r};
     let look=myLook(),page=null,cap=8;const me=heroCanvas(look,'big-hero'),tabs=el('div','tabs'),grid=el('div','grid'),act=el('div','shop-act'),purse=el('b','');

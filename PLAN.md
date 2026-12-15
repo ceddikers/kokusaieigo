@@ -406,3 +406,8 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   phoenix wings; clothes — Santa suit, ninja, idol costume, knight armour, penguin pyjamas, hanten.
 - **The quiz pays per right answer:** 1 monster's worth for each right answer, +4 for 12 or more, +5 more for 15, then the streak multiplier
   (a 15/15 day is the same as before; lower scores now get gold for every word they knew). The results page shows "15 right × 86 gold".
+- **Pets (`js/pets.js`, drawn in `js/pets/a.js` and `b.js`):** mochi blob, little snowman, penguin chick, seal pup, kotatsu kitten,
+  mini daruma, ice fox kit, sea angel, baby dragon, baby phoenix: 60 to 150 monsters' worth, the shop's dearest things (its first tab).
+  A pet stands beside the character on every screen (and jumps when it cheers), waits behind it in practice and hops at each attack,
+  and trots behind it in the village square, where others see it. Chosen in My look (Pets tab); kept in the look as `pet`.
+  Pictures are 28×24, facing right; check them with `node tools/test-pets.js`.

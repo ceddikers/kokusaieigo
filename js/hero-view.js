@@ -11,34 +11,45 @@ const LOOK_PARTS=[
   {key:'face',list:['none',...Object.keys(WARDROBE.faces)],thumb:'head'},
   {key:'weapon',list:HERO_WEAPONS,thumb:'gear'},
   {key:'back',list:['none',...Object.keys(WARDROBE.backs),...Object.keys(HERO_BACKS)],thumb:'gear'},
+  {key:'pet',list:['none',...Object.keys(typeof PETS!=='undefined'?PETS:{})],thumb:'pet'},
 ];
-const LOOK_START={style:'short',hair:'black',skin:0,eyes:'brown',outfit:'adventurer',hat:'none',face:'none',weapon:'sword',back:'none'};
+const LOOK_START={style:'short',hair:'black',skin:0,eyes:'brown',outfit:'adventurer',hat:'none',face:'none',weapon:'sword',back:'none',pet:'none'};
 // anything missing or no longer offered falls back to the start look, so old saves never break
 const cleanLook=l=>Object.fromEntries(LOOK_PARTS.map(p=>[p.key,l&&p.list.includes(l[p.key])?l[p.key]:LOOK_START[p.key]]));
 // allowed(part,choice) keeps it to what the student has earned
 const randomLook=(allowed=()=>true)=>Object.fromEntries(LOOK_PARTS.map(p=>{const l=p.list.filter(k=>allowed(p.key,k));return[p.key,l[Math.floor(Math.random()*l.length)]]}));
 const HERO_CROP={full:[13,0,54,58],head:[22,14,24,25],body:[17,14,32,44],hat:[17,6,32,32],gear:[13,0,54,58]};
 
-function heroPaint(canvas,look,pose,crop='full'){
-  const[x0,y0,w,h]=HERO_CROP[crop],g=canvas.getContext('2d'),p=heroPixels(look,pose);
-  if(canvas.width!==w){canvas.width=w;canvas.height=h}
+// A pet stands to the character's left, feet on the same row: the picture grows PET_PAD pixels to the left for it.
+const PET_PAD=14,PET_FOOT=54;
+const hasPet=look=>!!(look&&look.pet&&typeof PETS!=='undefined'&&PETS[look.pet]);
+// pet: {move,k} for the pet's moment (see js/pets.js)
+function heroPaint(canvas,look,pose,crop='full',pet){
+  const g=canvas.getContext('2d'),dot=(x,y,c)=>{if(c){g.fillStyle=c;g.fillRect(x,y,1,1)}};
+  if(crop==='pet'){const q=hasPet(look)?petPixels(look.pet,'idle',0):null;if(canvas.width!==PET_W){canvas.width=PET_W;canvas.height=PET_H}g.clearRect(0,0,PET_W,PET_H);
+    if(q)q.forEach((r,y)=>r.forEach((c,x)=>dot(x,y,c)));else for(const[x,y]of[[9,8],[10,7],[11,7],[12,7],[13,7],[14,8],[14,9],[13,10],[12,11],[12,12],[12,15]])dot(x,y,'#8a96c4');return} // none: a question mark
+  const[x0,y0,w0,h]=HERO_CROP[crop],side=crop==='full'&&hasPet(look),pad=side?PET_PAD:0,w=w0+pad,p=heroPixels(look,pose);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;if(crop==='full')canvas.style.aspectRatio=w+'/'+h}
   g.clearRect(0,0,w,h);
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=p[y0+y][x0+x];if(c){g.fillStyle=c;g.fillRect(x,y,1,1)}}
+  if(side){const q=petPixels(look.pet,pet?pet.move:'idle',pet?pet.k:0),top=PET_FOOT-(PET_H-1)-y0;q.forEach((r,y)=>r.forEach((c,x)=>dot(x,top+y,c)))}
+  for(let y=0;y<h;y++)for(let x=0;x<w0;x++)dot(pad+x,y,p[y0+y][x0+x]);
 }
-// A living character: breathes until told to play a move, then goes back to breathing.
+// A living character: breathes until told to play a move, then goes back to breathing. A pet keeps its own time (and cheers at a win).
 function heroCanvas(look,cls,first){
   const canvas=document.createElement('canvas');canvas.className='hero '+cls;canvas.setAttribute('aria-hidden','true');
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let move,i,timer;
+  let move,i,timer,pose={},pk=0,pm='idle',petTimer=null;
+  const paint=()=>heroPaint(canvas,look,still?{}:pose,'full',{move:pm,k:pk});
+  const petTick=()=>{clearTimeout(petTimer);if(still||!hasPet(look)||!canvas.isConnected&&pk>0)return;pk+=2;if(pm==='cheer'&&pk>=PET_MOVES.cheer){pm='idle';pk=0}paint();petTimer=setTimeout(petTick,100)};
   const step=()=>{
     clearTimeout(timer);
     if(i>=HERO_MOVES[move].length){move='idle';i=0}
-    const[pose,ticks]=HERO_MOVES[move][i++];heroPaint(canvas,look,still?{}:pose);
+    let ticks;[pose,ticks]=HERO_MOVES[move][i++];paint();
     if(!still)timer=setTimeout(()=>{if(canvas.isConnected)step()},ticks*50); // stops by itself once off the page
   };
-  canvas.play=m=>{move=m;i=0;step()};
-  canvas.wear=l=>{look=l;if(still)heroPaint(canvas,look,{});else{i=Math.max(0,i-1);step()}};
-  canvas.play(first||'idle');
+  canvas.play=m=>{move=m;i=0;if(m==='victory'){pm='cheer';pk=0}step()};
+  canvas.wear=l=>{look=l;if(still)paint();else{i=Math.max(0,i-1);step();petTick()}};
+  canvas.play(first||'idle');petTick();
   return canvas;
 }
 // the three friends on the title screen
