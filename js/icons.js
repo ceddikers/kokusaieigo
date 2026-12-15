@@ -33,6 +33,20 @@ function icon(name){
 }
 // shrinks what is inside a box, a little at a time, until it fits
 const wordLabel=w=>{const l=document.createElement('span');l.className='lab word';l.textContent=w;l.style.setProperty('--n',Math.max(...w.split(/[ -]/).map(x=>x.length)));if(w.length>9)l.className+=' long';return l};
+// splits a list into pages that fit its box, turned with ‹ 1 / 3 › in bar, so nothing ever scrolls. A heading never ends a page.
+function pageFit(list,bar){
+  let page=0,starts=[0],h=0;
+  const b=(txt,d)=>{const x=document.createElement('button');x.type='button';x.className='plain';x.textContent=txt;x.onclick=()=>show(page+d);return x},prev=b('‹',-1),next=b('›',1),count=document.createElement('small');
+  bar.classList.add('turn');bar.replaceChildren(prev,count,next);
+  function show(p){const k=[...list.children];page=Math.max(0,Math.min(p,starts.length-1));const a=starts[page],z=page+1<starts.length?starts[page+1]:k.length;k.forEach((e,i)=>e.hidden=i<a||i>=z);count.textContent=(page+1)+' / '+starts.length;prev.disabled=page===0;next.disabled=page>=starts.length-1;bar.style.visibility=starts.length<2?'hidden':''}
+  function split(first){
+    const k=[...list.children];h=list.clientHeight;if(!h)return;if(first==null)first=starts[page]||0;k.forEach(e=>e.hidden=false);starts=[0];let top=k.length?k[0].offsetTop:0;
+    for(let i=1;i<k.length;i++)if(k[i].offsetTop+k[i].offsetHeight-top>h){let j=i;while(j-1>starts[starts.length-1]&&k[j-1].matches('h2,.every'))j--;starts.push(j);top=k[j].offsetTop;i=j}
+    let p=0;starts.forEach((s,i)=>{if(s<=first)p=i});show(p);
+  }
+  new ResizeObserver(()=>{if(list.clientHeight&&list.clientHeight!==h)split()}).observe(list);
+  return{split:()=>split(0),again:()=>split()};
+}
 function fitBox(box,least=.55){const e=box.firstElementChild;if(!e||!box.clientHeight)return false;e.style.zoom='';for(let z=1;z>least&&(box.scrollHeight>box.clientHeight+1||box.scrollWidth>box.clientWidth+1);z-=.05)e.style.zoom=z.toFixed(2);return true}
 // The screen works like a game's: everything is measured in one unit (rem) that grows and shrinks with the window, so it always fits.
 // html.land: wider than tall, the side-by-side layout. --vh: the height really left, also with a phone's keyboard open.

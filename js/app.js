@@ -85,22 +85,23 @@
   function creator(look,tab){
     const me=heroCanvas(look,'big-hero'),tabs=el('div','tabs'),grid=el('div','grid');
     const got=progress(),locked=(p,k)=>lockOn(p,k,got);
-    let page=null; // phones show 8 choices at a time, so the screen never scrolls; opens on the page with the one being worn
+    let page=null,cap=8; // as many choices as fit, the last place turning the page, so the screen never scrolls; opens on the page with the one being worn
+    const cells=()=>{const g=getComputedStyle(grid),rh=parseFloat(g.gridAutoRows),gap=parseFloat(g.rowGap)||0,h=grid.clientHeight;return h&&rh?Math.max(2,Math.floor((h+gap+1)/(rh+gap)))*4:cap};
     function fill(){
       const part=LOOK_PARTS.find(p=>p.key===tab);
       tabs.replaceChildren(...LOOK_PARTS.map(p=>{const b=button('tab'+(p===part?' on':''),t('part_'+p.key),()=>{tab=p.key;page=null;view=()=>creator(look,tab);fill()});b.setAttribute('aria-pressed',p===part);return b}));
       grid.className='grid '+(part.thumb||'swatches');
-      const all=[...part.list].sort((a,b)=>!!locked(part.key,a)-!!locked(part.key,b)),many=matchMedia('(max-width:799px)').matches&&all.length>8,pages=many?Math.ceil(all.length/7):1;
-      if(page===null)page=many?Math.floor(Math.max(0,all.indexOf(look[part.key]))/7):0;page%=pages;
-      grid.replaceChildren(...(many?all.slice(page*7,page*7+7):all).map(k=>{
+      const all=[...part.list].sort((a,b)=>!!locked(part.key,a)-!!locked(part.key,b)),many=all.length>cap,per=cap-1,pages=many?Math.ceil(all.length/per):1;
+      if(page===null)page=many?Math.floor(Math.max(0,all.indexOf(look[part.key]))/per):0;page%=pages;
+      grid.replaceChildren(...(many?all.slice(page*per,page*per+per):all).map(k=>{
         const name=LOOK_NAMES[part.key][k][lang],on=look[part.key]===k,lock=locked(part.key,k),b=button('pick'+(on?' on':''),'',()=>{look={...look,[part.key]:k};view=()=>creator(look,tab);me.wear(look);fill()});
         if(part.thumb){const c=el('canvas','hero');heroPaint(c,{...look,[part.key]:k},{},part.thumb);c.setAttribute('aria-hidden','true');b.append(c,el('span','',name))}
         else{const s=el('i','swatch');s.style.background=part.swatch(k);b.append(s,el('span','',name))}
         if(lock){b.disabled=true;b.classList.add('locked');b.lastChild.textContent=UNLOCK_TEXT[lock.by[0]][lang].replace('{n}',lock.by[1])}
         b.setAttribute('aria-pressed',on);return b;
-      }),...(many?[button('pick more',[el('b','',(page+1)+' / '+pages),el('span','',t('more'))],()=>{page++;fill()})]:[]));
+      }),...(many?[Object.assign(button('pick more',[el('b','',(page+1)+' / '+pages),el('span','',t('more'))],()=>{page++;fill()}),{style:'grid-area:'+cap/4+'/4'})]:[]));
     }
-    fill();
+    fill();new ResizeObserver(()=>{const c=cells();if(c!==cap){cap=c;page=null;fill()}}).observe(grid);
     return el('div','creator card',spot('STYLE',me,button('plain small-btn',t('surprise'),()=>{look=randomLook((p,k)=>!locked(p,k));view=()=>creator(look,tab);me.wear(look);fill()})),
       el('div','',pop('h1','',t('make')),tabs,grid,button('main',t('looksGood'),()=>{Store.set('look.'+num,look);show(home,true)})));
   }
@@ -132,12 +133,30 @@
       el('div','menu',C.isTest(num)&&msg!=='doneToday'?el('p','tag',t('testHome')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score})),go,
         el('div','tiles',soon||seen,
           tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()});show(board)}),
+          tile('scroll',t('tileWords'),()=>show(book)),
           tile('shirt',t('tileDress'),()=>show(creator,myLook(),'style')))),
       el('section','ribbon card',el('h2','',t('days')),strip));
   }
 
   const practise=()=>{Practice.open(num,myLook(),progress().quizzes);show(practice)};
   const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home)});
+  // the words met in practice: the last 50, the most missed and the mastered ones, in pages that fit the screen
+  function book(tab='recent'){
+    const s=PracticeCore.load(Store.get('prac.'+num)),all=new Map();
+    for(const[n,w]of Object.entries(s.words))if(word.has(+n)&&Array.isArray(w))all.set(+n,{n:+n,stars:w[0]||0,at:w[1]||0,miss:w[2]||0});
+    const lists={recent:s.seen.slice().reverse().map(n=>all.get(n)).filter(Boolean),missed:[...all.values()].filter(x=>x.miss).sort((a,b)=>b.miss-a.miss||b.at-a.at),mastered:[...all.values()].filter(x=>x.stars>=3).sort((a,b)=>b.at-a.at)};
+    const list=el('ol','ranks words-list'),turn=el('div',''),pages=pageFit(list,turn),tabs=el('div','groups');
+    function draw(){
+      view=()=>book(tab);
+      tabs.replaceChildren(...Object.keys(lists).map(k=>{const b=button('group'+(k===tab?' on':''),[el('span','',t('bk_'+k)),el('small','',lists[k].length)],()=>{tab=k;draw()});b.setAttribute('aria-pressed',k===tab);return b}));
+      const l=lists[tab];
+      list.replaceChildren(...(l.length?l.map(x=>{const w=word.get(x.n),en=el('b','w',w.w);en.lang='en';const ja=el('span','m',PracticeCore.brief(w));ja.lang='ja';
+        return el('li','',en,ja,el('span','st',tab==='missed'?t('missedN',{n:x.miss}):'★'.repeat(x.stars)+'☆'.repeat(3-x.stars)))}):[el('li','empty',t('bookEmpty'))]));
+      pages.split();
+    }
+    draw();
+    return el('div','board book',spot('WORDS',heroCanvas(myLook(),'big-hero')),el('section','card',el('h1','',t('book')),el('p','soft',t('bookNote')),tabs,list,turn),button('exit',t('exit'),()=>show(home)));
+  }
   const board=()=>{const p=progress(),s=PracticeCore.load(Store.get('prac.'+num));return Board.view({el,button,t,spot,mine:[C.isTest(num)?num:+num,p.words,s.stage,s.level,p.quizzes,myLook()],leave:()=>show(home)})};
   function ready(){
     return el('div','ready',spot('READY',heroCanvas(myLook(),'big-hero')),el('div','card',pop('h1','',t('warnTitle')),el('p','',t('warn')),button('main',t('go'),begin),button('plain',t('back'),()=>show(home))));

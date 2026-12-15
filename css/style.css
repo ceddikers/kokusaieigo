@@ -145,10 +145,10 @@ main>*{min-height:0;min-width:0}
 .pick.on{color:var(--ink);font-weight:800}.pick.on:before{border-width:calc(var(--px)*3) calc(var(--px)*3) calc(var(--px)*4);border-image:var(--f-cyan) 24 24 32 fill/calc(var(--px)*3) calc(var(--px)*3) calc(var(--px)*4) stretch}
 @media (hover:hover){.pick:hover:enabled:before{filter:brightness(1.3)}}
 .pick .hero{flex:none;width:auto;height:3.1rem}.pick.locked{cursor:default;color:#b4c2ec;font-size:.76rem}.pick.locked .hero{filter:brightness(0) opacity(.55);height:2.5rem}
-.pick.more{color:var(--cyan);font-weight:800;font-size:.9rem;grid-column:4;grid-row:2}.pick.more b{font-size:1.15rem;color:#fff}
+.pick.more{color:var(--cyan);font-weight:800;font-size:.9rem}.pick.more b{font-size:1.15rem;color:#fff}
 .swatch{width:2.5rem;height:2.1rem;box-shadow:inset 0 0 0 .19rem var(--ink),inset 0 -.5rem 0 .1rem rgba(0,0,0,.22)}
 .land .creator{grid-template:auto minmax(0,1fr) auto/minmax(0,.75fr) minmax(0,1fr);gap:.8rem 1.4rem;padding:1.4rem}
-.land .creator .spot{grid-area:1/1/4/2}.land .creator .big-hero{height:min(80%,21.75rem);bottom:12%}.land .creator .tabs{grid-area:1/2}.land .creator .grid{grid-area:2/2;height:auto;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#62d3ff transparent;scrollbar-width:thin}.land .creator .main{grid-area:3/2}.land .tab{font-size:1rem}
+.land .creator .spot{grid-area:1/1/4/2}.land .creator .big-hero{height:min(80%,21.75rem);bottom:12%}.land .creator .tabs{grid-area:1/2}.land .creator .grid{grid-area:2/2;height:auto;overflow:hidden;align-content:start}.land .creator .main{grid-area:3/2}.land .tab{font-size:1rem}
 .land:not(.squat) .grid{grid-auto-rows:6.6rem}.land:not(.squat) .pick{font-size:.95rem}.land:not(.squat) .pick .hero{height:4.1rem}
 .squat .creator{padding:.8rem 1rem .9rem;gap:.5rem 1rem;grid-template-columns:minmax(0,.6fr) minmax(0,1fr)}.squat .tab{min-height:2.4rem}.squat .creator .main{min-height:2.9rem;font-size:1.15rem}.squat .creator .band .word{display:none}
 
@@ -215,7 +215,7 @@ main>*{min-height:0;min-width:0}
 .land .result>.spot{grid-area:1/1}.land .result>.center{grid-area:2/1/4/2;align-self:end}.land .result>.review{grid-area:1/2/3/4;padding:1.6rem}.land .result>.plain{grid-area:3/2}.land .result>.main{grid-area:3/3}.land .band{left:calc(50vw + 14rem - var(--bw)/2)}
 .land:has(.result,.creator) .band{left:calc(50vw - 18rem - var(--bw)/2)}.land .creator .band{left:50%;margin-left:calc(var(--bw)/-2)}
 .land .result:not(:has(.review))>.center{grid-area:1/2/3/4;align-self:center}.land .result:not(:has(.review))>.spot{grid-area:1/1/4/2}
-.land:not(.squat) .misses{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:.7rem;padding-right:.4rem;scrollbar-color:#62d3ff transparent;scrollbar-width:thin}.land:not(.squat) .review .pager{display:none}.land:not(.squat) .miss{display:block;border:solid transparent;border-width:calc(var(--px)*2);border-image:var(--f-slot) 16 fill/calc(var(--px)*2) stretch;padding:.3rem .5rem .4rem}.land:not(.squat) .miss h3{font-size:1.45rem}
+.land:not(.squat) .miss h3{font-size:1.75rem}.land:not(.squat) .miss .meanings li{font-size:1.25rem}.land:not(.squat) .miss .small{font-size:1.15rem}
 .squat .result>.spot{display:none}.squat .result>.center{grid-area:1/1/4/2;align-self:stretch;display:flex;flex-direction:column;justify-content:center}.squat .result>.review{padding:1rem 1.1rem}
 
 /* ---- practice: the fight, the question, then abilities and upgrades */
@@ -266,8 +266,8 @@ main>*{min-height:0;min-width:0}
 .skill.full{--f:var(--f-cyan);color:var(--ink);animation:bob 1.1s ease-in-out infinite}.skill.full .fill{display:none}.skill.full .icon{filter:drop-shadow(1px 0 0 #174a8c) drop-shadow(-1px 0 0 #174a8c) drop-shadow(0 1px 0 #174a8c)}
 .buy small{color:var(--gold)}.buy:enabled{--f:var(--f-gold);color:#5b3200}.buy:enabled small{color:#5b3200}
 .shopping .ask,.shopping .skills,.shopping .shop{visibility:hidden}
-.shelf{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.6rem;z-index:2;padding:1rem}.shelf .main{min-height:3.1rem;font-size:1.15rem}
-.passives{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding-right:.4rem;scrollbar-color:#62d3ff transparent;scrollbar-width:thin}.passives h2{font-size:1.05rem;color:var(--gold)}.passives .passive~h2{margin-top:1rem}.passives .every{font-size:.95rem;color:var(--soft)}
+.shelf .turn{min-height:0}.shelf{display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:.6rem;z-index:2;padding:1rem}.shelf .main{min-height:3.1rem;font-size:1.15rem}
+.passives{position:relative;overflow:hidden;min-height:0}.passives>[hidden]{display:none}.passives>:not([hidden])+h2{margin-top:1rem}.passives>h2:first-child{margin-top:0}.passives h2{font-size:1.05rem;color:var(--gold)}.passives .passive~h2{margin-top:1rem}.passives .every{font-size:.95rem;color:var(--soft)}
 .passive{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.7rem;padding:.6rem .15rem;border-bottom:.13rem solid #2c3c85}.passive .thumb{width:3.9rem;height:3.35rem;background:var(--ink);box-shadow:0 0 0 .13rem #62a8e0}.thumb.help{display:grid;place-items:center}.thumb.help .icon{width:2.2rem;height:2.2rem}
 .passive h3{font-size:1.05rem;line-height:1.25}.passive .lv{margin-left:.5rem;color:var(--gold);font-size:.88rem;white-space:nowrap}.passive p{font-size:.94rem;line-height:1.35;font-weight:600;color:var(--soft)}.passive .gain{display:inline-block;font-size:.9rem;line-height:1.35;font-weight:800;color:var(--cyan)}.passive .chance{display:block;font-variant-numeric:tabular-nums}
 .passive .buy{min-width:5.2rem;min-height:2.9rem}.passive .buy .icon{width:1.2rem;height:1.2rem}
@@ -316,3 +316,13 @@ main>*{min-height:0;min-width:0}
 /* js/flow.js moves things between screens on these layers: the old screen under the new one, the rest on top */
 .fx{position:fixed;inset:0;overflow:hidden;pointer-events:none}.leaving{z-index:0}.flying{z-index:8}.flying .hero{filter:drop-shadow(.25rem .25rem 0 var(--ink))}.cut{z-index:9}.cut i{position:absolute;top:-5%;bottom:-5%;left:0;width:34%;background:var(--red)}.cut i:nth-child(2){background:#fff}.cut i:last-child{background:var(--cyan);width:20%}
 @media (prefers-reduced-motion:reduce){*,:before,:after{animation:none!important;transition:none!important}.fx{display:none}}
+
+/* ---- my words: the leaderboard's frame, one word a line */
+.book .groups{grid-template-columns:repeat(3,minmax(0,1fr))}
+.words-list{position:relative}.words-list>[hidden]{display:none}
+.words-list li{gap:.7rem;padding:0 .6rem}.words-list .w{flex:none;font-size:1.12rem;font-weight:800}
+.words-list .m{flex:1;min-width:0;font-size:.95rem;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.words-list .st{flex:none;color:var(--gold);font-size:1rem;letter-spacing:.05em;white-space:nowrap}
+.book .spot .big-hero{height:min(100%,10.5rem)}.land .book .spot .big-hero{height:min(80%,21.75rem)}
+.tiles:has(>:nth-child(4)) .row{font-size:.95rem}.tiles:has(>:nth-child(4)){gap:.45rem}
+.board.book{grid-template-rows:minmax(0,7.5rem) minmax(0,1fr)}.land .board.book{grid-template-rows:minmax(0,1fr)}.book .spot .big-hero{height:min(100%,7.5rem)}

@@ -11,7 +11,7 @@ const TEXT={
  confirm:['Are you student {n}?','学籍番号 {n} で合っていますか？'],
  yes:['Yes, start','はい'],no:['No, go back','いいえ、戻る'],
  hello:['Student {n}','学籍番号 {n}'],change:['Not you?','別の人？'],
- dress:['Change look','見た目を変える'],tileRanks:['Ranking','ランキング'],tileDress:['My look','着がえ'],tileAnswers:['Answers','答え'],make:['Make your character','キャラクターを作ろう'],
+ dress:['Change look','見た目を変える'],tileWords:['Words','単語'],book:['My words','単語帳'],bookNote:['The words you met in practice','練習で出会った単語'],bk_recent:['Recent','最近'],bk_missed:['Most missed','よく間違える'],bk_mastered:['Mastered','覚えた'],bookEmpty:['Play practice to fill this list.','練習をするとここに単語が並びます。'],missedN:['missed {n}×','{n}回ミス'],tileRanks:['Ranking','ランキング'],tileDress:['My look','着がえ'],tileAnswers:['Answers','答え'],make:['Make your character','キャラクターを作ろう'],
  surprise:['Surprise me','おまかせ'],looksGood:['Looks good!','これでOK！'],
  part_style:['Hair','髪型'],part_hair:['Colour','髪の色'],part_skin:['Skin','肌'],part_eyes:['Eyes','目'],part_outfit:['Clothes','服'],part_hat:['Hats','帽子'],part_face:['Face','顔'],part_weapon:['Weapon','武器'],part_back:['Back','背中'],
  today:["Today's quiz",'今日の小テスト'],

@@ -107,7 +107,7 @@ const Practice=(()=>{
     const goods=['atk','hp','gold'].map(k=>{const a=el('span',''),c=el('small',''),b=button('buy',[icon(k),el('span','lab',a,c)],()=>{const was=R.maxHp(s);if(R.buy(s,k)){Sound.play('buy');if(k==='hp')P.life+=R.maxHp(s)-was;save();side()}});return{k,b,a,c}});
     shop.append(...goods.map(g=>g.b));
     // the passives: a list that takes the question's place while it is open
-    const shelf=el('section','shelf'),list=el('div','passives'),opener=button('opener',[icon('star'),el('span','',t('passives'))],()=>shelf.hidden?openShelf():closeShelf());shelf.hidden=true;let held=0,rows=null,helpers=[];
+    const shelf=el('section','shelf'),list=el('div','passives'),opener=button('opener',[icon('star'),el('span','',t('passives'))],()=>shelf.hidden?openShelf():closeShelf());shelf.hidden=true;let held=0,rows=null,helpers=[];const turn=el('div',''),pages=pageFit(list,turn);
     const percent=x=>Math.round(x*100)+'%',gain=(A,l)=>t('gain_'+(A.kind==='heal'||A.kind==='gold'?A.kind:'damage'),{n:percent(A.power(l))});
     function picture(A,k){const c=el('canvas','thumb'),[at,x0,y0]=A.thumb,W=56,H=48,g=Stage.frame({events:[[0,'pass',k,A.big?1:2]]},at,P.look,'snowball'),p=c.getContext('2d');c.width=W;c.height=H;c.setAttribute('aria-hidden','true');for(let y=0;y<H;y++)for(let x=0;x<W;x++){p.fillStyle=g[y0+y][x0+x];p.fillRect(x,y,1,1)}return c}
     function fill(){
@@ -115,12 +115,12 @@ const Practice=(()=>{
         return{k,A,lv,now,luck,price,b,row:el('div','passive',picture(A,k),el('div','about',el('h3','',A.name[lang],lv),el('p','',t('pass_'+k)),now,luck),b)}});
       helpers=Object.keys(R.HELP).map(k=>{const lv=el('small','lv'),now=el('span','gain'),price=el('span',''),b=button('buy',[icon('gold'),price],()=>{if(R.buyHelp(s,k)){Sound.play('buy');save();side()}});
         return{k,lv,now,price,b,row:el('div','passive',el('div','thumb help',icon({time:'clock',ice:'frost',save:'shield'}[k])),el('div','about',el('h3','',t('help_'+k),lv),el('p','',t('helps_'+k)),now),b)}});
-      list.replaceChildren(el('h2','',t('anyHit')),...rows.filter(x=>!x.A.big).map(x=>x.row),el('h2','',t('bigMoves')),el('p','every',t('bigHow')),...rows.filter(x=>x.A.big).map(x=>x.row),el('h2','',t('helpers')),...helpers.map(x=>x.row));
+      list.replaceChildren(el('h2','',t('anyHit')),...rows.filter(x=>!x.A.big).map(x=>x.row),el('h2','',t('bigMoves')),el('p','every',t('bigHow')),...rows.filter(x=>x.A.big).map(x=>x.row),el('h2','',t('helpers')),...helpers.map(x=>x.row));pages.split();
     }
     const scene=()=>Math.max(0,P.scene-P.t)*50;
-    function openShelf(){if(!rows)fill();held=P.deadline?Math.max(1,P.deadline-Date.now()-scene()):0;P.deadline=0;shelf.hidden=false;opener.setAttribute('aria-expanded','true');root().classList.add('shopping');side()}
+    function openShelf(){if(!rows)fill();else pages.split();held=P.deadline?Math.max(1,P.deadline-Date.now()-scene()):0;P.deadline=0;shelf.hidden=false;opener.setAttribute('aria-expanded','true');root().classList.add('shopping');side()}
     function closeShelf(){shelf.hidden=true;opener.setAttribute('aria-expanded','false');root().classList.remove('shopping');if(held&&P.phase==='ask')P.deadline=Date.now()+held+scene();held=0;fitted=false;if(P.phase==='ask'&&P.q.k==='type'){const i=ask.querySelector('.answer');if(i)i.focus({preventScroll:true})}}
-    const root=()=>arena.parentNode;opener.setAttribute('aria-expanded','false');shelf.append(list,button('main',t('backToWords'),closeShelf));
+    const root=()=>arena.parentNode;opener.setAttribute('aria-expanded','false');shelf.append(list,turn,button('main',t('backToWords'),closeShelf));
     const put=(e,v)=>{if(e.textContent!==v)e.textContent=v},size=(b,v)=>{const w=Math.round(Math.max(0,Math.min(1,v))*1000)/10+'%';if(b.style.width!==w)b.style.width=w};
     function side(){
       for(const{k,b,f,small}of power){const S=R.SKILLS[k],open=s.level>=S.level,go=R.ready(s,k)&&!(k==='cocoa'&&P.life>=R.maxHp(s));b.disabled=!go;b.classList.toggle('full',go);size(f,open?s.charge[k]/S.need:0);
