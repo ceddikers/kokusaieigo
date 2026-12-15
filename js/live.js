@@ -23,7 +23,7 @@ const Live=(()=>{
   }
   // ---- online, through the Firebase Realtime Database: rooms/<room>/<id>/<part> = the part as JSON text.
   // Each phone signs in anonymously (no account, nothing asked) and its id is that sign-in, so it can only write its own record.
-  // Its record is removed when it leaves or loses the connection; one that stops beating for 45 seconds is hidden anyway.
+  // Its record is removed when it leaves or loses the connection; one that stops beating for 75 seconds is hidden anyway (it beats every 30).
   const SDK='https://www.gstatic.com/firebasejs/10.14.1/';
   let started=null,db=null,uid='';
   // resolves to true once this page can use the online square, false if it can't (no settings, blocked, no connection)
@@ -52,7 +52,7 @@ const Live=(()=>{
     ref.on('child_added',took);ref.on('child_changed',took);ref.on('child_removed',gone);
     const write=(k,v)=>{if(quiet||closed)return;(v==null?me.child(k).remove():me.child(k).set(JSON.stringify(v))).catch(e=>console.warn('square write',e))};
     if(!quiet){me.onDisconnect().remove();write('beat',0)}
-    const beat=setInterval(()=>{if(!quiet)write('beat',Math.round((Date.now()+off)/1000));for(const[i,at]of beats)if(Date.now()-at>45000){beats.delete(i);if(others.delete(i))tell(i,null)}},15000);
+    const beat=setInterval(()=>{if(!quiet)write('beat',Math.round((Date.now()+off)/1000));for(const[i,at]of beats)if(Date.now()-at>75000){beats.delete(i);if(others.delete(i))tell(i,null)}},30000);
     const bye=()=>{if(!quiet)me.remove().catch(()=>{})};addEventListener('pagehide',bye);
     return{id,now:()=>Date.now()+off,all:()=>others,set(k,v){mine[k]=v;write(k,v)},on(f){fns.add(f);return()=>fns.delete(f)},
       close(){if(closed)return;closed=true;clearInterval(beat);ref.off();clock.off('value',tick);bye();removeEventListener('pagehide',bye);if(!quiet)me.onDisconnect().cancel().catch(()=>{})}};
