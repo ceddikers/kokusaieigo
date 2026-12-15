@@ -3,7 +3,7 @@
 const PracticeCore=(()=>{
   const PER_STAGE=5,MAX_STARS=3,TIME={pick:15,type:20};
   const SKILLS={frost:{level:3,need:6},cocoa:{level:5,need:8},bell:{level:8,need:12}}; // unlock level, right answers to charge
-  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,hp:0,gold:0},charge:{frost:0,cocoa:0,bell:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false,help:{},guard:0,seen:[]}); // words[n]: [stars, when, times missed]; seen: the last 50 words asked, newest last
+  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,hp:0,gold:0},charge:{frost:0,cocoa:0,bell:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false,help:{},guard:0,seen:[],at:0,sq:{}}); // words[n]: [stars, when, times missed]; seen: the last 50 words asked, newest last
   // old or damaged saves fall back to a fresh value for anything missing
   function load(s){const f=fresh();if(!s||typeof s!=='object')return f;for(const k of Object.keys(f))if(s[k]!=null&&typeof s[k]===typeof f[k])f[k]=Array.isArray(f[k])?(Array.isArray(s[k])?s[k]:f[k]):typeof f[k]==='object'?{...f[k],...s[k]}:s[k];return f}
   // two devices, one student: the one with more questions answered leads, and for every word the newer stars count
@@ -12,6 +12,7 @@ const PracticeCore=(()=>{
     for(const[n,w]of Object.entries(other.words)){const v=out.words[n];if(!Array.isArray(w)||!(w[0]>=0&&w[1]>=0))continue;const miss=Math.max(w[2]||0,Array.isArray(v)&&v[2]||0),keep=!Array.isArray(v)||w[1]>v[1]?w:v;out.words[n]=miss?[keep[0],keep[1],miss]:[keep[0],keep[1]]}
     out.seen=[...other.seen.filter(n=>!out.seen.includes(n)),...out.seen].slice(-50);
     for(const k in other.beat)out.beat[k]=Math.max(out.beat[k]||0,other.beat[k]||0);
+    if((other.sq.at||0)>(out.sq.at||0))out.sq=other.sq; // the village square: the newer nickname and room
     out.told=[...new Set([...out.told,...other.told])];out.best=Math.max(out.best,other.best);return out;
   }
   const monsterHp=n=>Math.round(60*Math.pow(1.17,n-1));

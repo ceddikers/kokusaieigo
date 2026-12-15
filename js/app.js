@@ -187,7 +187,7 @@
     const me=heroCanvas(myLook(),'big-hero',cheer===true&&'victory');if(cheer===true)view=()=>home();
     // the big button is what to do now: the quiz first, then practice
     let soon=null;if(go)soon=tile('atk',t('practice'),practise,t('practiceRange',{r:pr}));else go=big('atk',t('practice'),t('practiceWords',{r:pr}),practise);
-    return el('div','home',spot('WINTER',me,onlineChip(),mailChip()),badge(),
+    return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),button('sqgo',[icon('home'),el('span','',t('squareGo'))],square)),badge(),
       el('div','menu',teacher()?button('mini teach',t('teachTools'),()=>show(teach)):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,
         el('div','tiles',soon||seen,
           tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()});show(board)}),
@@ -199,6 +199,32 @@
   // practice keeps to the next quiz's words (see QuizCore.practiceRange)
   const rangeText=r=>r[0]+'–'+r[1];
   const practise=()=>{const{date}=now(),[a,b]=C.practiceRange(date,Store.quiz(num,date));Practice.open(num,myLook(),progress().quizzes,WORDS.filter(w=>w.n>=a&&w.n<=b));show(practice)};
+  // ---- the village square: meeting others live through Firebase (js/live.js). Its files load the first time it is opened.
+  // Only the nickname, look, mastered words and stage go out, never the student number. Gold is practice gold; nickname and room
+  // are kept in the practice save (sq), so they follow the student to other devices.
+  const SQ_JS=['live','square-art','sled','square','lobby','snowfight','tug','home','reversi','fishing'];let sqReady=null,sqOpen=false;
+  function squareFiles(){
+    const add=(tag,o)=>new Promise((ok,no)=>{const e=Object.assign(document.createElement(tag),o);e.onload=ok;e.onerror=no;document.head.append(e)});
+    return sqReady||(sqReady=(async()=>{await add('link',{rel:'stylesheet',href:'css/square.css'});for(const f of SQ_JS)await add('script',{src:'js/'+f+'.js'})})().catch(e=>{sqReady=null;throw e}));
+  }
+  async function square(){
+    if(sqOpen)return;sqOpen=true;const n=num,b=root.querySelector('.sqgo');if(b){b.disabled=true;b.classList.add('wait')}
+    let ok=false;try{await squareFiles();ok=await Live.online()}catch(e){ok=false}
+    if(b){b.disabled=false;b.classList.remove('wait')}
+    if(!ok||num!==n){sqOpen=false;if(num===n&&root.querySelector('.home'))root.querySelector('.menu').prepend(pop('p','bad',t('squareOff')));return}
+    const box=el('div','sq-host'),load=()=>PracticeCore.load(Store.get('prac.'+n)),put=f=>{const v=load();f(v);v.at=Date.now();Store.set('prac.'+n,v);Practice.reset()};
+    const keep=o=>put(v=>{v.sq={...v.sq,...o,at:Date.now()}}),first=load().sq;
+    const room={data:{own:Array.isArray(first.own)?first.own.slice():[],use:HomeCore.tidy(first.use)},save(){keep({own:room.data.own.slice(),use:{...room.data.use}})},
+      purse:{gold:()=>load().gold,spend:x=>put(v=>{v.gold=Math.max(0,v.gold-x)}),earn:x=>put(v=>{v.gold+=x})}};
+    // the words of today's quiz, the same for everybody, so that a race asks everyone the same words
+    const[lo,hi]=C.practiceRange(now().date,null),pool=WORDS.filter(w=>w.n>=lo&&w.n<=hi);
+    const me=()=>{const v=load();return{id:'me',look:myLook(),nick:v.sq.nick,words:PracticeCore.mastered(v),stage:v.stage}};
+    const out=()=>{if(!sqOpen)return;sqOpen=false;box.remove();root.hidden=false;sync(true,true);show(home)};
+    const pick=()=>Square.choose(box,{look:myLook(),lang,nick:load().sq.nick||null,leave:out,done:k=>{keep({nick:k});rooms()}});
+    const rooms=()=>Square.rooms(box,{lang,watch:key=>Live.cloud('square-'+key,{quiet:true}),leave:pick,
+      done:r=>Square.open(box,{me:me(),people:[],lang,room:r,home:room,live:Live.cloud('square-'+ROOMS[r].key),words:pool,leave:rooms})});
+    document.body.append(box);root.hidden=true;pick();
+  }
   const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home)});
   // the words met in practice: the last 50, the most missed and the mastered ones, in pages that fit the screen
   function book(tab='recent'){

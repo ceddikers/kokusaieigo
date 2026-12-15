@@ -362,3 +362,8 @@ main>*{min-height:0;min-width:0}
 .compose .send{display:grid;grid-template-columns:1fr 2fr;gap:.6rem}.compose .send button{padding:.5rem 1rem .7rem}
 .teach .pair{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.teach .pair .plain{font-size:1rem;padding:.5rem .4rem .7rem}
 .squat .compose .card>h1{display:none}
+
+/* the way into the village square, low on the right of the picture */
+.spot .sqgo{position:absolute;right:.5rem;bottom:.6rem;z-index:3;display:flex;align-items:center;gap:.4rem;padding:.35rem .8rem .45rem .6rem;border:0;background:var(--yellow,#ffd23f);color:#141a3c;font-weight:800;font-size:1rem;transform:skew(-8deg);box-shadow:.2rem .2rem 0 #0a0f2c;cursor:pointer}
+.spot .sqgo>*{transform:skew(8deg)}.spot .sqgo .icon{width:1.4rem;height:1.4rem}.spot .sqgo.wait{opacity:.6;cursor:progress}
+.sq-host{position:fixed;inset:0;z-index:5}

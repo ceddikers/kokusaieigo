@@ -20,6 +20,7 @@ const TEXT={
  welcome:['Welcome! Is this your first time?','ようこそ！はじめてですか？'],
  isNew:['New','はじめて'],isNewHelp:['First time playing','初めて遊ぶ人'],isOld:['Continue','つづきから'],isOldHelp:['I have a PIN','PINを持っている人'],back2:['Back','戻る'],
  taken:['That number already has a PIN. Press Back and choose Continue.','この番号はもう登録されています。「戻る」から「つづきから」を選んでください。'],
+ squareGo:['Square','広場'],squareOff:["Can't open the square now. Check the internet and try again.",'今は広場を開けません。インターネットを確認して、もう一度。'],
  offline:["Can't reach the school. Check the internet and try again.",'学校につながりません。インターネットを確認して、もう一度。'],
  pinChoose:['Choose a 4-number PIN','4けたのPINを決めてください'],pinChooseHelp:['You need it to play on another phone or computer','別のスマホやパソコンで遊ぶときに使います'],
  pinEasy:['Too easy to guess. Try other numbers.','かんたんすぎます。ほかの数字にしてください。'],

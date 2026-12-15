@@ -333,7 +333,10 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   `js/config.js`, rules in `sheet/firebase-rules.json` (pasted into Firebase: only the four square rooms, each phone writes only its own record).
   `Live.online()` / `Live.cloud()` in `js/live.js`; the try-out square uses it (`?local=1` for the old same-computer mode). Two players met, walked
   and lined up for one sled race through it.
-- **Still to do for the square:** putting it into the game itself.
+- **Open in the game (12/15, your choice):** a yellow Square button on the home picture. The square files load only when it is first
+  opened. The student brings their own look; the nickname and room are kept in the practice save (`sq`), so they carry to other
+  devices; the room is bought with practice gold and games pay into it. The games ask the words of today's quiz, the same for
+  everybody. No pretend people in the game. Only nickname, look, mastered words and stage go to Firebase, never the student number.
 - **The village square:** a snowy place where everyone's characters stand around together. Refreshed when opened and
   about once a minute from the Sheet, so it looks busy even when few are online. Tap a character to see their look and
   stars. Ready-made reactions only (wave, cheer, snowball); no typed chat. Never shows missed quizzes or low scores.
