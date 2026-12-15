@@ -6,7 +6,7 @@ ok('1000 words, 401-1400, in order',()=>{A.equal(W.length,1000);W.forEach((w,i)=
 ok('14 quiz days',()=>{A.equal(C.days.length,14);A.equal(C.days[0],C.FIRST);A.equal(C.days[13],C.LAST)});
 ok('student numbers',()=>{
   const g=[];for(let i=0;i<10000;i++){const s=String(i).padStart(4,'0');if(C.validNumber(s))g.push(s)}
-  A.equal(g.length,120);A(g.includes('1101')&&g.includes('1340')&&!g.includes('1100')&&!g.includes('1141'))});
+  A.equal(g.length,123);A(g.includes('0001')&&g.includes('0003')&&!g.includes('0004')&&!g.includes('0000')&&C.isTest('0002')&&!C.isTest('1101')&&g.includes('1101')&&g.includes('1340')&&!g.includes('1100')&&!g.includes('1141'))});
 ok('every date and hour: 5 typed + 5 blank, no repeats, same each time',()=>{
   const seen=new Set();
   for(const d of C.days)for(let h=0;h<24;h++){

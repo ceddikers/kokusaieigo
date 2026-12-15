@@ -13,7 +13,8 @@ const QuizCore=(()=>{
   function shuffle(list,r){const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
   const pad=n=>String(n).padStart(2,'0');
   const dateOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-  const validNumber=s=>/^1[123](0[1-9]|[123]\d|40)$/.test(s);
+  // 0001-0003 are for teachers trying the game: nothing they do is sent, and the quiz is open on any day
+  const isTest=s=>/^000[123]$/.test(s),validNumber=s=>/^1[123](0[1-9]|[123]\d|40)$/.test(s)||isTest(s);
   // The same date and hour always give the same 10 questions, whoever asks.
   function makeQuiz(date,hour,words,sentences){
     const r=rng('eigo-tango|'+date+'|'+hour);
@@ -27,6 +28,6 @@ const QuizCore=(()=>{
   // the letters shown as a hint: "d _ _ _ _ _"
   function slots(w){const h=w.h||1;let k=0;return[...w.w].map(c=>/[a-z]/i.test(c)?(k++<h?c:'_'):c)}
   const letters=w=>w.w.replace(/[^a-z]/gi,'').length;
-  return{FIRST,LAST,OPTIONAL,days,rng,shuffle,dateOf,validNumber,makeQuiz,norm,typedRight,slots,letters};
+  return{FIRST,LAST,OPTIONAL,days,rng,shuffle,dateOf,isTest,validNumber,makeQuiz,norm,typedRight,slots,letters};
 })();
 if(typeof module!=='undefined')module.exports=QuizCore;
