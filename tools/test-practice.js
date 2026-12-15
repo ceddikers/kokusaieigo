@@ -22,12 +22,20 @@ ok('areas: 50 stages each, then round again; an area whose monsters are missing 
   assert.deepEqual([10,20,50,60,100,110,150,160].map(n=>P.foe(n,0,0)),['king','yeti','dragon','rabbit','phoenix','walrus','whale','king']);
   for(const[st,a]of[[51,1],[59,1],[61,1],[99,1],[11,0],[3,0],[101,2],[111,2]]){const seen=new Set();for(let k=0;k<5;k++)for(let t=0;t<9;t++)seen.add(P.foe(st,k,t));const kinds=P.AREAS[a].kinds;assert([...seen].every(x=>kinds.includes(x)));assert.equal(seen.size,(st-1)%50<10?3:6)}});
 ok('the daily quiz pays into practice once a day: more for a high score, more for days in a row',()=>{
-  const s=P.fresh();s.stage=20;const g=P.monsterGold(20),a=P.quizReward(s,'2026-12-25',7,15,1);assert.equal(a.gold,g*8);assert.equal(s.gold,g*8);assert.equal(s.double,0);
-  assert.equal(P.quizReward(s,'2026-12-25',15,15,1),null);assert.equal(s.gold,g*8);
-  const b=P.quizReward(s,'2026-12-26',12,15,2);assert.equal(b.gold,Math.round(g*16*1.25));assert.equal(s.double,10);
-  const c=P.quizReward(s,'2026-12-27',15,15,9);assert.equal(c.gold,g*24*2);assert.equal(s.double,20);
+  const s=P.fresh();s.stage=20;const g=P.monsterGold(20),a=P.quizReward(s,'2026-12-25',7,15,1);assert.equal(a.gold,g*7);assert.equal(s.gold,g*7);assert.equal(a.each,g);assert.equal(s.double,0);
+  assert.equal(P.quizReward(s,'2026-12-25',15,15,1),null);assert.equal(s.gold,g*7);
+  const b=P.quizReward(s,'2026-12-26',12,15,2);assert.equal(b.gold,12*Math.round(g*1.25)+Math.round(g*4*1.25));assert.equal(s.double,10);
+  const c=P.quizReward(s,'2026-12-27',15,15,9);assert.equal(c.gold,g*48);assert.equal(P.quizReward(P.fresh(),'2026-12-25',0,15,1).gold,0);assert.equal(s.double,20);
   assert.deepEqual(P.merge(s,P.load({asked:-1,paid:['2026-12-30']})).paid.sort(),['2026-12-25','2026-12-26','2026-12-27','2026-12-30']);assert.deepEqual(P.load({}).paid,[]);
   const Q=require('../js/quiz-core.js'),done=new Set(['2026-12-25','2026-12-27','2026-12-28']);assert.deepEqual(['2026-12-28','2026-12-26','2026-12-24','2027-01-08'].map(d=>Q.streak(d,x=>done.has(x))),[2,0,0,0])});
+ok('the shop sells a piece once, for monsters\' worth at the student\'s stage',()=>{
+  assert.equal(P.shopPrice(25,1),150);assert.equal(P.shopPrice(25,50),48000);assert.equal(P.shopPrice(10,1),60);
+  const s=P.fresh();s.stage=20;s.gold=1000;assert.equal(P.buyWear(s,'hat:santa',30),0);assert.deepEqual(s.own,[]);
+  s.gold=5000;const c=P.buyWear(s,'hat:santa',30);assert.equal(c,P.shopPrice(30,20));assert.equal(s.gold,5000-c);assert.deepEqual(s.own,['hat:santa']);assert.equal(P.buyWear(s,'hat:santa',30),0);
+  const o=P.fresh();o.own=['back:jetpack'];assert.deepEqual(P.merge(s,o).own.sort(),['back:jetpack','hat:santa']);
+  const U=require('../js/unlocks.js');const u=U.UNLOCKS.find(x=>x.part==='hat'&&x.key==='santa');assert(!U.isUnlocked(u,{own:['outfit:santa']}));assert(U.isUnlocked(u,{own:['hat:santa']}));
+  assert.equal(U.lockOn('hat','catears',{told:['catears']}),null);assert(U.lockOn('hat','catears',{stage:99}));
+});
 ok('two devices join into one save',()=>{
   const a=P.load({asked:50,gold:9,level:5,stage:6,words:{401:[3,100],402:[1,50]},beat:{fox:4},told:['beanie'],best:7}),b=P.load({asked:40,gold:99,level:4,stage:9,words:{402:[2,90],403:[1,10],404:'x'},beat:{fox:6,penguin:1},told:['holly'],best:9});
   for(const m of[P.merge(a,b),P.merge(b,a)]){assert.equal(m.gold,9);assert.equal(m.stage,6);assert.deepEqual(m.words,{401:[3,100],402:[2,90],403:[1,10]});assert.deepEqual(m.beat,{fox:6,penguin:1});assert.deepEqual([...m.told].sort(),['beanie','holly']);assert.equal(m.best,9)}

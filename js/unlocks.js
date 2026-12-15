@@ -1,36 +1,37 @@
 'use strict';
-// Gear to earn by studying. Never bought with real money, never a random draw.
-// by: quizzes = daily quizzes done, words = words mastered, stage = stage reached, beat = monsters of one kind beaten
+// Gear to earn by studying, or to buy in the shop with practice gold. Never real money, never a random draw.
+// by: quizzes = daily quizzes done, words = words mastered, stage = stage reached, beat = monsters of one kind beaten,
+// gold = sold in the shop for that many monsters' worth of gold at the student's stage (PracticeCore.shopPrice)
 const UNLOCKS=[
   {part:'hat',key:'beanie',name:['Snow beanie','スノーニット帽'],by:['quizzes',3]},
   {part:'hat',key:'holly',name:['Holiday hat','ホリデーハット'],by:['quizzes',7]},
   {part:'hat',key:'earmuffs',name:['Fluffy earmuffs','ふわふわ耳当て'],by:['words',25]},
   {part:'hat',key:'foxears',name:['Ice fox ears','アイスフォックスの耳'],by:['beat',50,'fox']},
   {part:'hat',key:'crown',name:['Golden crown','黄金の冠'],by:['quizzes',13]},
-  {part:'weapon',key:'candy',name:['Candy cane','キャンディケイン'],by:['stage',10]},
-  {part:'weapon',key:'ice',name:['Ice blade','氷の剣'],by:['stage',30]},
+  {part:'weapon',key:'candy',name:['Candy cane','キャンディケイン'],by:['gold',25]},
+  {part:'weapon',key:'ice',name:['Ice blade','氷の剣'],by:['gold',45]},
   {part:'weapon',key:'star',name:['Star wand','星の杖'],by:['words',150]},
-  {part:'back',key:'night',name:['Night cape','夜のマント'],by:['stage',20]},
+  {part:'back',key:'night',name:['Night cape','夜のマント'],by:['gold',35]},
   {part:'back',key:'frost',name:['Frost cape','霜のマント'],by:['words',75]},
   {part:'back',key:'wings',name:['Snow wings','雪の翼'],by:['words',300]},
   {part:'outfit',key:'parka',name:['Winter parka','冬のパーカー'],by:['quizzes',10]},
-  {part:'outfit',key:'starrobe',name:['Star robe','星のローブ'],by:['stage',50]},
+  {part:'outfit',key:'starrobe',name:['Star robe','星のローブ'],by:['gold',70]},
   // the wardrobe (js/wardrobe.js). Stage 1 = free from the start
   {part:'outfit',key:'sailor',name:['Sailor uniform','セーラー服'],by:['stage',1]},
   {part:'outfit',key:'gakuran',name:['Gakuran','学ラン'],by:['stage',1]},
   {part:'outfit',key:'jersey',name:['Gym jersey','ジャージ'],by:['stage',1]},
   {part:'hat',key:'bow',name:['Big ribbon','大きなリボン'],by:['stage',1]},
   {part:'face',key:'glasses',name:['Glasses','メガネ'],by:['stage',1]},
-  {part:'face',key:'stars',name:['Star sticker','星のシール'],by:['stage',3]},
-  {part:'hat',key:'catears',name:['Cat ears','ネコ耳'],by:['stage',5]},
-  {part:'outfit',key:'hoodie',name:['Big hoodie','ゆったりパーカー'],by:['stage',8]},
-  {part:'hat',key:'beret',name:['Beret','ベレー帽'],by:['stage',12]},
-  {part:'back',key:'cattail',name:['Cat tail','ネコのしっぽ'],by:['stage',15]},
-  {part:'face',key:'shades',name:['Sunglasses','サングラス'],by:['stage',25]},
-  {part:'hat',key:'catphones',name:['Cat headphones','ネコ耳ヘッドホン'],by:['stage',35]},
-  {part:'hat',key:'horns',name:['Little horns','小さなツノ'],by:['stage',40]},
-  {part:'back',key:'devil',name:['Little devil wings','小悪魔の翼'],by:['stage',45]},
-  {part:'back',key:'butterfly',name:['Butterfly wings','蝶の羽'],by:['stage',60]},
+  {part:'face',key:'stars',name:['Star sticker','星のシール'],by:['gold',12]},
+  {part:'hat',key:'catears',name:['Cat ears','ネコ耳'],by:['gold',20]},
+  {part:'outfit',key:'hoodie',name:['Big hoodie','ゆったりパーカー'],by:['gold',30]},
+  {part:'hat',key:'beret',name:['Beret','ベレー帽'],by:['gold',25]},
+  {part:'back',key:'cattail',name:['Cat tail','ネコのしっぽ'],by:['gold',25]},
+  {part:'face',key:'shades',name:['Sunglasses','サングラス'],by:['gold',15]},
+  {part:'hat',key:'catphones',name:['Cat headphones','ネコ耳ヘッドホン'],by:['gold',35]},
+  {part:'hat',key:'horns',name:['Little horns','小さなツノ'],by:['gold',25]},
+  {part:'back',key:'devil',name:['Little devil wings','小悪魔の翼'],by:['gold',45]},
+  {part:'back',key:'butterfly',name:['Butterfly wings','蝶の羽'],by:['gold',50]},
   {part:'hat',key:'bunny',name:['Bunny ears','ウサギ耳'],by:['quizzes',2]},
   {part:'back',key:'backpack',name:['Backpack and bear','リュックとクマ'],by:['quizzes',5]},
   {part:'outfit',key:'kimono',name:['New Year kimono','お正月の着物'],by:['quizzes',8]},
@@ -42,10 +43,33 @@ const UNLOCKS=[
   {part:'back',key:'angel',name:['Angel wings','天使の翼'],by:['words',200]},
   {part:'outfit',key:'dino',name:['Dinosaur pyjamas','恐竜パジャマ'],by:['words',125]},
   {part:'back',key:'foxtail',name:['Ice fox tail','アイスフォックスのしっぽ'],by:['beat',70,'fox']},
+  // the shop's own pieces (js/wear/*.js)
+  {part:'face',key:'blush',name:['Blush stickers','ほっぺシール'],by:['gold',10]},
+  {part:'face',key:'plaster',name:['Cheek plaster','ばんそうこう'],by:['gold',10]},
+  {part:'face',key:'monocle',name:['Monocle','片メガネ'],by:['gold',20]},
+  {part:'face',key:'goggles',name:['Ski goggles','スキーゴーグル'],by:['gold',20]},
+  {part:'hat',key:'hachimaki',name:['Study headband','必勝ハチマキ'],by:['gold',20]},
+  {part:'hat',key:'santa',name:['Santa hat','サンタ帽'],by:['gold',30]},
+  {part:'hat',key:'kagami',name:['Kagami mochi','鏡もち'],by:['gold',30]},
+  {part:'hat',key:'penguin',name:['Penguin hat','ペンギン帽'],by:['gold',30]},
+  {part:'hat',key:'captain',name:['Captain’s cap','船長の帽子'],by:['gold',35]},
+  {part:'hat',key:'witch',name:['Wizard hat','魔法使いの帽子'],by:['gold',35]},
+  {part:'hat',key:'tiara',name:['Tiara','ティアラ'],by:['gold',60]},
+  {part:'outfit',key:'hanten',name:['Hanten jacket','はんてん'],by:['gold',35]},
+  {part:'outfit',key:'santa',name:['Santa suit','サンタ服'],by:['gold',40]},
+  {part:'outfit',key:'ninja',name:['Ninja','忍者'],by:['gold',45]},
+  {part:'outfit',key:'penguin',name:['Penguin pyjamas','ペンギンパジャマ'],by:['gold',45]},
+  {part:'outfit',key:'idol',name:['Idol costume','アイドル衣装'],by:['gold',50]},
+  {part:'outfit',key:'knight',name:['Knight armour','騎士のよろい'],by:['gold',70]},
+  {part:'back',key:'guitar',name:['Electric guitar','エレキギター'],by:['gold',40]},
+  {part:'back',key:'snowpal',name:['Snowman buddy','雪だるまの相棒'],by:['gold',40]},
+  {part:'back',key:'jetpack',name:['Jetpack','ジェットパック'],by:['gold',50]},
+  {part:'back',key:'dragon',name:['Dragon wings','ドラゴンの翼'],by:['gold',60]},
+  {part:'back',key:'phoenix',name:['Phoenix wings','不死鳥の翼'],by:['gold',80]},
 ];
-const UNLOCK_TEXT={quizzes:['{n} quizzes','小テスト{n}回'],words:['Master {n} words','{n}語をマスター'],stage:['Stage {n}','ステージ{n}'],beat:['{n} ice foxes','アイスフォックス{n}匹']};
-// p: {quizzes,words,stage,beat:{fox:..}}
-const isUnlocked=(u,p={})=>{const[k,n,who]=u.by;return((k==='beat'?(p.beat||{})[who]:p[k])||0)>=n};
+const UNLOCK_TEXT={quizzes:['{n} quizzes','小テスト{n}回'],words:['Master {n} words','{n}語をマスター'],stage:['Stage {n}','ステージ{n}'],beat:['{n} ice foxes','アイスフォックス{n}匹'],gold:['Shop','ショップ']};
+// p: {quizzes,words,stage,beat:{fox:..},own:['hat:santa',..]}. Shop pieces are kept as part:key, since a hat and an outfit can share a name
+const isUnlocked=(u,p={})=>{const[k,n,who]=u.by;return k==='gold'?(p.own||[]).includes(u.part+':'+u.key):((k==='beat'?(p.beat||{})[who]:p[k])||0)>=n};
 // the rule still to be met before this choice can be worn, or null
-const lockOn=(part,key,p)=>{const u=UNLOCKS.find(x=>x.part===part&&x.key===key);return u&&!isUnlocked(u,p)&&!(p.told||[]).includes(key)?u:null};
-if(typeof module!=='undefined')module.exports={UNLOCKS,UNLOCK_TEXT,isUnlocked};
+const lockOn=(part,key,p)=>{const u=UNLOCKS.find(x=>x.part===part&&x.key===key);return u&&!isUnlocked(u,p)&&!(p.told||[]).includes(key)?u:null}; // told: already given (kept if it later moved to the shop)
+if(typeof module!=='undefined')module.exports={UNLOCKS,UNLOCK_TEXT,isUnlocked,lockOn};

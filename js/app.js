@@ -137,7 +137,7 @@
   setInterval(peek,20000);setTimeout(peek,2500);
 
   // what the student has done so far, for earning gear
-  const progress=()=>{const p=PracticeCore.load(Store.get('prac.'+num));return{quizzes:C.days.filter(d=>{const q=Store.quiz(num,d);return q&&(q.done||q.fin)}).length,words:PracticeCore.mastered(p),stage:p.stage,beat:p.beat,told:p.told}};
+  const progress=()=>{const p=PracticeCore.load(Store.get('prac.'+num));return{quizzes:C.days.filter(d=>{const q=Store.quiz(num,d);return q&&(q.done||q.fin)}).length,words:PracticeCore.mastered(p),stage:p.stage,beat:p.beat,told:p.told,own:p.own}};
   const myLook=()=>cleanLook(Store.get('look.'+num));
   // the dress-up screen: the character stays in view, one tab for each kind of choice
   function creator(look,tab){
@@ -149,7 +149,8 @@
       const part=LOOK_PARTS.find(p=>p.key===tab);
       tabs.replaceChildren(...LOOK_PARTS.map(p=>{const b=button('tab'+(p===part?' on':''),t('part_'+p.key),()=>{tab=p.key;page=null;view=()=>creator(look,tab);fill()});b.setAttribute('aria-pressed',p===part);return b}));
       grid.className='grid '+(part.thumb||'swatches');
-      const all=[...part.list].sort((a,b)=>!!locked(part.key,a)-!!locked(part.key,b)),many=all.length>cap,per=cap-1,pages=many?Math.ceil(all.length/per):1;
+      // what the student has first, then what studying earns (shown locked); shop pieces only once bought
+      const all=part.list.filter(k=>{const l=locked(part.key,k);return!l||k===look[part.key]||l.by[0]!=='gold'}).sort((a,b)=>!!locked(part.key,a)-!!locked(part.key,b)),many=all.length>cap,per=cap-1,pages=many?Math.ceil(all.length/per):1;
       if(page===null)page=many?Math.floor(Math.max(0,all.indexOf(look[part.key]))/per):0;page%=pages;
       grid.replaceChildren(...(many?all.slice(page*per,page*per+per):all).map(k=>{
         const name=LOOK_NAMES[part.key][k][lang],on=look[part.key]===k,lock=locked(part.key,k),b=button('pick'+(on?' on':''),'',()=>{look={...look,[part.key]:k};view=()=>creator(look,tab);me.wear(look);fill()});
@@ -162,6 +163,45 @@
     fill();new ResizeObserver(()=>{const c=cells();if(c!==cap){cap=c;page=null;fill()}}).observe(grid);
     return el('div','creator card',spot('STYLE',me,button('plain small-btn',t('surprise'),()=>{look=randomLook((p,k)=>!locked(p,k));view=()=>creator(look,tab);me.wear(look);fill()})),
       el('div','',pop('h1','',t('make')),tabs,grid,button('main',t('looksGood'),()=>{Store.set('look.'+num,look);show(home,true)})));
+  }
+
+  // the shop: pieces bought with practice gold. They show in My look only once bought; free and study pieces are in My look.
+  // A tap tries it on; only the big button spends gold. Like the creator, the choices are paged so the screen never scrolls.
+  const SHOP_PARTS=['outfit','hat','face','back','weapon'];
+  function shop(tab='outfit',trying=null){
+    {const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return home()}
+    const load=()=>PracticeCore.load(Store.get('prac.'+num)),put=f=>{const v=load(),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r};
+    let look=myLook(),page=null,cap=8;const me=heroCanvas(look,'big-hero'),tabs=el('div','tabs'),grid=el('div','grid'),act=el('div','shop-act'),purse=el('b','');
+    const coins=el('span','coins shop-gold',icon('gold'),purse),note=el('p','shop-note');
+    const got=()=>progress(),items=part=>UNLOCKS.filter(u=>u.part===part&&u.by[0]==='gold').sort((a,b)=>a.by[1]-b.by[1]); // pieces earned by studying are in My look
+    const has=u=>teacher()||!lockOn(u.part,u.key,got()),price=u=>PracticeCore.shopPrice(u.by[1],load().stage),fmt=n=>n.toLocaleString();
+    const cells=()=>{const g=getComputedStyle(grid),rh=parseFloat(g.gridAutoRows),gap=parseFloat(g.rowGap)||0,h=grid.clientHeight;return h&&rh?Math.max(2,Math.floor((h+gap+1)/(rh+gap)))*4:cap};
+    const wearing=u=>look[u.part]===u.key;
+    function fill(){
+      view=()=>shop(tab,trying);purse.textContent=fmt(load().gold);
+      tabs.replaceChildren(...SHOP_PARTS.map(k=>{const b=button('tab'+(k===tab?' on':''),t('part_'+k),()=>{tab=k;page=null;trying=null;me.wear(look);fill()});b.setAttribute('aria-pressed',k===tab);return b}));
+      const part=LOOK_PARTS.find(p=>p.key===tab),all=items(tab).filter(u=>part.list.includes(u.key)),many=all.length>cap,per=cap-1,pages=many?Math.ceil(all.length/per):1;
+      if(page===null)page=many?Math.floor(Math.max(0,all.indexOf(trying))/per):0;page%=pages;
+      grid.className='grid shop-grid '+part.thumb;
+      grid.replaceChildren(...(many?all.slice(page*per,page*per+per):all).map(u=>{
+        const mine=has(u),on=trying===u,b=button('pick'+(on?' on':'')+(mine?' owned':'')+(u.by[0]==='gold'?'':' earn'),'',()=>{trying=on?null:u;me.wear(trying?{...look,[u.part]:u.key}:look);fill()});
+        const c=el('canvas','hero');heroPaint(c,{...look,[u.part]:u.key},{},part.thumb);c.setAttribute('aria-hidden','true');
+        const tag=mine?el('small','have',t(wearing(u)?'shopWearing':'shopHave')):u.by[0]==='gold'?el('small','cost',icon('gold'),fmt(price(u))):el('small','how',UNLOCK_TEXT[u.by[0]][lang].replace('{n}',u.by[1]));
+        b.append(c,el('span','',u.name[lang]),tag);b.setAttribute('aria-pressed',on);return b}),
+        ...(many?[Object.assign(button('pick more',[el('b','',(page+1)+' / '+pages),el('span','',t('more'))],()=>{page++;fill()}),{style:'grid-area:'+cap/4+'/4'})]:[]));
+      // the big button: buy what is tried on, wear it, or go home
+      const u=trying,gold=load().gold;let main;note.textContent='';note.className='shop-note';
+      if(!u)main=button('main',t('shopDone'),()=>show(home));
+      else if(has(u))main=wearing(u)?button('main',t('shopDone'),()=>show(home)):button('main',t('shopWear',{x:u.name[lang]}),()=>{look={...look,[u.part]:u.key};Store.set('look.'+num,look);sync(true,true);me.wear(look);me.play('victory');fill()});
+      else if(u.by[0]!=='gold'){main=button('main',t('shopEarn'),()=>{});main.disabled=true;note.textContent=t('shopHow',{x:UNLOCK_TEXT[u.by[0]][lang].replace('{n}',u.by[1])})}
+      else{const c=price(u);main=button('main buy-btn',[icon('gold'),el('span','',t('shopBuy',{n:fmt(c)}))],()=>{
+          if(!put(v=>PracticeCore.buyWear(v,u.part+':'+u.key,u.by[1]))){Sound.play('wrong');return fill()}
+          look={...look,[u.part]:u.key};Store.set('look.'+num,look);sync(true,true);Sound.play('buy');me.wear(look);me.play('victory');fill();note.textContent=t('shopGot',{x:u.name[lang]});note.className='shop-note good'});
+        if(gold<c){main.disabled=true;note.textContent=t('shopPoor',{n:fmt(c-gold)})}}
+      act.replaceChildren(note,main);
+    }
+    fill();new ResizeObserver(()=>{const c=cells();if(c!==cap){cap=c;page=null;fill()}}).observe(grid);
+    return el('div','creator card wear-shop',spot('SHOP',me,coins,button('plain small-btn',t('shopBack'),()=>show(home))),el('div','',pop('h1','',t('shop')),tabs,grid,act));
   }
 
   const chevrons=()=>{const c=el('span','go',el('i'),el('i'),el('i'));c.setAttribute('aria-hidden','true');return c};
@@ -189,7 +229,7 @@
     const locked=quizFirst(date,q),shut=b=>{if(locked){b.disabled=true;b.classList.add('locked');const i=b.querySelector('.icon');if(i)i.replaceWith(icon('lock'));const sm=b.querySelector(':scope>small');if(sm)sm.remove()}return b};
     // the big button is what to do now: the quiz first, then practice
     let soon=null;if(go)soon=shut(tile('atk',t('practice'),practise,t('practiceRange',{r:pr})));else go=big('atk',t('practice'),t('practiceWords',{r:pr}),practise);
-    return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),shut(button('sqgo',[icon('home'),el('span','',t('squareGo'))],square))),badge(),
+    return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),shut(button('sqgo shopgo',[icon('bag'),el('span','',t('shop'))],()=>show(shop))),shut(button('sqgo',[icon('home'),el('span','',t('squareGo'))],square))),badge(),
       el('div','menu',teacher()?button('mini teach',t('teachTools'),()=>show(teach)):locked&&msg==='about'?el('p','tag lock',t('quizFirst')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,
         el('div','tiles',soon||seen,
           shut(tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()});show(board)})),
@@ -453,7 +493,7 @@
   }
   // what the quiz paid into practice, and what tomorrow's quiz would add
   function paid(r,date){const more=C.days.indexOf(date)>=0&&date<C.LAST&&r.times<PracticeCore.QUIZ_PAY.most;
-    return el('div','reward',el('p','gold-line',icon('gold'),el('b','',t('quizGold',{g:r.gold.toLocaleString()}))),
+    return el('div','reward',el('p','gold-line',icon('gold'),el('b','',t('quizGold',{g:r.gold.toLocaleString()}))),r.each!=null&&el('p','soft',t('quizRight',{n:r.right,g:r.each.toLocaleString()})+(r.extra?' · '+t('quizBonus',{g:r.extra.toLocaleString()}):'')),
       r.streak>1&&el('p','',icon('star'),t('quizStreak',{n:r.streak,x:r.times})),r.double>0&&el('p','',icon('bell'),t(r.perfect?'quizPerfect':'quizHigh',{d:r.double})),
       more&&el('p','soft',t('quizTomorrow',{x:Math.min(PracticeCore.QUIZ_PAY.most,r.times+PracticeCore.QUIZ_PAY.step)})))}
   function result(date){

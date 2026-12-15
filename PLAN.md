@@ -391,3 +391,18 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - Six monsters: sea angel, snow crab, seal pup, pufferfish, dried squid, grumpy puffin. Five bosses: walrus chief (110), giant octopus (120),
   Captain Polar Bear (130), narwhal knight (140), great white whale (150). One file each in `js/area3/`; film with `node tools/film.js OUT KEY 3`.
 - After stage 150 the three areas come round again from area 1, stronger each time.
+
+## 12/16: the shop, and gold for each right answer
+- **Shop (pink button above Square on the home screen; locked until today's quiz is done, like the others):** clothes, hats, glasses,
+  back pieces and weapons. Tap to try on; only the big button spends gold, and a bought piece is worn at once. A price is monsters' worth
+  of gold at the student's stage (`shopPrice` in `js/practice-core.js`), so a piece costs the same effort at stage 5 and stage 80.
+  Gold is the same purse as practice upgrades. Bought pieces are kept in the practice save as `own` (`hat:santa`, ...) and follow the student.
+- **What is where:** "My look" shows what the student has (the free start pieces, earned pieces, bought pieces) and, locked, the pieces
+  studying earns (quizzes, mastered words, ice foxes) with how to get them. The shop sells everything else, and a shop piece shows in
+  "My look" only once bought. Pieces once given for a stage are now sold (prices in `UNLOCKS`, `by:['gold',worth]`);
+  anything already given before this change is kept.
+- **New pieces (`js/wear/`):** hats — Santa hat, study headband, tiara, captain's cap, wizard hat, kagami mochi, penguin hat;
+  glasses and stickers — monocle, ski goggles, blush stickers, cheek plaster; back — jetpack, electric guitar, dragon wings, snowman buddy,
+  phoenix wings; clothes — Santa suit, ninja, idol costume, knight armour, penguin pyjamas, hanten.
+- **The quiz pays per right answer:** 1 monster's worth for each right answer, +4 for 12 or more, +5 more for 15, then the streak multiplier
+  (a 15/15 day is the same as before; lower scores now get gold for every word they knew). The results page shows "15 right × 86 gold".

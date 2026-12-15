@@ -187,4 +187,5 @@ const HERO_MOVES={
     [{hand:[24,22],blade:-55,cape:0},2]],
 };
 if(typeof module!=='undefined')Object.assign(globalThis,{HERO_COLOURS},require('./wardrobe.js'));
+if(typeof module!=='undefined')for(const f of['hats','backs','outfits'])require('./wear/'+f+'.js'); // the shop's pieces add themselves to WARDROBE
 if(typeof module!=='undefined')module.exports={HERO_REST,HERO_FACES,HERO_HATS,HERO_WEAPONS,HERO_BACKS,HERO_EARNED,heroPixels,HERO_W,HERO_H,HERO_X,HERO_Y,HERO_MOVES,HERO_COLOURS,HERO_HAIR,HERO_OUTFITS};

@@ -4,6 +4,7 @@ const ICONS={
   scroll:['.oooooooo...','oYwwwwwwYo..','oYwwwwwwYo..','.owNNNNwo...','.owwwwwwo...','.owNNNNwo...','.owwwwwwo...','.owNNNwwo...','.owwwwwwooo.','.owwwwwwYYYo','oYYYYYYYYYYo','.oooooooooo.'],
   trophy:['.oooooooooo.','ooYYYYYYyyoo','oYoYwYYyyoyo','oYoYwYYyyoyo','oYoYwYYyyoyo','.ooYwYYyyoo.','...oYYyyo...','....oYyo....','.....oo.....','....oYyo....','..oYYYYyyo..','..oooooooo..'],
   shirt:['...oo..oo...','.ooRRooRRoo.','oRRRRRRRRRRo','oRRpRRRRRRRo','oRRpRRRRRRRo','.oopRRRRRoo.','..opRRRRRo..','..opRYYRRo..','..opRYYRRo..','..oRRRRRRo..','..oRRRRRRo..','..oooooooo..'],
+  bag:['....oooo....','...o....o...','...o....o...','.oooooooooo.','.oRRRRRRRpo.','.oRRRRRRRpo.','.oRRYYYRRpo.','.oRRYyYRRpo.','.oRRYYYRRpo.','.oRRRRRRRpo.','.oRRRRRRRRo.','.oooooooooo.'],
   lock:['....oooo....','...osssso...','..oso..oso..','..oso..oso..','..oso..oso..','.oooooooooo.','.oYYYYYYYyo.','.oYYYooYYyo.','.oYYYooYYyo.','.oYYYooYYyo.','.oyyyyyyyyo.','.oooooooooo.'],
   crown:['............','............','.o...oo...o.','oYo.oYYo.oyo','oYyooYyooyyo','oYyyYyyyyyyo','oYyyyyyyyyyo','oYyRyyiyyRyo','oYyyyyyyyyyo','.oooooooooo.','.oYyyyyyyyo.','.oooooooooo.'],
   star:['.....oo.....','....oYYo....','....oYyo....','oooooYyooooo','oYYYYwyyyyyo','.oYwwyyyyyo.','..oYyyyyyo..','..oYyyyyyo..','.oYyyooyyyo.','.oyyo..oyyo.','.ooo....ooo.','............'],
