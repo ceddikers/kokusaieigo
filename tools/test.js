@@ -57,6 +57,11 @@ ok('sheet: second device is refused, resending changes nothing',()=>{
 ok('sheet: an offline second try is logged and flagged, and does not replace the score',()=>{
   send(st('1101','attempt-cccc',{late:true}));send(fi('1101','attempt-cccc',10));
   A.equal(tabs.Daily.c.length,3);A.match(tabs.Daily.c[2][7],/SECOND TRY/);A.equal(cell(1101),7)});
+ok('sheet: teachers see the words missed most, second tries left out',()=>{
+  A.equal(send({act:'hard',num:'1102',date:'all'}).ok,false);A.equal(send({act:'hard',num:'0001',date:'2026-12-01'}).ok,false);
+  const r=send({act:'hard',num:'0001',date:'all'}),first=tabs.Daily.c.slice(1).filter(x=>x[4]==='finished'&&!/SECOND/.test(x[7]));A(r.ok);A.equal(r.lists.length,4);A.equal(r.takers[0],first.length);
+  const e=r.lists[0][0],wrong=first.reduce((a,x)=>a+x.slice(8,23).filter(c=>/×/.test(c)).length,0);A.equal(e[0],'debate');A.equal(e[1],first.length*15);A.equal(e[2],wrong);A.deepEqual(e[3],['=1+1']);
+  A.deepEqual(r.lists[1],r.lists[0]);A.deepEqual(r.lists[2],[]);A.equal(send({act:'hard',num:'0001',date:'2026-12-31'}).lists[0].length,0)});
 ok('sheet: bad messages are refused',()=>{
   for(const m of[st('1142','attempt-dddd'),st('1102','attempt-dddd',{date:'2026-12-01'}),{act:'x'},null])A.equal(send(m).ok,false);
   A.equal(tabs.Daily.c.length,3)});

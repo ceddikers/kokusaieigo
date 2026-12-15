@@ -9,9 +9,9 @@ const fxRand=(i,s=0)=>{let h=Math.imul(i+1,374761393)^Math.imul(s+7,668265263);h
 const Stage=(()=>{
   const blank=()=>Array.from({length:ST_H},()=>Array(ST_W).fill(null));
   const pen=g=>(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(c&&x>=0&&y>=0&&x<ST_W&&y<ST_H)g[y][x]=c};
-  let bg=null;
-  function land(){
-    if(bg)return bg;const g=blank(),p=pen(g),sky=['#0f1a45','#152356','#1b2f69','#23407f','#2e5596'];
+  const bgs={};
+  function land(area=1){
+    if(bgs[area])return bgs[area];if(area===2)return bgs[2]=shrine();const g=blank(),p=pen(g),sky=['#0f1a45','#152356','#1b2f69','#23407f','#2e5596'];
     for(let y=0;y<ST_H;y++)for(let x=0;x<ST_W;x++){const b=y/ST_G*4.6,i=Math.floor(b);g[y][x]=sky[Math.min(4,i+((b-i)>.78&&(x+y)%2?1:0))]}
     for(let i=0;i<40;i++)p(fxRand(i)*ST_W,fxRand(i,1)*50,i%4?'#6f8fd0':'#ffffff');
     const ridge=(s,base,amp,w,lit,shade,cap)=>{for(let k=-1;k<ST_W/w+1;k++){const cx=k*w+fxRand(k+9,s)*w*.5,h=amp*(.6+fxRand(k+9,s+1)*.5);
@@ -20,7 +20,33 @@ const Stage=(()=>{
     for(let k=0;k<26;k++){const cx=k*8+fxRand(k,8)*5,h=13+fxRand(k,9)*9;for(let j=0;j<h;j++){const w=(j%5)*.55+j*.2;for(let x=-w;x<=w;x++)p(cx+x,ST_G-h+j,j%5===0&&x<1?'#4d6ea6':x>w*.2?'#12263f':'#1b3a52')}}
     for(let y=ST_G-2;y<ST_H;y++)for(let x=0;x<ST_W;x++){const e=ST_G-1+Math.round(Math.sin(x/17)*.8);if(y>=e)g[y][x]=y===e?'#ffffff':y<e+9?'#d5e3f8':(x+y)%2&&y<e+11?'#d5e3f8':'#b7caea'}
     for(let i=0;i<30;i++)p(fxRand(i,3)*ST_W,ST_G+3+fxRand(i,4)*13,i%2?'#f4f9ff':'#a4badf');
-    return bg=g;
+    return bgs[1]=g;
+  }
+  // area 2: the shrine on the hill at the first sunrise of the year. Warm sky, a red gate far off, stone lanterns, snow
+  function shrine(){
+    const g=blank(),p=pen(g),sky=['#2a1f5c','#3d2a72','#5e3384','#8a3f88','#b9517f','#e06f6e','#f59a6a','#ffc27a'];
+    for(let y=0;y<ST_H;y++)for(let x=0;x<ST_W;x++){const b=y/(ST_G-14)*7,i=Math.floor(b);g[y][x]=sky[Math.min(7,i+((b-i)>.74&&(x+y)%2?1:0))]}
+    for(let i=0;i<22;i++){const y=fxRand(i,1)*30;p(fxRand(i)*ST_W,y,i%3?'#b49ad8':'#ffffff')}
+    // the sun just under the far ridge, and its rays
+    const sx=86,sy=74;for(let j=-20;j<=20;j++)for(let i=-20;i<=20;i++){const d=Math.hypot(i,j);if(d<=17)p(sx+i,sy+j,d<12?'#fff3c4':d<15?'#ffe08a':'#ffc56e');else if(d<20&&(i+j)%2===0)p(sx+i,sy+j,'#ffb36a')}
+    for(let a=-8;a<=8;a++){const q=(a*11-90)*Math.PI/180;for(let d=22;d<34+Math.abs(a%3)*6;d++)if(d%2)p(sx+Math.cos(q)*d,sy+Math.sin(q)*d,'#ffd59a')}
+    const ridge=(s,base,amp,w,lit,shade,cap)=>{for(let k=-1;k<ST_W/w+1;k++){const cx=k*w+fxRand(k+9,s)*w*.5,h=amp*(.6+fxRand(k+9,s+1)*.5);
+      for(let x=-h;x<=h;x++)for(let y=base-h+Math.abs(x);y<ST_G;y++)p(cx+x,y,y-(base-h)<h*.36+((Math.round(x)&3)-1)?x<0?cap[1]:cap[0]:x<0?shade:lit)}};
+    ridge(4,80,34,58,'#5a3a7c','#4a3070',['#f0b8c8','#c98aaa']);ridge(7,90,20,40,'#43306a','#3a295e',['#d9a0be','#a8789e']);
+    // the gate on the hill, small and far
+    const tx=84,ty=ST_G-6,red='#c8323c',dk='#7c1e2c';for(let j=0;j<26;j++)for(const c of[-10,10]){p(tx+c,ty-j,red);p(tx+c+1,ty-j,dk)}
+    for(let i=-16;i<=17;i++){const lift=Math.max(0,Math.abs(i)-12)*.5;p(tx+i,ty-28-lift,'#2a1830');p(tx+i,ty-27-lift,dk);p(tx+i,ty-26-Math.round(lift*.6),red)}for(let i=-13;i<=14;i++){p(tx+i,ty-20,red);p(tx+i,ty-19,dk)}
+    for(let i=-16;i<=17;i++){const lift=Math.max(0,Math.abs(i)-12)*.5;p(tx+i,ty-29-lift,'#fff4f4')}
+    // pines with snow and a plum tree in flower
+    const pine=(cx,h)=>{for(let j=0;j<h;j++){const w=(j%6)*.6+j*.24;for(let x=-w;x<=w;x++)p(cx+x,ST_G-h+j,j%6===0&&x<1?'#f2e6f2':x>w*.2?'#1f2a3a':'#2c3d48')}};
+    pine(8,30);pine(22,22);pine(188,34);pine(172,24);
+    for(let i=0;i<5;i++)p(60+i,ST_G-12-i*1.6,'#3a2230');for(let i=0;i<4;i++)p(64+i,ST_G-19-i,'#3a2230');for(let i=0;i<18;i++){const a=fxRand(i,21)*6.28,r=3+fxRand(i,22)*7;p(66+Math.cos(a)*r,ST_G-24+Math.sin(a)*r*.7,i%3?'#ff9ab8':'#ffffff')}
+    // stone lanterns either side of the path
+    const lamp=x=>{const st=['#4b4668','#6e6890','#9b95b8'],o=[[-2,0,4,9],[-5,-12,10,3],[-3,-9,6,5],[-6,-16,12,4],[-2,-18,4,2]];for(const[a,b,w,h]of o)for(let i=0;i<w;i++)for(let j=0;j<h;j++)p(x+a+i,ST_G-1+b+j-8,i<1?st[2]:i>w-2?st[0]:st[1]);for(let i=-1;i<=1;i++)p(x+i,ST_G-14,'#ffd27a');for(let i=-6;i<6;i++)p(x+i,ST_G-26,'#ffffff')};
+    lamp(46);lamp(124);
+    for(let y=ST_G-2;y<ST_H;y++)for(let x=0;x<ST_W;x++){const e=ST_G-1+Math.round(Math.sin(x/17)*.8);if(y>=e)g[y][x]=y===e?'#ffffff':y<e+9?'#f4e6ee':(x+y)%2&&y<e+11?'#f4e6ee':'#d9c6dc'}
+    for(let i=0;i<30;i++)p(fxRand(i,3)*ST_W,ST_G+3+fxRand(i,4)*13,i%2?'#fffafc':'#c9b0cf');
+    return g;
   }
 
   // ---- effects. Each is called with k, the time since it began
@@ -101,7 +127,7 @@ const Stage=(()=>{
   const loop=(l,k)=>at(l,k%total(l));
   // events: [time, 'hero' or 'mon', move] . Draws one moment.
   function frame(show,t,look={},mon='snowball'){
-    const g=land().map(r=>r.slice()),p=pen(g),ev=show.events,M=MONSTERS[mon];
+    const g=land(show.area||1).map(r=>r.slice()),p=pen(g),ev=show.events,M=MONSTERS[mon];
     const last=w=>{let b=null;for(const e of ev)if(e[1]===w&&e[0]<=t)b=e;return b};
     const he=last('hero'),me=last('mon');let hp=null,hk=0,sk=null,mp=null,mk=0,mv=null;
     if(he){hk=t-he[0];sk=SKILLS[he[2]];hp=at(sk?sk.hero:HERO_MOVES[he[2]],hk)}const big=ev.filter(e=>e[1]==='pass'&&PASSIVES[e[2]].hero&&e[0]<=t&&t-e[0]<PASSIVES[e[2]].len).pop();if(big){const q=at(PASSIVES[big[2]].hero,t-big[0]);if(q)hp=q}
@@ -121,7 +147,7 @@ const Stage=(()=>{
       if(e[1]==='hero'&&e[2]==='attack'){star(p,k-5,MON_AT-18,ST_G-20,8,FX_C.gold);bits(p,k-5,MON_AT-16,ST_G-20,8,FX_C.gold,{sp:2,life:8})}
       if(e[1]==='pass'&&PASSIVES[e[2]]&&k<=PASSIVES[e[2]].len)PASSIVES[e[2]].fx({...tools,p,g,look,at,mx:MON_AT,tier:e[3]||1},k);
       if(e[1]==='mon')monFx(p,mon,e[2],k);if(e[1]==='gold')gold(p,k,e[2])}
-    if(M.boss&&me&&mp!=='gone'&&mk>=total(M.moves[mv]))monFx(p,mon,'idle',t);
+    if((M.boss||M.fx)&&me&&mp!=='gone'&&mk>=total(M.moves[mv]))monFx(p,mon,'idle',t); // the idle effects play between moves (steam, zzz, glints)
     for(let i=0;i<26;i++){const v=.35+fxRand(i,12)*.5,y=(fxRand(i,11)*ST_H+t*v)%ST_H;p(fxRand(i,10)*ST_W+Math.sin(t/14+i)*4,y,v>.6?'#ffffff':'#b9cdf0')}
     if(me&&M.shake&&M.shake[mv]){const k=mk-M.shake[mv];if(k>=0&&k<8){const d=[4,-3,3,-2,2,-1,1,0][k];return[...Array(ST_H)].map((_,y)=>g[Math.max(0,Math.min(ST_H-1,y+d))])}}
     // one white-hot picture on the biggest blow, and a short shudder

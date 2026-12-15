@@ -260,4 +260,4 @@ const BOSS_FX={
     if(mv==='escape'){burst(29,x,30,14);if(k>34&&k<76)for(let i=0;i<44;i++){const u=(k-34-fxRand(i,1)*20)/20;if(u<0||u>1)continue;p(x-60+fxRand(i,2)*90+Math.sin(u*6+i)*4,10+fxRand(i,3)*30+u*58,u>.7&&k%2?null:auroraAt(fxRand(i,4)))}}}
 };
 const MON_AT_=146;
-if(typeof module!=='undefined')module.exports={yeti,nutcracker,owl,dragon,Y_UP,BOSS_FX,BOSS_BACK};
+if(typeof module!=='undefined')module.exports={yeti,nutcracker,owl,dragon,Y_UP,BOSS_FX,BOSS_BACK,BOSS_BOX,BG_,BX,pxPoly,bossSheet,rad,clipGround,tween,wob,TAU_,boss4,BC,GY,HX,LETTER,glyph,feather,fall,MON_AT_,auroraAt:typeof auroraAt!=='undefined'?auroraAt:null};

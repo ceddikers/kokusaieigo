@@ -1,11 +1,11 @@
 'use strict';
 // The practice screen: the fight on top, the question under it. The rules are in practice-core.js, the drawing in fight-art.js.
 const Practice=(()=>{
-  const R=PracticeCore,still=matchMedia('(prefers-reduced-motion: reduce)').matches,KINDS=Object.keys(MONSTERS).filter(k=>!MONSTERS[k].boss),HIT={snowball:15,fox:11,penguin:12},LEFT={snowball:37,fox:37,penguin:36},FIRST=3; // the first three on their own until the first boss is beaten
+  const R=PracticeCore,still=matchMedia('(prefers-reduced-motion: reduce)').matches,HIT={snowball:15,fox:11,penguin:12},LEFT={snowball:37,fox:37,penguin:36};
   const word=new Map(WORDS.map(w=>[w.n,w])),sent=new Map(SENTENCES.map(s=>[s.n,s]));
   const moveTime=Object.fromEntries(Object.keys(MONSTERS).map(k=>[k,Object.fromEntries(Object.entries(MONSTERS[k].moves).map(([m,l])=>[m,l.reduce((a,x)=>a+x[1],0)]))]));
   // one boss every 10th stage, in this order, then round again. Without their drawings those stages are ordinary ones.
-  const BOSSES=['king','yeti','nut','owl','dragon'].filter(k=>MONSTERS[k]&&MONSTERS[k].hits),bossNow=()=>BOSSES.length>0&&R.bossStage(P.s)&&!P.s.grind;
+  const have=k=>!!MONSTERS[k],bossNow=()=>R.bossStage(P.s)&&!P.s.grind,area=()=>R.areaOf(P.s.stage,have);
   const named=k=>TEXT['mon_'+k]||['Boss','ボス'];
   let P=null; // the fight goes on in here while the student changes language or looks at another screen
 
@@ -23,7 +23,7 @@ const Practice=(()=>{
   // ---- the fight, 20 steps a second
   const say=(what,move)=>P.ev.push([P.t,what,move]),later=(d,fn)=>P.due.push([P.t+d,fn]);
   function spawn(){
-    const boss=bossNow(),kind=boss?BOSSES[(P.s.stage/R.BOSS_EVERY-1)%BOSSES.length]:KINDS[(P.s.stage*3+P.s.kills*2+Math.floor(P.t/7))%(P.s.stage>R.BOSS_EVERY?KINDS.length:FIRST)];P.ev=P.ev.filter(e=>e[1]!=='mon');
+    const boss=bossNow(),kind=R.foe(P.s.grind&&R.bossStage(P.s)?P.s.stage-1:P.s.stage,P.s.kills,Math.floor(P.t/7),have);P.ev=P.ev.filter(e=>e[1]!=='mon');
     const hp=boss?R.bossHp(P.s.stage):R.monsterHp(P.s.stage);P.kind=kind;P.mon={kind,boss,hp,max:hp,hold:0,charge:0,turn:0,from:P.t+(still?0:moveTime[kind].arrive)};
     if(boss){Sound.play('boss');P.life=R.maxHp(P.s);P.owed=false;P.news.push(['bossHere',{x:named(kind)}])}say('mon','arrive');
   }
@@ -39,7 +39,7 @@ const Practice=(()=>{
     if(m.boss&&!P.s.fed)m.hp=Math.max(1,m.hp);
     if(P.mon!==m||m.hp>0||m.hold>P.t)return;
     const n=m.boss?18:Math.min(12,4+Math.floor(P.s.stage/5)),kind=m.kind,got=earning(()=>R.won(P.s,kind,m.boss));P.mon=null;say('mon','escape');P.ev.push([P.t+1,'gold',n]);P.spawnAt=P.t+(MONSTERS[kind].gone||LEFT[kind])+(m.boss?10:0);if(m.boss)P.news.push(['bossGone',{x:named(kind)}]);
-    later(still?1:24,()=>Sound.play('gold'));if(m.boss)Sound.play('win');P.nums.push([P.t+26,'+'+got.gold,HERO_AT+33,2]);if(got.up)P.news.push(['stageUp',{n:P.s.stage}]);save();
+    later(still?1:24,()=>Sound.play('gold'));if(m.boss)Sound.play('win');P.nums.push([P.t+26,'+'+got.gold,HERO_AT+33,2]);if(got.up)P.news.push(['stageUp',{n:P.s.stage}]);if(got.up&&(P.s.stage-1)%R.AREA_LEN===0)P.news.push(['newArea',{x:TEXT['area_'+area()]}]);save();
   }
   // which passive this hit sets off: one just bought, a big move (rolled on every hit), or a small one
   function passive(word){
@@ -191,13 +191,13 @@ const Practice=(()=>{
     let shown=0,wiped=P.wipe;
     function paint(){
       fit();
-      const g=Stage.frame({wait:1,events:still?[]:P.ev,hide:mark.style.visibility==='hidden',empty:still&&!P.mon},still?0:P.t,P.look,P.kind||'snowball');numbers(g);
+      const g=Stage.frame({area:area(),wait:1,events:still?[]:P.ev,hide:mark.style.visibility==='hidden',empty:still&&!P.mon},still?0:P.t,P.look,P.kind||'snowball');numbers(g);
       for(let y=0,i=0;y<ST_H;y++)for(let x=0;x<ST_W;x++)px[i++]=num(g[y][x]);pen.putImageData(img,0,0);
       const m=P.mon;size(life.fill,P.life/R.maxHp(s));size(foe.fill,m?m.hp/m.max:0);put(foeName,m?named(m.kind)[lang]:'');foe.style.visibility=m?'':'hidden';rage.hidden=!m||!m.boss;if(m&&m.boss)size(rage.fill,P.owed?1:m.charge/R.BOSS_WAIT);P.rest=!shelf.hidden||P.phase==='wrong';
       if(P.wipe!==wiped){wiped=P.wipe;arena.classList.remove('swept');void arena.offsetWidth;arena.classList.add('swept')}
       const left=P.deadline?(P.deadline-Date.now())/(P.q.time*1000):1;size(clock.fill,left);clock.classList.toggle('run',!!P.deadline);clock.classList.toggle('ice',P.phase==='ask'&&!!P.ice);clock.classList.toggle('low',!!P.deadline&&left<.3);
       if(P.deadline&&left<=0)done(null);
-      if(P.news.length&&P.t>shown){const[k,v]=P.news.shift();Sound.play({levelUp:'level',stageUp:'stage',newGear:'gear',newSkill:'gear',bossLost:'lost',rest:'lost'}[k]);toast.textContent=t(k,Object.fromEntries(Object.entries(v).map(([a,b])=>[a,Array.isArray(b)?b[lang]:b])));toast.classList.remove('in');void toast.offsetWidth;toast.classList.add('in');shown=P.t+44}
+      if(P.news.length&&P.t>shown){const[k,v]=P.news.shift();Sound.play({levelUp:'level',stageUp:'stage',newArea:'win',newGear:'gear',newSkill:'gear',bossLost:'lost',rest:'lost'}[k]);toast.textContent=t(k,Object.fromEntries(Object.entries(v).map(([a,b])=>[a,Array.isArray(b)?b[lang]:b])));toast.classList.remove('in');void toast.offsetWidth;toast.classList.add('in');shown=P.t+44}
       side();
     }
     const timer=setInterval(()=>{if(!canvas.isConnected||canvas.closest('.leaving')){clearInterval(timer);clear();save();return}if(document.hidden)return;step();paint()},50);

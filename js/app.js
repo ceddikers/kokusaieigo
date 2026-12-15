@@ -320,6 +320,30 @@
       el('div','groups',tab(1),tab(2),tab(3)),body,el('p','legend',data?[key('done'),key('started'),key('joined'),key('none')]:null)),
       button('exit',t('teachTitle'),()=>show(teach)));
   }
+  // ---- teachers: the words missed most (Daily in the Sheet), for one quiz day or all of them, everyone or one class
+  const hard={day:'all',cls:0,data:null,error:false,busy:false,page:0},byWord=new Map(WORDS.map(w=>[w.w,w]));
+  async function seeHard(day){
+    hard.day=day;hard.data=null;hard.error=false;hard.busy=true;hard.page=0;show(hardWords);let r=null;
+    try{r=await Store.post({act:'hard',num,date:day},20000)}catch(e){}
+    if(hard.day!==day)return;hard.busy=false;if(r&&r.ok)hard.data=r;else hard.error=true;if(root.querySelector('.hard'))draw();
+  }
+  function hardWords(){
+    const{day,data}=hard,all=day==='all',i=all?-1:C.days.indexOf(day),last=C.days.indexOf(nearDay(now().date)),PER=5;
+    const go=k=>{const j=i+k;seeHard(j<0?'all':C.days[Math.min(j,last)])};
+    const step=(k,s,label)=>{const b=button('mini step',s,()=>go(k));b.disabled=hard.busy||(k<0?all:i+k>last);b.setAttribute('aria-label',label);return b};
+    const label=all?t('hardAll'):(([,m,d])=>+m+'/'+ +d)(day.split('-'));
+    const tab=c=>{const b=button('group'+(hard.cls===c?' on':''),[el('span','',c?t('toClass',{n:c}):t('hardEveryone')),el('small','',data?t('hardTakers',{n:data.takers[c]}):'–')],()=>{hard.cls=c;hard.page=0;show(hardWords)});b.setAttribute('aria-pressed',hard.cls===c);return b};
+    const list=data?data.lists[hard.cls]:[],pages=Math.max(1,Math.ceil(list.length/PER)),page=Math.min(hard.page,pages-1);
+    const row=([w,asked,wrong,said])=>{const x=byWord.get(w),pc=Math.round(wrong/asked*100),bar=el('i','fill');bar.style.width=pc+'%';
+      return el('div','hrow',el('div','hword',el('b','',w),x&&el('span','soft',PracticeCore.brief(x))),el('div','hnum',el('b','',pc+'%'),el('span','soft',t('hardWrong',{x:wrong,n:asked}))),
+        el('p','hsaid soft',said.length?t('hardSaid',{a:said.join(', ')}):''),el('div','hbar',bar))};
+    const body=hard.error?el('p','soft mid',t('classFail')):!data?el('p','soft mid',t('classLoading')):!list.length?el('p','soft mid',t('hardNone')):el('div','hlist',list.slice(page*PER,page*PER+PER).map(row));
+    const more=data&&pages>1&&button('plain pager',[el('span','',t('hardMore')),el('small','',(page+1)+' / '+pages)],()=>{hard.page=(page+1)%pages;show(hardWords)});
+    return el('div','board book classes hard',el('section','card',
+      el('div','chead',el('h1','',t('hardTitle')),el('div','cday',step(-1,'‹',t('classPrev')),el('b','',label),step(1,'›',t('classNext')),button('mini step',t('classAgain'),()=>{seeHard(day)}))),
+      el('div','groups',tab(0),tab(1),tab(2),tab(3)),body,more),
+      button('exit',t('teachTitle'),()=>show(teach)));
+  }
   function compose(st,error){
     const pick=(k,label)=>{const b=button('group'+(st.to===k?' on':''),label,()=>{st.to=k;show(compose,st)});b.setAttribute('aria-pressed',st.to===k);return b};
     const to=el('div','groups to',pick('all',t('toAll')),pick('c1',t('toClass',{n:1})),pick('c2',t('toClass',{n:2})),pick('c3',t('toClass',{n:3})),pick('one',t('toOne')));
@@ -347,7 +371,7 @@
     const gold=button('main',t('teachGold'),()=>{const s=PracticeCore.load(Store.get('prac.'+num));s.gold+=5000;s.at=Date.now();Store.set('prac.'+num,s);Practice.reset();sync();show(teach,true)});
     return el('div','board book teach',spot('TEACHER',heroCanvas(myLook(),'big-hero',note&&'victory')),
       el('section','card',el('h1','',t('teachTitle')+' · '+nameOf(num)),el('p','soft',t('teachNote')),redo,gold,
-        el('p','tag'+(note?'':' quiet'),note?t('teachGot'):''),button('plain',t('classTitle'),()=>{seeDay(nearDay(now().date))}),el('div','pair',button('plain',t('mailTitle'),()=>{show(mailbox);fetchMail()}),button('plain',t('onlineTitle'),()=>show(onlineList)))),button('exit',t('exit'),()=>show(home)));
+        el('p','tag'+(note?'':' quiet'),note?t('teachGot'):''),el('div','pair',button('plain',t('classTitle'),()=>{seeDay(nearDay(now().date))}),button('plain',t('hardTitle'),()=>{seeHard('all')})),el('div','pair',button('plain',t('mailTitle'),()=>{show(mailbox);fetchMail()}),button('plain',t('onlineTitle'),()=>show(onlineList)))),button('exit',t('exit'),()=>show(home)));
   }
   const board=()=>{const p=progress(),s=PracticeCore.load(Store.get('prac.'+num));return Board.view({el,button,t,spot,mine:[C.isTest(num)?num:+num,p.words,s.stage,s.level,p.quizzes,myLook()],leave:()=>show(home)})};
   function ready(){
@@ -420,16 +444,24 @@
   const right=(c,a)=>c.k==='type'?C.typedRight(word.get(c.n),a):a===c.n;
   function finish(date,q){
     q.done=true;q.score=q.qs.filter((c,i)=>right(c,q.ans[i])).length;setTimeout(()=>Sound.play(q.score>=6?'win':'done'),350);
+    // the quiz pays into practice: gold, more for a high score and for days in a row (PracticeCore.quizReward)
+    const streak=C.streak(date,d=>{if(d===date)return true;const r=Store.quiz(num,d);return!!(r&&(r.done||r.fin))}),P=Practice.peek(),mine=P&&P.num===num;
+    const s=mine?P.s:PracticeCore.load(Store.get('prac.'+num)),pay=PracticeCore.quizReward(s,date,q.score,q.qs.length,streak);if(pay){q.pay=pay;Store.set('prac.'+num,s)}
     Store.queue({act:'finish',id:q.id,num,date,hour:q.hour,at:new Date().toISOString(),started:q.started,
       items:q.qs.map((c,i)=>({w:word.get(c.n).w,ok:right(c,q.ans[i]),a:c.k==='type'?q.ans[i]:word.get(q.ans[i]).w}))});
     send();
   }
+  // what the quiz paid into practice, and what tomorrow's quiz would add
+  function paid(r,date){const more=C.days.indexOf(date)>=0&&date<C.LAST&&r.times<PracticeCore.QUIZ_PAY.most;
+    return el('div','reward',el('p','gold-line',icon('gold'),el('b','',t('quizGold',{g:r.gold.toLocaleString()}))),
+      r.streak>1&&el('p','',icon('star'),t('quizStreak',{n:r.streak,x:r.times})),r.double>0&&el('p','',icon('bell'),t(r.perfect?'quizPerfect':'quizHigh',{d:r.double})),
+      more&&el('p','soft',t('quizTomorrow',{x:Math.min(PracticeCore.QUIZ_PAY.most,r.times+PracticeCore.QUIZ_PAY.step)})))}
   function result(date){
     const q=Store.quiz(num,date),miss=q.qs.map((c,i)=>[c,q.ans[i]]).filter(([c,a])=>!right(c,a));
     const sentLine=el('p','soft sent',t(!SHEET_URL?'noSheet':Store.waiting(q.id)?'saving':'saved'));if(SHEET_URL)sentLine.dataset.id=q.id;
     const stars=q.score>=9?3:q.score>=6?2:q.score>0?1:0;
     return el('div','result',spot(q.score>=6?'CLEAR':'FIGHT',heroCanvas(myLook(),'big-hero',q.score>=6&&'victory')),el('section','card center',el('div','stars',[0,1,2].map(k=>Scene.star(k<stars,''))),pop('h1','',t(q.score>=9?'great':q.score>=6?'good':'keep')),
-        el('p','score',t('score',{s:q.score})),sentLine),
+        el('p','score',t('score',{s:q.score})),q.pay&&paid(q.pay,date),sentLine),
       miss.length>0&&el('section','card review',pop('h2','slab-title',t('missed')),el('div','misses',miss.map(([c,a],k)=>{
         const w=word.get(c.n),s=c.k==='blank'&&sent.get(c.n);
         return el('div',k?'miss':'miss at',el('h3','',w.w),el('p','yours',t('yours',{a:c.k==='type'?a||t('none'):word.get(a).w})),meanings(w),

@@ -6,6 +6,8 @@ const QuizCore=(()=>{
   const RANGES=[[1001,1061],[1062,1130],[1131,1197],[1198,1257],[1258,1330],[1331,1400],[1001,1100],[1101,1200],[1201,1300],[1301,1400],[1001,1100],[1101,1200],[1201,1300],[1301,1400]];
   const QUIZ=15,TYPED=8; // questions in a quiz, and how many of them are typed (the rest fill a blank)
   const days=[];for(let t=Date.UTC(2026,11,25);t<=Date.UTC(2027,0,7);t+=864e5)days.push(new Date(t).toISOString().slice(0,10));
+  // quiz days done in a row, counting back from date (date itself counts if done)
+  const streak=(date,done)=>{let n=0;for(let i=days.indexOf(date);i>=0&&done(days[i]);i--)n++;return n};
   // repeatable random numbers from a text seed
   function rng(seed){
     let h=1779033703^seed.length;
@@ -39,6 +41,6 @@ const QuizCore=(()=>{
   // the letters shown as a hint: "d _ _ _ _ _"
   function slots(w){const h=w.h||1;let k=0;return[...w.w].map(c=>/[a-z]/i.test(c)?(k++<h?c:'_'):c)}
   const letters=w=>w.w.replace(/[^a-z]/gi,'').length;
-  return{TEACHERS,FIRST,LAST,RANGES,QUIZ,practiceRange,days,rng,shuffle,dateOf,GONE,isTest,isTry,validNumber,makeQuiz,norm,typedRight,slots,letters};
+  return{streak,TEACHERS,FIRST,LAST,RANGES,QUIZ,practiceRange,days,rng,shuffle,dateOf,GONE,isTest,isTry,validNumber,makeQuiz,norm,typedRight,slots,letters};
 })();
 if(typeof module!=='undefined')module.exports=QuizCore;

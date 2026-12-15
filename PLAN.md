@@ -371,3 +371,17 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - **One nickname each (12/15):** Firebase keeps names/<adjective>-<animal>, claimed with a fingerprint of the student's own key (in the
   practice save, so their devices share it). Someone else's name: "Taken! Try another name." Changing frees the old one. Needs the
   rules in sheet/firebase-rules.json pasted into Firebase; until then every name is allowed, as before.
+
+## 12/15 night: area 2, quiz rewards, hardest words
+- **Area 2, the shrine of the first sunrise (stages 51–100):** a dawn sky, a red gate with the sun rising behind it, stone lanterns
+  (`shrine()` in `js/fight-art.js`). Six monsters: wobbly mochi, grumpy daruma, dizzy top, runaway kite, bath monkey, kadomatsu trio.
+  Five bosses: mochi-pounding rabbit (60), great temple bell (70), lion dancer (80), mountain tengu (90), first-sunrise phoenix (100).
+  One file each in `js/area2/`. Film any of them with `node tools/film.js OUTDIR KEY [AREA] [gif]` (strips of every move, and art/KEY.gif).
+  The areas and their monsters are listed in `AREAS` in `js/practice-core.js`; after the last area they come round again, stronger.
+  An area whose files are missing is skipped. Reaching stage 51 says "A new place". Ordinary monsters' idle effects now play too.
+- **The quiz pays into practice (`quizReward` in `js/practice-core.js`):** 8 monsters' worth of gold at the student's stage for finishing,
+  8 more for 12 or more right (and double gold for the next 10 monsters), 8 more for 15 (double for 20). Days in a row multiply it:
+  ×1.25 for 2, up to ×2 from 5. Paid once per quiz day, kept in the save (`paid`), shown on the results page.
+- **Hardest words (Teacher tools):** the words missed most, for one quiz day or all of them, everyone or one class, with the wrong
+  answers given most. Read from Daily (second tries left out). **Needs Sheet version 12: paste sheet/Code.gs again and deploy.**
+- Open question: the results stars and "Excellent!" still use 9 and 6 right, set when the quiz had 10 questions.

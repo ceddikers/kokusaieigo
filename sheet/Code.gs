@@ -75,7 +75,7 @@ function setup() {
   progress();
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 11 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 12 }); }
 
 function doPost(e) {
   var m;
@@ -93,6 +93,7 @@ function doPost(e) {
   if (m.act === 'send') return reply(send(m));
   if (m.act === 'unsend') return reply(unsend(m));
   if (m.act === 'today') return reply(today(m));
+  if (m.act === 'hard') return reply(hard(m));
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return reply({ ok: false, retry: true });
   try { return reply(m.act === 'start' ? start(m) : finish(m)); }
@@ -104,6 +105,7 @@ function valid(m) {
   if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num)) && !apart(m.num) || gone(m.num)) return false;
   if (m.act === 'peek' || m.act === 'mail') return true;
   if (m.act === 'today') return isTest(m.num) && quizDays().indexOf(m.date) >= 0;
+  if (m.act === 'hard') return isTest(m.num) && (m.date === 'all' || quizDays().indexOf(m.date) >= 0);
   if (m.act === 'send') return isTest(m.num) && typeof m.text === 'string' && /^(all|c[123]|\d{4})$/.test(String(m.to));
   if (m.act === 'unsend') return isTest(m.num) && /^\d{10,16}$/.test(String(m.id));
   if (m.act === 'register') return m.pin === undefined || /^\d{4}$/.test(String(m.pin));
@@ -381,6 +383,38 @@ function today(m) {
   }
   Object.keys(pins()).forEach(function (num) { var x = of(num); if (x && !gone(num)) x[0].joined.push(x[1]); });
   cache.put(key, JSON.stringify(out), 30);
+  return out;
+}
+
+// For teachers: the words most often missed, from the Daily tab, for one quiz day or all of them. lists[0] is everyone,
+// lists[1-3] the three classes; each word is [word, times asked, times wrong, [the wrong answers given most, up to 3]].
+// Second tries and students who moved away are left out. Kept for 60 seconds.
+function hard(m) {
+  var cache = CacheService.getScriptCache(), key = 'hard.' + m.date, kept = cache.get(key);
+  if (kept) return JSON.parse(kept);
+  var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Daily'), tally = [{}, {}, {}, {}], takers = [0, 0, 0, 0];
+  var n = s ? s.getLastRow() - 1 : 0;
+  if (n > 0) s.getRange(2, 1, n, 8 + QUESTIONS).getValues().forEach(function (r) {
+    var num = +r[0], c = Math.floor(num / 100) - 10;
+    if (r[4] !== 'finished' || String(r[7]).indexOf('SECOND TRY') >= 0 || !(c >= 1 && c <= 3) || gone(num)) return;
+    if (m.date !== 'all' && day(r[1]) !== m.date) return;
+    takers[0]++; takers[c]++;
+    r.slice(8, 8 + QUESTIONS).forEach(function (cell) {
+      var t = String(cell).replace(/^'/, ''), ok = / ○$/.test(t), x = t.match(/^(.*) × \((.*)\)$/), w = ok ? t.slice(0, -2) : x && x[1];
+      if (!w) return;
+      [0, c].forEach(function (k) {
+        var e = tally[k][w] || (tally[k][w] = [w, 0, 0, {}]);
+        e[1]++; if (!ok) { e[2]++; e[3][x[2]] = (e[3][x[2]] || 0) + 1; }
+      });
+    });
+  });
+  var lists = tally.map(function (t) {
+    return Object.keys(t).map(function (w) { return t[w]; }).filter(function (e) { return e[2] > 0; })
+      .sort(function (a, b) { return b[2] / b[1] - a[2] / a[1] || b[2] - a[2]; }).slice(0, 40)
+      .map(function (e) { return [e[0], e[1], e[2], Object.keys(e[3]).sort(function (a, b) { return e[3][b] - e[3][a]; }).slice(0, 3)]; });
+  });
+  var out = { ok: true, date: m.date, takers: takers, lists: lists };
+  cache.put(key, JSON.stringify(out), 60);
   return out;
 }
 

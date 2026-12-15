@@ -152,4 +152,4 @@ Object.assign(MONSTERS,{
     if(mv==='escape'){bits(p,k,x-6,G-28,16,FX_C.snow,{sp:2.6,seed:2});bits(p,k-3,x+8,G-30,40,FX_C.snow,{sp:3.4,up:1.5,seed:5,life:14});puff(p,k-9,x-4,G,9);puff(p,k-9,x+22,G,9,FX_C.snow,3);for(let i=0;i<6;i++)puff(p,k-27-i*2,x+20+i*16,G,5,FX_C.snow,i)}}},
 });
 for(const k of['kotatsu','lantern','pine']){const m=MONSTERS[k],h=m.moves.hurt;m.moves.stun=[[h[0][0],2],[{...h[1][0],dx:h[1][0].dx-4},18],...h.slice(2)]}
-if(typeof module!=='undefined')module.exports={kotatsuCat,paperLantern,sneakyPine,pineStar,MORE_C};
+if(typeof module!=='undefined')module.exports={kotatsuCat,paperLantern,sneakyPine,pineStar,MORE_C,steps};
