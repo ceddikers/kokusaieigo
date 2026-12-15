@@ -23,7 +23,8 @@ const PracticeCore=(()=>{
   // areas of 50 stages, in this order, then round again with stronger monsters. Each has 6 monsters and 5 bosses.
   const AREA_LEN=50,AREAS=[
     {kinds:['snowball','fox','penguin','kotatsu','lantern','pine'],bosses:['king','yeti','nut','owl','dragon']},
-    {kinds:['mochi','daruma','koma','kite','monkey','kadomatsu'],bosses:['rabbit','bell','shishi','tengu','phoenix']}];
+    {kinds:['mochi','daruma','koma','kite','monkey','kadomatsu'],bosses:['rabbit','bell','shishi','tengu','phoenix']},
+    {kinds:['clione','crab','seal','fugu','squid','puffin'],bosses:['walrus','octopus','bear','narwhal','whale']}];
   // which area a stage is in (1, 2...), counting only the areas whose monsters are all there
   const areaOf=(stage,have=()=>true)=>{const ok=AREAS.map((a,i)=>i+1).filter(i=>i===1||[...AREAS[i-1].kinds,...AREAS[i-1].bosses].every(have));return ok[Math.floor((stage-1)/AREA_LEN)%ok.length]};
   // who comes out at this stage: the area's boss every 10th stage, otherwise one of its six (the first three only, until its first boss)

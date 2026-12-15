@@ -1,8 +1,8 @@
 // node tools/film.js OUTDIR KEY [AREA] [gif] : any monster or boss on the stage. Strips of every move in OUTDIR (OUTDIR/KEY-MOVE.png),
-// one still with the student (OUTDIR/KEY-still.png), and with "gif" the whole clip as art/KEY.gif. AREA picks the background (default 2).
+// one still with the student (OUTDIR/KEY-still.png), and with "gif" the whole clip as art/KEY.gif. AREA picks the background (default 2; 3 is the coast).
 const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process'),png=require('./png.js'),R=path.join(__dirname,'..');
 for(const f of['hero-art','monster-art','more-monsters','boss-art','bosses','fight-art'])Object.assign(globalThis,require('../js/'+f+'.js'));require('../js/passives.js');
-for(const f of fs.readdirSync(path.join(R,'js/area2')).sort())if(f.endsWith('.js'))require('../js/area2/'+f);
+for(const d of['area2','area3'])if(fs.existsSync(path.join(R,'js',d)))for(const f of fs.readdirSync(path.join(R,'js',d)).sort())if(f.endsWith('.js'))try{require('../js/'+d+'/'+f)}catch(e){if(!f.startsWith(process.argv[3]))console.error('skipped',d+'/'+f,e.message);else throw e}
 const{Stage,ST_W,ST_H}=require('../js/fight-art.js');
 const[,,out,key,area='2',gif]=process.argv,M=MONSTERS[key],me={style:'ponytail',hair:'black'},len=l=>l.reduce((a,x)=>a+x[1],0);
 if(!M)throw new Error('no monster '+key);fs.mkdirSync(out,{recursive:true});

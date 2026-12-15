@@ -385,3 +385,9 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - **Hardest words (Teacher tools):** the words missed most, for one quiz day or all of them, everyone or one class, with the wrong
   answers given most. Read from Daily (second tries left out). **Needs Sheet version 12: paste sheet/Code.gs again and deploy.**
 - Results (12/15 quiz): 3 stars and "Excellent!" from 12 right (the same as the high-score bonus), 2 stars, "Good work!" and the victory pose from 9.
+
+## 12/16: area 3, the drift-ice coast (stages 101–150)
+- A bright midday sea with ice floes, a white sun and a red-and-white lighthouse (`coast()` in `js/fight-art.js`).
+- Six monsters: sea angel, snow crab, seal pup, pufferfish, dried squid, grumpy puffin. Five bosses: walrus chief (110), giant octopus (120),
+  Captain Polar Bear (130), narwhal knight (140), great white whale (150). One file each in `js/area3/`; film with `node tools/film.js OUT KEY 3`.
+- After stage 150 the three areas come round again from area 1, stronger each time.

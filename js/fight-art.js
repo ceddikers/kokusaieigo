@@ -11,7 +11,7 @@ const Stage=(()=>{
   const pen=g=>(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(c&&x>=0&&y>=0&&x<ST_W&&y<ST_H)g[y][x]=c};
   const bgs={};
   function land(area=1){
-    if(bgs[area])return bgs[area];if(area===2)return bgs[2]=shrine();const g=blank(),p=pen(g),sky=['#0f1a45','#152356','#1b2f69','#23407f','#2e5596'];
+    if(bgs[area])return bgs[area];if(area===2)return bgs[2]=shrine();if(area===3)return bgs[3]=coast();const g=blank(),p=pen(g),sky=['#0f1a45','#152356','#1b2f69','#23407f','#2e5596'];
     for(let y=0;y<ST_H;y++)for(let x=0;x<ST_W;x++){const b=y/ST_G*4.6,i=Math.floor(b);g[y][x]=sky[Math.min(4,i+((b-i)>.78&&(x+y)%2?1:0))]}
     for(let i=0;i<40;i++)p(fxRand(i)*ST_W,fxRand(i,1)*50,i%4?'#6f8fd0':'#ffffff');
     const ridge=(s,base,amp,w,lit,shade,cap)=>{for(let k=-1;k<ST_W/w+1;k++){const cx=k*w+fxRand(k+9,s)*w*.5,h=amp*(.6+fxRand(k+9,s+1)*.5);
@@ -21,6 +21,32 @@ const Stage=(()=>{
     for(let y=ST_G-2;y<ST_H;y++)for(let x=0;x<ST_W;x++){const e=ST_G-1+Math.round(Math.sin(x/17)*.8);if(y>=e)g[y][x]=y===e?'#ffffff':y<e+9?'#d5e3f8':(x+y)%2&&y<e+11?'#d5e3f8':'#b7caea'}
     for(let i=0;i<30;i++)p(fxRand(i,3)*ST_W,ST_G+3+fxRand(i,4)*13,i%2?'#f4f9ff':'#a4badf');
     return bgs[1]=g;
+  }
+  // area 3: the drift-ice coast at midday. Bright sky, a white sun, the sea with floes of ice, a lighthouse on the cape
+  function coast(){
+    const g=blank(),p=pen(g),sky=['#3d8fd9','#4f9fe2','#64b0ea','#7cc1f0','#97d1f5','#b4def8','#d2ecfb'],SEA=66;
+    for(let y=0;y<ST_H;y++)for(let x=0;x<ST_W;x++){const b=y/SEA*6.4,i=Math.floor(b);g[y][x]=sky[Math.min(6,i+((b-i)>.74&&(x+y)%2?1:0))]}
+    const sx=150,sy=18;for(let j=-11;j<=11;j++)for(let i=-11;i<=11;i++){const d=Math.hypot(i,j);if(d<=7)p(sx+i,sy+j,'#ffffff');else if(d<=9)p(sx+i,sy+j,'#fffbe0');else if(d<=11&&(i+j)%2===0)p(sx+i,sy+j,'#e8f6ff')}
+    // clouds, flat underneath
+    const cloud=(cx,cy,w)=>{for(const[a,b,r]of[[0,0,w*.32],[-w*.3,2,w*.24],[w*.3,2,w*.22],[w*.12,-2,w*.24]])for(let j=-r;j<=r;j++)for(let i=-r*1.6;i<=r*1.6;i++){if((i/1.6)**2+j*j>r*r||cy+b+j>cy+4)continue;p(cx+a+i,cy+b+j,j+b>1?'#d9ecfa':'#ffffff')}};
+    cloud(36,20,26);cloud(96,12,18);cloud(184,34,16);
+    // the far cape with snow, and the sea
+    for(let x=0;x<ST_W;x++){const h=Math.max(0,14-Math.abs(x-30)*.28)+Math.max(0,9-Math.abs(x-62)*.35);for(let y=SEA-Math.round(h);y<SEA;y++)p(x,y,y<SEA-h+3?'#ffffff':x%5===0?'#9fb8d6':'#c3d6ea')}
+    for(let y=SEA;y<ST_G;y++)for(let x=0;x<ST_W;x++){const u=(y-SEA)/(ST_G-SEA);g[y][x]=u<.25?'#2f7fc9':u<.6?'#2a6fb8':'#24609f';if((x*7+y*13)%23===0&&u<.7)g[y][x]='#7fc0ef'}
+    for(let x=0;x<ST_W;x++)if(x%3)p(x,SEA,'#9fd4f6');
+    // floes of drift ice, smaller far away
+    for(let i=0;i<14;i++){const y=SEA+3+fxRand(i,31)*(ST_G-SEA-8),k=.4+(y-SEA)/(ST_G-SEA),w=(6+fxRand(i,32)*14)*k,x=fxRand(i,33)*ST_W,h=Math.max(1,w*.22);
+      for(let j=0;j<h+2;j++)for(let a=-w;a<=w;a++){const e=Math.abs(a)>w-1-j*.4;if(e&&j<h)continue;p(x+a,y+j,j<h?(j===0?'#ffffff':'#eaf6ff'):'#8fc3ea')}}
+    // the lighthouse on its rock
+    const lx=80,ly=ST_G-6;for(let j=0;j<10;j++)for(let i=-9+j*.3;i<=9-j*.2;i++)p(lx+i,ly-j+4,j<2?'#ffffff':i<0?'#6c7f99':'#4f6079');
+    for(let j=0;j<30;j++){const w=4-j*.06;for(let i=-w;i<=w;i++)p(lx+i,ly-6-j,Math.floor(j/6)%2?'#d9364a':(i<0?'#ffffff':'#d7e3f0'))}
+    for(let i=-4;i<=4;i++){p(lx+i,ly-37,'#2b3550');p(lx+i,ly-42,'#2b3550')}for(let j=38;j<42;j++)for(let i=-3;i<=3;i++)p(lx+i,ly-j,Math.abs(i)<2?'#fff3a0':'#ffd25e');for(let i=-2;i<=2;i++)p(lx+i,ly-43-Math.abs(i)*.5+.5,'#d9364a');
+    // gulls
+    for(const[x,y]of[[70,26],[78,30],[124,40]]){p(x-2,y-1,'#ffffff');p(x-1,y,'#ffffff');p(x,y,'#e0e8f2');p(x+1,y,'#ffffff');p(x+2,y-1,'#ffffff')}
+    // the shore: snow over ice, a few blue cracks
+    for(let y=ST_G-2;y<ST_H;y++)for(let x=0;x<ST_W;x++){const e=ST_G-1+Math.round(Math.sin(x/17)*.8);if(y>=e)g[y][x]=y===e?'#ffffff':y<e+9?'#e6f2fc':(x+y)%2&&y<e+11?'#e6f2fc':'#c4dcf2'}
+    for(let i=0;i<30;i++)p(fxRand(i,3)*ST_W,ST_G+3+fxRand(i,4)*13,i%2?'#ffffff':'#a8cbea');
+    return g;
   }
   // area 2: the shrine on the hill at the first sunrise of the year. Warm sky, a red gate far off, stone lanterns, snow
   function shrine(){
