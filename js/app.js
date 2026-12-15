@@ -83,7 +83,11 @@
   async function register(n,pin){
     show(signWait);
     let r=null;try{r=await Store.post({act:'register',num:n,pin},15000)}catch(e){}
-    if(r&&r.ok&&r.pin===pin){Store.set('pin.'+n,pin);return enter(n)}
+    if(r&&r.ok&&r.pin===pin){
+      // a new account: whatever this device kept for the number is dropped. Anything the Sheet has comes back in enter()
+      for(const k of['look.','prac.','sync.'])Store.set(k+n,null);for(const d of C.days)Store.saveQuiz(n,d,null);
+      Store.set('outbox',(Store.get('outbox')||[]).filter(b=>String(b.num)!==n));
+      Store.set('pin.'+n,pin);return enter(n)}
     show(numberCard,'new',r&&r.error==='taken'?'taken':'offline',n);
   }
   async function login(n,pin){

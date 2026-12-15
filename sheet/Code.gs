@@ -68,7 +68,7 @@ function setup() {
   progress();
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 7 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 8 }); }
 
 function doPost(e) {
   var m;
@@ -182,7 +182,8 @@ function pins() {
   c.put('pins', JSON.stringify(out), 300);
   return out;
 }
-function pinOk(m) { var p = pins()[String(m.num)]; return !p || String(m.pin) === p; }
+// A device that has a PIN for a number the Sheet has none for (the teacher cleared it) is signed out, so it can't write old data back.
+function pinOk(m) { var p = pins()[String(m.num)]; return p ? String(m.pin) === p : m.pin === undefined; }
 // Asked every 20 seconds by each open game: marks the student as online and says how many are, and which version
 // of their save the Sheet has, so another device's change shows up quickly. Reads nothing from the Sheet when it can.
 // Students only get the number of people. Teachers also get who: [number, seconds since last seen, seconds since they last touched the game].
