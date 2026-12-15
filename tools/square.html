@@ -19,9 +19,39 @@
 <script src="../js/quiz-core.js"></script>
 <script src="../js/hero-art.js"></script>
 <script src="../js/wardrobe.js"></script>
+<script src="../js/wear/hats.js"></script>
+<script src="../js/wear/backs.js"></script>
+<script src="../js/wear/outfits.js"></script>
+<script src="../js/pets.js"></script>
+<script src="../js/pets/a.js"></script>
+<script src="../js/pets/b.js"></script>
 <script src="../js/hero-view.js"></script>
 <script src="../js/monster-art.js"></script>
 <script src="../js/more-monsters.js"></script>
+<script src="../js/boss-art.js"></script>
+<script src="../js/bosses.js"></script>
+<script src="../js/area2/mochi.js"></script>
+<script src="../js/area2/daruma.js"></script>
+<script src="../js/area2/koma.js"></script>
+<script src="../js/area2/kite.js"></script>
+<script src="../js/area2/monkey.js"></script>
+<script src="../js/area2/kadomatsu.js"></script>
+<script src="../js/area2/rabbit.js"></script>
+<script src="../js/area2/bell.js"></script>
+<script src="../js/area2/shishi.js"></script>
+<script src="../js/area2/tengu.js"></script>
+<script src="../js/area2/phoenix.js"></script>
+<script src="../js/area3/clione.js"></script>
+<script src="../js/area3/crab.js"></script>
+<script src="../js/area3/seal.js"></script>
+<script src="../js/area3/fugu.js"></script>
+<script src="../js/area3/squid.js"></script>
+<script src="../js/area3/puffin.js"></script>
+<script src="../js/area3/walrus.js"></script>
+<script src="../js/area3/octopus.js"></script>
+<script src="../js/area3/bear.js"></script>
+<script src="../js/area3/narwhal.js"></script>
+<script src="../js/area3/whale.js"></script>
 <script src="../js/scene.js"></script>
 <script src="../js/icons.js"></script>
 <script src="../js/fight-art.js"></script>
@@ -37,6 +67,10 @@
 <script src="../js/lobby.js"></script>
 <script src="../js/snowfight.js"></script>
 <script src="../js/tug.js"></script>
+<script src="../js/room-more.js"></script>
+<script src="../js/room/patterns.js"></script>
+<script src="../js/room/furniture.js"></script>
+<script src="../js/room/decor.js"></script>
 <script src="../js/home.js"></script>
 <script src="../js/reversi.js"></script>
 <script src="../js/fishing.js"></script>
@@ -46,8 +80,10 @@ const people=Array.from({length:+par.get('n')||16},(_,i)=>({id:1101+i*7,nick:[(i
   look:Object.fromEntries(LOOK_PARTS.map(p=>[p.key,/hat|back|face/.test(p.key)&&r()<.5?'none':any(p.list)]))}));
 for(const p of people)p.home=Object.fromEntries(HOME_SLOTS.map(s=>[s.key,any(s.items)[0]]));
 // pretend gold, to try the room with. In the game it will be the gold from practice
-let gold=500;const home={data:HomeCore.fresh(),save(){},purse:{gold:()=>gold,spend:n=>{gold-=n},earn:n=>{gold+=n}}};
-const look={...randomLook(),outfit:'parka',back:'none'};let nick=null,sq=null;
+let gold=+par.get('gold')||500;const home={data:HomeCore.fresh(),save(){},stage:()=>+par.get('stage')||12,purse:{gold:()=>gold,spend:n=>{gold-=n},earn:n=>{gold+=n}}};
+const look={...randomLook(),outfit:'parka',back:'none',pet:par.get('pet')||'none'};
+for(const kv of(par.get('use')||'').split(',').filter(Boolean)){const[k,v]=kv.split(':'),u=home.data.use;home.data.own.push(v);if(HomeCore.SURF.includes(k))u[k]=v;else{u.put=u.put.filter(p=>HomeCore.slotOf(p[0]).key!==k);if(v!=='none')u.put.push([v,...HomeCore.SPOT[k],1])}} /* ?use=wall:brick,decor:piano to look at things; ?pet=seal */
+let nick=null,sq=null;
 function start(){Square.choose(box,{look,lang,nick,leave:start,done:n=>{nick=n;rooms()}})}
 // online (Firebase) when it works; ?local=1, or no connection, joins windows on this computer instead
 let net=false;const link=(key,o)=>net?Live.cloud('square-'+key,o):Live.tabs('square.'+key,o);

@@ -244,7 +244,7 @@
   // ---- the village square: meeting others live through Firebase (js/live.js). Its files load the first time it is opened.
   // Only the nickname, look, mastered words and stage go out, never the student number. Gold is practice gold; nickname and room
   // are kept in the practice save (sq), so they follow the student to other devices.
-  const SQ_JS=['live','square-art','sled','square','lobby','snowfight','tug','home','reversi','fishing'];let sqReady=null,sqOpen=false;
+  const SQ_JS=['live','square-art','sled','square','lobby','snowfight','tug','room-more','room/patterns','room/furniture','room/decor','home','reversi','fishing'];let sqReady=null,sqOpen=false;
   function squareFiles(){
     const add=(tag,o)=>new Promise((ok,no)=>{const e=Object.assign(document.createElement(tag),o);e.onload=ok;e.onerror=no;document.head.append(e)});
     return sqReady||(sqReady=(async()=>{await add('link',{rel:'stylesheet',href:'css/square.css'});for(const f of SQ_JS)await add('script',{src:'js/'+f+'.js'})})().catch(e=>{sqReady=null;throw e}));
@@ -258,7 +258,7 @@
     const box=el('div','sq-host'),load=()=>PracticeCore.load(Store.get('prac.'+n)),put=f=>{const v=load();f(v);v.at=Date.now();Store.set('prac.'+n,v);Practice.reset()};
     const keep=o=>put(v=>{v.sq={...v.sq,...o,at:Date.now()}}),first=load().sq;
     const room={data:{own:Array.isArray(first.own)?first.own.slice():[],use:HomeCore.tidy(first.use)},save(){keep({own:room.data.own.slice(),use:{...room.data.use}})},
-      purse:{gold:()=>load().gold,spend:x=>put(v=>{const c=Math.min(v.gold,x);v.gold-=c;v.spent+=c}),earn:x=>put(v=>{v.gold+=x})}};
+      stage:()=>load().stage,purse:{gold:()=>load().gold,spend:x=>put(v=>{const c=Math.min(v.gold,x);v.gold-=c;v.spent+=c}),earn:x=>put(v=>{v.gold+=x})}};
     // the words of the student's next quiz, the same as practice
     const[lo,hi]=C.practiceRange(now().date,Store.quiz(n,now().date)),pool=WORDS.filter(w=>w.n>=lo&&w.n<=hi);
     const me=()=>{const v=load();return{id:'me',look:myLook(),nick:v.sq.nick,words:PracticeCore.mastered(v),stage:v.stage}};

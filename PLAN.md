@@ -411,3 +411,16 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   A pet stands beside the character on every screen (and jumps when it cheers), waits behind it in practice and hops at each attack,
   and trots behind it in the village square, where others see it. Chosen in My look (Pets tab); kept in the look as `pet`.
   Pictures are 28×24, facing right; check them with `node tools/test-pets.js`.
+- **Gold spent in shops stays spent across devices:** the save counts it (`spent`), and joining two saves takes it off again.
+- **Rooms, more to buy:** every place in the room now has 8 choices, shown 4 at a time (the arrows go through the pages).
+  New: walls brick, cherry blossoms, wave pattern, aurora; floors parquet, checkerboard, lawn, galaxy; rugs heart, moon, flower,
+  rainbow; corner beanbag, sofa, hammock, castle bed; lights paper lantern, mushroom lamp, lava lamp, neon star; decorations
+  Christmas tree, aquarium, piano, arcade game; on the wall hanging scroll, monster poster, mirror, world map; friends mochi, seal pup,
+  daruma, puffin. Drawn in `js/room/` (see `js/room-more.js`); prices are monsters' worth at the student's stage, like the clothes shop.
+- **Try-out page:** `tools/square.html?local=1` now has everything (pets, new clothes, areas 2–3). `node tools/room-shot.js OUT.png
+  "wall:brick,decor:piano"` takes a picture of a room with those things; `node tools/room-shot.js OUT.png "" seal` the square with a pet.
+- **Design your own room:** wall, floor and rug are chosen as before; everything else (beds, lights, decorations, wall pictures,
+  friends) is placed freely, up to 14 things, each once. Tap a thing to place it, then drag it anywhere, or use the arrows; Flip
+  turns floor things round (wall pictures never turn, some have writing); Put away takes it out. Saved as
+  `{wall,floor,rug,put:[[key,x,depth,facing],…]}`; old rooms turn into this with their things where they stood (`HomeCore.tidy`).
+  Visitors see the room but cannot move anything.

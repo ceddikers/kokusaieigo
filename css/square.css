@@ -236,3 +236,10 @@
 @media (max-width:799px),(max-height:480px){.busy .sf-top{left:5.6rem}}
 @media (max-height:480px){.busy .rv-top{padding-left:.375rem;padding-top:2.6rem}}
 .sq-pick h1.sq-taken{color:#ff8fa3}
+
+/* the room: a chosen thing can be moved, turned round or put away */
+.hm-row.hm-sel{grid-template-columns:auto 1fr;gap:.6rem}.hm-sel .sq-word{white-space:nowrap;text-align:left}
+.hm-row .hm-tip{margin-left:auto;font-size:.8rem;color:#c8d4f5;font-weight:700;text-align:right}
+.hm-move{display:grid;grid-template-columns:repeat(4,2.75rem) 1fr 1fr;gap:.4rem;margin:.5625rem 0 .625rem;align-items:stretch}
+.hm-move .hm-wide{grid-column:span 2}.hm-move .sq-step{min-height:2.75rem;font-size:1.3rem;padding:0}.hm-move .plain{min-height:2.75rem;font-size:.9rem;padding:0 .3rem}
+@media (max-width:350px){.hm-move{grid-template-columns:repeat(4,2.4rem) 1fr 1fr;gap:.3rem}.hm-move .plain{font-size:.8rem}}
