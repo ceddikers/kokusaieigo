@@ -219,3 +219,19 @@
 .land .sq-pick{flex-direction:row;gap:2rem;padding-top:3.5rem}.land .sq-pick .card{max-width:24rem}
 .land .sq-me{width:13rem;flex-basis:13rem}.land .sq-pick .sq-me .big-hero{width:13rem;height:14rem}
 .squat .sq-me{width:10rem;flex-basis:10rem}.squat .sq-pick .sq-me .big-hero{width:10rem;height:10.75rem}
+/* reversi on a wide screen: the board on the left, as big as fits, and the word beside it in a column of its own */
+@media (min-width:800px) and (min-height:481px) and (min-aspect-ratio:5/4){
+  .sled.rv{flex-direction:row}
+  .rv-low{width:clamp(22rem,32vw,29rem);height:auto;border-top:0;border-left:.25rem solid var(--red);padding:1.5rem 1.75rem;justify-content:center}
+  .rv-low .ask{flex:0 1 auto}.rv-low .choices{flex:0 1 auto;grid-template:repeat(4,minmax(3.25rem,4rem))/1fr;gap:.625rem}
+  .rv-low .sled-word{font-size:1.875rem;margin-bottom:1rem}.rv-low .rv-leave,.rv-low .rv-slow,.rv-low .main,.rv-low .plain:not(.choice){width:100%}
+  .rv-mid{margin:.75rem 1.5rem 1.25rem}.rv-top{max-width:46rem;padding:.75rem 1.5rem 0}
+}
+
+.sled-ask .ask{position:relative}.sq-hint{position:absolute;min-height:0;z-index:1;top:0;right:0;padding:.15rem .7rem .3rem;font-size:.9rem}.sled-ask .choice.out{opacity:.35;text-decoration:line-through}
+/* the way out of a game: top left, above the game, the same in every game */
+.sq-out{position:absolute;top:.4rem;left:.4rem;z-index:6;min-height:0;padding:.2rem .65rem .3rem;font-size:.85rem;font-weight:800;color:#fff;background:rgba(10,15,44,.8);border:.125rem solid #8fa9dd;cursor:pointer}
+/* the tops of the games make room for the Leave button */
+.busy .sled-bar{left:5.6rem}.busy .rv-top{padding-left:5.6rem}
+@media (max-width:799px),(max-height:480px){.busy .sf-top{left:5.6rem}}
+@media (max-height:480px){.busy .rv-top{padding-left:.375rem;padding-top:2.6rem}}

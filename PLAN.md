@@ -348,3 +348,18 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
     Suggested, not decided: start with one game with simple rules (checkers or reversi), chess after; answer a word
     question to make your move, so playing is still studying.
   - Not before 12/25. Decided: the leaderboard keeps student numbers, so nicknames are for fun, not for hiding who is who.
+
+## 12/15 evening: quiz first, hints, keyboard, test students
+- **Quiz first (your wish):** on quiz days (12/25–1/7), until today's quiz is done, Practice, the Square, Ranking, Words and My look are
+  greyed and locked with a padlock; a line says "Take today's quiz first." Messages still open. Teachers are never locked.
+- **Hint:** after two misses in a row, a small Hint button shows (practice and the square games). Choices: two wrong ones are crossed out.
+  Typed words: two more letters show. Its place is kept when hidden, so nothing moves.
+- **The game's keyboard (js/keys.js):** on touch screens, typed answers use a keyboard drawn by the game (letters, space, delete); the
+  phone's own keyboard stays closed, so nothing covers the question or moves. In practice it sits where the skills and shop are. Computers
+  keep their real keyboard (`?keys=1` shows it there too).
+- **Square words:** each student's games ask their next quiz's words, as in practice.
+- **Leave:** every square game has the same Leave button in its top-left corner, even mid-question.
+- **Reversi on wide screens:** big board on the left, the word and answers in a column on the right.
+- **Quiz counter:** said "/ 10" though the quiz has 15; now shows the real total.
+- **Test students 1141, 1241, 1341:** for checking the game. They play like students (locks, one quiz a day, class messages), but
+  their quizzes go to the Teachers tab marked "test student", never to Daily, Summary or the leaderboard. Needs Sheet version 10.

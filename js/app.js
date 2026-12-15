@@ -185,20 +185,22 @@
       return el('div','day'+(d===date?' now':'')+(r&&(r.done||r.fin)?' done':''),el('span','',+m+'/'+ +dd),el('b','',r&&(r.done||r.fin)?[Scene.star(true,''),el('span','',r.done?r.score:'')]:r?'…':''));
     }));
     const me=heroCanvas(myLook(),'big-hero',cheer===true&&'victory');if(cheer===true)view=()=>home();
+    // on a quiz day everything else waits until today's quiz is done (not for teachers)
+    const locked=quizFirst(date,q),shut=b=>{if(locked){b.disabled=true;b.classList.add('locked');const i=b.querySelector('.icon');if(i)i.replaceWith(icon('lock'));const sm=b.querySelector(':scope>small');if(sm)sm.remove()}return b};
     // the big button is what to do now: the quiz first, then practice
-    let soon=null;if(go)soon=tile('atk',t('practice'),practise,t('practiceRange',{r:pr}));else go=big('atk',t('practice'),t('practiceWords',{r:pr}),practise);
-    return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),button('sqgo',[icon('home'),el('span','',t('squareGo'))],square)),badge(),
-      el('div','menu',teacher()?button('mini teach',t('teachTools'),()=>show(teach)):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,
+    let soon=null;if(go)soon=shut(tile('atk',t('practice'),practise,t('practiceRange',{r:pr})));else go=big('atk',t('practice'),t('practiceWords',{r:pr}),practise);
+    return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),shut(button('sqgo',[icon('home'),el('span','',t('squareGo'))],square))),badge(),
+      el('div','menu',teacher()?button('mini teach',t('teachTools'),()=>show(teach)):locked&&msg==='about'?el('p','tag lock',t('quizFirst')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,
         el('div','tiles',soon||seen,
-          tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()});show(board)}),
-          tile('scroll',t('tileWords'),()=>show(book)),
-          tile('shirt',t('tileDress'),()=>show(creator,myLook(),'style')))),
+          shut(tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()});show(board)})),
+          shut(tile('scroll',t('tileWords'),()=>show(book))),
+          shut(tile('shirt',t('tileDress'),()=>show(creator,myLook(),'style'))))),
       el('section','ribbon card',el('h2','',t('days')),strip));
   }
 
   // practice keeps to the next quiz's words (see QuizCore.practiceRange)
-  const rangeText=r=>r[0]+'–'+r[1];
-  const practise=()=>{const{date}=now(),[a,b]=C.practiceRange(date,Store.quiz(num,date));Practice.open(num,myLook(),progress().quizzes,WORDS.filter(w=>w.n>=a&&w.n<=b));show(practice)};
+  const rangeText=r=>r[0]+'–'+r[1],quizFirst=(date,q)=>!teacher()&&date>=C.FIRST&&date<=C.LAST&&!(q&&(q.done||q.fin));
+  const practise=()=>{const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return show(home);const[a,b]=C.practiceRange(date,Store.quiz(num,date));Practice.open(num,myLook(),progress().quizzes,WORDS.filter(w=>w.n>=a&&w.n<=b));show(practice)};
   // ---- the village square: meeting others live through Firebase (js/live.js). Its files load the first time it is opened.
   // Only the nickname, look, mastered words and stage go out, never the student number. Gold is practice gold; nickname and room
   // are kept in the practice save (sq), so they follow the student to other devices.
@@ -208,6 +210,7 @@
     return sqReady||(sqReady=(async()=>{await add('link',{rel:'stylesheet',href:'css/square.css'});for(const f of SQ_JS)await add('script',{src:'js/'+f+'.js'})})().catch(e=>{sqReady=null;throw e}));
   }
   async function square(){
+    {const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return show(home)}
     if(sqOpen)return;sqOpen=true;const n=num,b=root.querySelector('.sqgo');if(b){b.disabled=true;b.classList.add('wait')}
     let ok=false;try{await squareFiles();ok=await Live.online()}catch(e){ok=false}
     if(b){b.disabled=false;b.classList.remove('wait')}
@@ -216,8 +219,8 @@
     const keep=o=>put(v=>{v.sq={...v.sq,...o,at:Date.now()}}),first=load().sq;
     const room={data:{own:Array.isArray(first.own)?first.own.slice():[],use:HomeCore.tidy(first.use)},save(){keep({own:room.data.own.slice(),use:{...room.data.use}})},
       purse:{gold:()=>load().gold,spend:x=>put(v=>{v.gold=Math.max(0,v.gold-x)}),earn:x=>put(v=>{v.gold+=x})}};
-    // the words of today's quiz, the same for everybody, so that a race asks everyone the same words
-    const[lo,hi]=C.practiceRange(now().date,null),pool=WORDS.filter(w=>w.n>=lo&&w.n<=hi);
+    // the words of the student's next quiz, the same as practice
+    const[lo,hi]=C.practiceRange(now().date,Store.quiz(n,now().date)),pool=WORDS.filter(w=>w.n>=lo&&w.n<=hi);
     const me=()=>{const v=load();return{id:'me',look:myLook(),nick:v.sq.nick,words:PracticeCore.mastered(v),stage:v.stage}};
     const out=()=>{if(!sqOpen)return;sqOpen=false;box.remove();root.hidden=false;sync(true,true);show(home)};
     const pick=()=>Square.choose(box,{look:myLook(),lang,nick:load().sq.nick||null,leave:out,done:k=>{keep({nick:k});rooms()}});
@@ -360,7 +363,7 @@
     };
     // the character walks from stone to stone towards the star
     const head=heroCanvas(myLook(),'walker');head.dataset.hero='';const at=(e,k)=>{e.style.left=k*10+'%';return e};
-    const top=el('div','walk',el('div','path',q.qs.map((_,k)=>at(el('i',k<i?'past':''),k)),Scene.star(true,'goal'),at(head,i))),count10=()=>el('span','q',t('q',{i:i+1}));
+    const top=el('div','walk',el('div','path',q.qs.map((_,k)=>at(el('i',k<i?'past':''),k)),Scene.star(true,'goal'),at(head,i))),count10=()=>el('span','q',t('q',{i:i+1,n:q.qs.length}));
     top.setAttribute('aria-hidden','true');
     if(cur.k==='type'){
       const inp=el('input','answer');
@@ -373,7 +376,7 @@
       const hint=el('p','slots',slots.map(c=>el('span',c==='_'?'gap':'',c===' '?' ':c==='_'?'':c)));
       hint.setAttribute('aria-label',slots.join('').replace(/_.*/,'')+'…, '+count);
       const form=el('form','card typing',count10(),el('div','split',el('div','',el('h1','',t('typeIt')),meanings(w)),
-        el('div','',hint,el('p','soft mid count',count),inp,go,button('plain',t('skip'),()=>answer('')))));
+        el('div','',hint,el('p','soft mid count',count),inp,go,Keys.make(inp,lang),button('plain',t('skip'),()=>answer('')))));
       form.onsubmit=e=>{e.preventDefault();if(inp.value.trim())answer(inp.value.trim())};
       return el('div','quiz',form,top);
     }

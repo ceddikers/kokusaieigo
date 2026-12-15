@@ -6,7 +6,7 @@ ok('1000 words, 401-1400, in order',()=>{A.equal(W.length,1000);W.forEach((w,i)=
 ok('14 quiz days',()=>{A.equal(C.days.length,14);A.equal(C.days[0],C.FIRST);A.equal(C.days[13],C.LAST)});
 ok('student numbers',()=>{
   const g=[];for(let i=0;i<10000;i++){const s=String(i).padStart(4,'0');if(C.validNumber(s))g.push(s)}
-  A.equal(g.length,123);A(g.includes('0001')&&g.includes('0003')&&!g.includes('0004')&&!g.includes('0000')&&C.isTest('0002')&&!C.isTest('1101')&&g.includes('1101')&&g.includes('1340')&&!g.includes('1100')&&!g.includes('1141'))});
+  A.equal(g.length,126);A(g.includes('0001')&&g.includes('0003')&&!g.includes('0004')&&!g.includes('0000')&&C.isTest('0002')&&!C.isTest('1101')&&g.includes('1101')&&g.includes('1340')&&!g.includes('1100')&&g.includes('1141')&&g.includes('1341')&&!g.includes('1142')&&C.isTry('1241')&&!C.isTry('1140')&&!C.isTest('1141'))});
 ok('every student and day: 15 from that day\'s words (8 typed, 7 blank), classmates differ, same when opened again',()=>{
   const nums=[];for(let i=0;i<10000;i++){const s=String(i).padStart(4,'0');if(C.validNumber(s))nums.push(s)}
   let shared=0,pairs=0;
@@ -43,6 +43,10 @@ G.setup();G.setup();
 ok('sheet: start, then finish, fills one row and the summary',()=>{
   A(send(st('1101','attempt-aaaa')).ok);A.equal(cell(1101),'started');
   A(send(fi('1101','attempt-aaaa',7)).ok);A.equal(tabs.Daily.c.length,2);A.equal(tabs.Daily.c[1][3],7);A.equal(cell(1101),7)});
+ok('sheet: a test student (1141) plays like a student but is kept in the Teachers tab, out of Daily and Summary',()=>{
+  const reg=send({act:'register',num:'1141',pin:'4826'});A(reg.ok&&reg.pin==='4826');A.equal(send({act:'register',num:'1141',pin:'4826'}).error,'taken');
+  const daily=tabs.Daily.c.length;const p={pin:'4826'};A(send({...st('1141','attempt-tttt'),...p}).ok);A(send({...fi('1141','attempt-tttt',9),...p}).ok);A(send({...st('1141','attempt-uuuu'),...p}).taken);
+  A.equal(tabs.Daily.c.length,daily);A(!tabs.Summary.c.some(r=>r[0]===1141||r[0]==='1141'));const row=tabs.Teachers.c.find(r=>r[0]===1141||r[0]==='1141');A(row&&row[3]===9&&row[7]==='test student')});
 ok('sheet: second device is refused, resending changes nothing',()=>{
   A(send(st('1101','attempt-bbbb')).taken);send(fi('1101','attempt-aaaa',10));send(st('1101','attempt-aaaa'));
   A.equal(tabs.Daily.c.length,2);A.equal(cell(1101),7)});
@@ -50,7 +54,7 @@ ok('sheet: an offline second try is logged and flagged, and does not replace the
   send(st('1101','attempt-cccc',{late:true}));send(fi('1101','attempt-cccc',10));
   A.equal(tabs.Daily.c.length,3);A.match(tabs.Daily.c[2][7],/SECOND TRY/);A.equal(cell(1101),7)});
 ok('sheet: bad messages are refused',()=>{
-  for(const m of[st('1141','attempt-dddd'),st('1102','attempt-dddd',{date:'2026-12-01'}),{act:'x'},null])A.equal(send(m).ok,false);
+  for(const m of[st('1142','attempt-dddd'),st('1102','attempt-dddd',{date:'2026-12-01'}),{act:'x'},null])A.equal(send(m).ok,false);
   A.equal(tabs.Daily.c.length,3)});
 ok('sheet: typed text never becomes a formula',()=>A.equal(G.text('=1+1'),"'=1+1"));
 // practice: saved, joined between devices, and shown on the board

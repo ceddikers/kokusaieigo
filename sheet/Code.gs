@@ -15,13 +15,17 @@ var TEACHER_NAMES = { '0001': 'Bill', '0002': 'Ando', '0003': 'Ikemoto' };
 // 0001-0003 are test numbers for teachers. They get their own rows at the bottom, written as text so they keep their zeros,
 // and never show on the leaderboard. Delete those rows when the game is over.
 function isTest(n) { return /^000[123]$/.test(String(n)); }
+// 1141, 1241 and 1341 are test students: they play exactly like students, but their quizzes go to the Teachers tab
+// marked 'test student', and they never show in Summary or on the leaderboard. No real student has these numbers.
+function isTry(n) { return /^1[123]41$/.test(String(n)); }
+function apart(n) { return isTest(n) || isTry(n); }
 function numCell(n) { return isTest(n) ? String(n) : +n; }
-// The row for this number; a test number's row is made the first time it is needed.
+// The row for this number; a teacher's or test student's row is made the first time it is needed.
 function rowFor(s, num) {
   var r = rowOf(s, num);
-  if (r || !isTest(num)) return r;
+  if (r || !apart(num)) return r;
   r = s.getLastRow() + 1;
-  s.getRange(r, 1).setNumberFormat('@').setValue(String(num));
+  if (isTest(num)) s.getRange(r, 1).setNumberFormat('@').setValue(String(num)); else s.getRange(r, 1).setValue(+num);
   return r;
 }
 // A new row in the Daily tab, with a test number kept as text.
@@ -68,7 +72,7 @@ function setup() {
   progress();
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 9 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 10 }); }
 
 function doPost(e) {
   var m;
@@ -93,7 +97,7 @@ function doPost(e) {
 
 function valid(m) {
   if (m.act === 'board') return true;
-  if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num)) && !isTest(m.num)) return false;
+  if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num)) && !apart(m.num)) return false;
   if (m.act === 'peek' || m.act === 'mail') return true;
   if (m.act === 'send') return isTest(m.num) && typeof m.text === 'string' && /^(all|c[123]|\d{4})$/.test(String(m.to));
   if (m.act === 'unsend') return isTest(m.num) && /^\d{10,16}$/.test(String(m.id));
@@ -119,7 +123,7 @@ function teacherTab() {
   return t;
 }
 function look(m) {
-  var d = isTest(m.num) ? teacherTab() : SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Daily');
+  var d = apart(m.num) ? teacherTab() : SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Daily');
   var rows = d.getLastRow() > 1 ? d.getRange(2, 1, d.getLastRow() - 1, ID_COL).getValues() : [];
   var out = { sheet: d, row: 0, other: false };
   for (var i = 0; i < rows.length; i++) {
@@ -132,11 +136,11 @@ function look(m) {
 function start(m) {
   var f = look(m);
   if (f.row) return { ok: true };
-  var teacher = isTest(m.num);
+  var teacher = isTest(m.num), tried = isTry(m.num);
   if (f.other && !m.late && !teacher) return { ok: true, taken: true };
-  var note = teacher ? TEACHER_NAMES[m.num] + (f.other ? ', again' : '') : f.other ? 'SECOND TRY (started offline)' : m.late ? 'started offline' : '';
+  var note = teacher ? TEACHER_NAMES[m.num] + (f.other ? ', again' : '') : tried ? 'test student' : f.other ? 'SECOND TRY (started offline)' : m.late ? 'started offline' : '';
   addRow(f.sheet, [numCell(m.num), m.date, +m.hour, '', 'started', when(m.at), '', note, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', when(), m.id], m.num);
-  if (!f.other && !teacher) mark(m, 'started');
+  if (!f.other && !teacher && !tried) mark(m, 'started');
   return { ok: true };
 }
 
@@ -144,12 +148,12 @@ function finish(m) {
   var f = look(m);
   if (f.status === 'finished') return { ok: true };
   var score = m.items.filter(function (q) { return q.ok === true; }).length;
-  var teacher = isTest(m.num);
-  var note = f.row ? f.note : teacher ? TEACHER_NAMES[m.num] + (f.other ? ', again' : '') : f.other ? 'SECOND TRY' : '';
+  var teacher = isTest(m.num), tried = isTry(m.num);
+  var note = f.row ? f.note : teacher ? TEACHER_NAMES[m.num] + (f.other ? ', again' : '') : tried ? 'test student' : f.other ? 'SECOND TRY' : '';
   var row = [numCell(m.num), m.date, +m.hour, score, 'finished', when(m.started), when(m.at), note]
     .concat(m.items.map(function (q) { return text(q.ok === true ? q.w + ' ○' : q.w + ' × (' + (q.a || '-') + ')'); }), [when(), m.id]);
   if (f.row) f.sheet.getRange(f.row, 1, 1, row.length).setValues([row]); else addRow(f.sheet, row, m.num);
-  if (!teacher && String(note).indexOf('SECOND TRY') < 0) mark(m, score);
+  if (!teacher && !tried && String(note).indexOf('SECOND TRY') < 0) mark(m, score);
   return { ok: true };
 }
 
@@ -371,7 +375,7 @@ function board() {
   s.getRange(3, 1, students().length, quizDays().length + 1).getValues().forEach(function (r) {
     done[r[0]] = r.slice(1).filter(function (v) { return typeof v === 'number'; }).length;
   });
-  var rows = p.getRange(2, 1, Math.max(1, p.getLastRow() - 1), 9).getValues().filter(function (r) { return r[8] > 0 && !isTest(r[0]); }).map(function (r) {
+  var rows = p.getRange(2, 1, Math.max(1, p.getLastRow() - 1), 9).getValues().filter(function (r) { return r[8] > 0 && !apart(r[0]); }).map(function (r) {
     return [+r[0], +r[1], +r[2], +r[3], done[r[0]] || 0, JSON.parse(r[7])];
   });
   var out = { ok: true, rows: rows };

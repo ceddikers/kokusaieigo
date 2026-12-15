@@ -99,7 +99,8 @@ const Practice=(()=>{
     const again=button('again',[icon('crown'),el('span','',t('fightBoss'))],()=>{if(P.s.grind&&R.retry(s)){save();swap();side()}});
     const luck=el('div','luck',icon('star'),el('span','')),odds=x=>(x*100).toFixed(2)+'%';let odd=0; // the chance of a big move on the next hit
     const arena=el('section','arena',canvas,mark,el('div','hud me',level,life,xp,luck),el('div','hud them',foeName,foe,rage),stage,streak,purse,again,toast,el('div','sweep'));
-    const ask=el('section','card ask'),skills=el('div','skills'),shop=el('div','shop');
+    // keys: where the game's keyboard goes for a typed word, over the skills and shop, so the question card keeps its size
+    const ask=el('section','card ask'),skills=el('div','skills'),shop=el('div','shop'),keys=el('div','pkeys');
 
     const power=Object.keys(R.SKILLS).map(k=>{const f=el('i','fill'),small=el('small',''),b=button('skill '+k,[f,icon(k),el('span','lab',el('span','',t('short_'+k)),small)],()=>{
       if(!R.ready(s,k)||k==='cocoa'&&P.life>=R.maxHp(s))return;s.charge[k]=0;P.queue.push([k,k==='frost'?R.frostHit(s,P.streak):0]);save();side()});return{k,b,f,small}});
@@ -140,12 +141,12 @@ const Practice=(()=>{
     let fitted=false;const fit=()=>{const p=ask.querySelector('.prompt');if(p&&p.clientHeight!==fitted&&fitBox(p))fitted=p.clientHeight},refit=()=>{if(ask.isConnected)fitted=false;else removeEventListener('resize',refit)};addEventListener('resize',refit);
     const clear=()=>{clearTimeout(P.wait)};
     function next(){
-      clear();const n=R.pick(s,P.pool||WORDS,P.recent,Math.random);P.recent=P.recent.concat(n).slice(-8);P.q=R.question(s,n,WORDS,SENTENCES,Math.random);P.phase='ask';P.q.time=R.seconds(s,P.q);P.ice=P.timed&&R.frozen(s);if(P.ice)Sound.play('sparkle');
+      clear();const n=R.pick(s,P.pool||WORDS,P.recent,Math.random);P.recent=P.recent.concat(n).slice(-8);P.q=R.question(s,n,WORDS,SENTENCES,Math.random);P.phase='ask';P.hint=null;P.q.time=R.seconds(s,P.q);P.ice=P.timed&&R.frozen(s);if(P.ice)Sound.play('sparkle');
       P.deadline=0;if(P.timed&&!P.ice){const ms=P.q.time*1000;if(shelf.hidden)P.deadline=Date.now()+ms+scene();else held=ms}draw();
     }
     function done(given){
       if(P.phase!=='ask'||!shelf.hidden)return;const q=P.q,ok=q.k==='type'?QuizCore.typedRight(word.get(q.n),given||''):given===q.n,late=given===null;
-      P.phase=ok?'right':'wrong';Sound.play(ok?'right':late?'late':'wrong',P.streak+1);P.given=given;const kept=!ok&&P.streak>1&&R.useGuard(s);P.streak=ok?P.streak+1:kept?P.streak:0;if(kept)P.news.push(['streakSaved',{n:P.streak}]);if(ok&&P.streak%PASSIVES.fire.every===0)P.fifth=true;P.deadline=0;P.timed=!late;
+      P.miss=ok?0:(P.miss||0)+1;P.phase=ok?'right':'wrong';Sound.play(ok?'right':late?'late':'wrong',P.streak+1);P.given=given;const kept=!ok&&P.streak>1&&R.useGuard(s);P.streak=ok?P.streak+1:kept?P.streak:0;if(kept)P.news.push(['streakSaved',{n:P.streak}]);if(ok&&P.streak%PASSIVES.fire.every===0)P.fifth=true;P.deadline=0;P.timed=!late;
       const out=earning(()=>R.answer(s,q,ok,P.streak,Date.now()));save();
       if(out.levels){P.life=R.maxHp(s);P.news.push(['levelUp',{n:s.level}])}for(const k of out.skills)P.news.push(['newSkill',{x:TEXT['skill_'+k]}]);
       if(ok){const hit=R.wordHit(s,P.streak),w=P.queue.find(x=>x[0]==='word');P.life=Math.min(R.maxHp(s),P.life+R.maxHp(s)*.04);w?w[1]+=hit:P.queue.push(['word',hit]);P.wait=setTimeout(()=>{if(ask.isConnected)next()},650)}
@@ -155,7 +156,10 @@ const Practice=(()=>{
     function draw(){
       const q=P.q,w=word.get(q.n),over=P.phase!=='ask',S=q.k==='blank'&&sent.get(q.n),kids=[];
       const star=el('span','stars-left','★'.repeat(R.stars(s,q.n))+'☆'.repeat(3-R.stars(s,q.n)));star.setAttribute('aria-label',t('wordStars',{n:R.stars(s,q.n)}));
-      kids.push(el('div','ask-top',clock,el('div','line',el('h1','',t('ask_'+q.k)),star)));
+      // after two misses in a row a hint is offered: two wrong choices go, or more letters of the word show. Its place is kept, so nothing moves
+      const tip=button('mini hint',t('hint'),()=>{if(P.phase!=='ask'||P.hint)return;P.hint=q.k==='type'?'letters':QuizCore.shuffle(q.c.filter(n=>n!==q.n),Math.random).slice(0,2);Sound.play('sparkle');tip.disabled=true;hinted()});
+      tip.style.visibility=!over&&(P.miss||0)>=2?'':'hidden';tip.disabled=!!P.hint;
+      kids.push(el('div','ask-top',clock,el('div','line',el('h1','',t('ask_'+q.k)),tip,star)));
       const body=el('div',''),reply=el('div','reply');
       if(q.k==='ej')body.append(Object.assign(el('p','word-big',w.w),{lang:'en'}));
       else if(S){const[a,b]=S.en.split('____'),e=el('p','en',a,el('span','blank',over?w.w:' '),b),j=el('p','ja',S.ja);e.lang='en';j.lang='ja';body.append(e,j)}
@@ -165,18 +169,22 @@ const Practice=(()=>{
         const inp=el('input','answer');Object.assign(inp,{type:'text',autocomplete:'off',spellcheck:false,maxLength:40,enterKeyHint:'go',disabled:over,value:over?(P.given||''):''});
         for(const[k,v]of[['autocorrect','off'],['autocapitalize','none'],['lang','en'],['aria-label',t('typeIt')]])inp.setAttribute(k,v);
         const go=Object.assign(el('button','main',t('answerIt')),{type:'submit',disabled:true});inp.oninput=()=>{go.disabled=!inp.value.trim()};
-        body.append(el('p','slots',QuizCore.slots(w).map(c=>el('span',c==='_'?'gap':'',c===' '?' ':c==='_'?'':c))));const f=el('form','typed',inp,go,button('plain',t('skip'),()=>done('')));
+        body.append(el('p','slots',QuizCore.slots(P.hint&&!over?{...w,h:Math.min(QuizCore.letters(w)-1,(w.h||1)+2)}:w).map(c=>el('span',c==='_'?'gap':'',c===' '?' ':c==='_'?'':c))));const pad=over?null:Keys.make(inp,lang),f=el('form','typed',inp,go,button('plain',t('skip'),()=>done('')));keys.replaceChildren(...(pad?[pad]:[]));
         f.onsubmit=e=>{e.preventDefault();if(inp.value.trim())done(inp.value.trim())};inp.classList.toggle('good',P.phase==='right');reply.append(f);if(!over)setTimeout(()=>inp.isConnected&&inp.focus({preventScroll:true}));
       }else{
         const opts=q.c.map((n,i)=>{const b=button('choice k'+i+((q.k==='ej'&&R.brief(word.get(n)).length>7)?' tight':''),[el('span','key',i+1),q.k==='ej'?el('span','lab',R.brief(word.get(n))):wordLabel(word.get(n).w)],()=>done(n));b.lang=q.k==='ej'?'ja':'en';b.disabled=over;if(over&&n===q.n)b.classList.add('good');else if(over&&n===P.given)b.classList.add('bad');return b});
         reply.append(el('div','choices',opts));
+      }
+      function hinted(){
+        if(q.k==='type'){const p=reply.parentNode&&ask.querySelector('.slots');if(p)p.replaceChildren(...QuizCore.slots({...w,h:Math.min(QuizCore.letters(w)-1,(w.h||1)+2)}).map(c=>el('span',c==='_'?'gap':'',c===' '?' ':c==='_'?'':c)))}
+        else for(const b of ask.querySelectorAll('.choice'))if(P.hint.includes(q.c[[...b.parentNode.children].indexOf(b)])){b.disabled=true;b.classList.add('out')}
       }
       if(P.phase==='wrong'){
         // the answer takes the place of the choices, so the card never changes size
         const b=button('main',t('next'),next),mine=P.given===null?t('timeUp'):P.given===''?'':q.k==='type'?P.given:q.k==='ej'?R.brief(word.get(P.given)):word.get(P.given).w;b.dataset.focus='';
         reply.replaceChildren(el('div','told',el('p','',mine&&el('span',P.given===null?'late':'mine',mine),el('b','answer-word',q.k==='ej'?R.brief(w):w.w)),b));
       }
-      ask.classList.toggle('ok',P.phase==='right');ask.classList.toggle('no',P.phase==='wrong');ask.replaceChildren(...kids);const f=ask.querySelector('[data-focus]');if(f&&ask.isConnected)f.focus({preventScroll:true});
+      ask.classList.toggle('ok',P.phase==='right');ask.classList.toggle('no',P.phase==='wrong');if(q.k!=='type'||over)keys.replaceChildren();if(ask.parentNode)ask.parentNode.classList.toggle('keyed',!!keys.firstChild);ask.replaceChildren(...kids);if(P.hint&&!over&&q.k!=='type')hinted();const f=ask.querySelector('[data-focus]');if(f&&ask.isConnected)f.focus({preventScroll:true});
       fitted=false;fit()
     }
 
@@ -195,7 +203,7 @@ const Practice=(()=>{
     const timer=setInterval(()=>{if(!canvas.isConnected||canvas.closest('.leaving')){clearInterval(timer);clear();save();return}if(document.hidden)return;step();paint()},50);
     if(!P.q||P.phase!=='ask')next();else draw();
     paint();
-    return el('div','practice',arena,ask,skills,shop,shelf,opener,button('exit',t('exit'),leave));
+    return el('div','practice'+(keys.firstChild?' keyed':''),arena,ask,skills,shop,keys,shelf,opener,button('exit',t('exit'),leave));
   }
   return{open,view,reset(){P=null},peek:()=>P};
 })();

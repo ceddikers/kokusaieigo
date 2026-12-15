@@ -25,15 +25,17 @@ el(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;e
 button(cls,kids,fn){const b=SquareTools.el('button',cls,kids);b.type='button';b.onclick=fn;return b},
 // one word with four answers. done(right) is told once; pick(true or false) answers it, for tests
 ask(words,lang,done,any=Math.random){
-  const{el,button}=SquareTools,w=words[Math.floor(any()*words.length)],je=any()<.5,opts=QuizCore.shuffle([w,...PracticeCore.wrong(w,words,null,any)],any),text=x=>je?x.w:PracticeCore.brief(x);let over=false;
+  const{el,button}=SquareTools,offer=SquareTools.miss>=2,w=words[Math.floor(any()*words.length)],je=any()<.5,opts=QuizCore.shuffle([w,...PracticeCore.wrong(w,words,null,any)],any),text=x=>je?x.w:PracticeCore.brief(x);let over=false;
   const list=opts.map((x,i)=>{const b=button('choice'+(text(x).length>(je?11:8)?' tight':''),[el('span','key',i+1),el('span','lab',text(x))],()=>choose(i));b.lang=je?'en':'ja';return b}),head=el('p','sled-word',je?PracticeCore.brief(w):w.w),card=el('div','ask',head,el('div','choices',list));head.lang=je?'ja':'en';
-  function choose(i){if(over)return;over=true;list.forEach((b,k)=>{b.disabled=true;if(opts[k]===w)b.classList.add('good');else if(k===i)b.classList.add('bad')});if(opts[i]===w)SquareTools.rights++;done(opts[i]===w)}
+  // after two misses in a row: a hint that takes away two wrong answers
+  if(offer){const tip=button('mini sq-hint',SquareTools.lang?'ヒント':'Hint',()=>{tip.disabled=true;QuizCore.shuffle(opts.map((x,k)=>k).filter(k=>opts[k]!==w),Math.random).slice(0,2).forEach(k=>{list[k].disabled=true;list[k].classList.add('out')})});card.append(tip)}
+  function choose(i){if(over)return;over=true;SquareTools.miss=opts[i]===w?0:SquareTools.miss+1;list.forEach((b,k)=>{b.disabled=true;if(opts[k]===w)b.classList.add('good');else if(k===i)b.classList.add('bad')});if(opts[i]===w)SquareTools.rights++;done(opts[i]===w)}
   const onKey=e=>{if(!card.isConnected||over)removeEventListener('keydown',onKey);else if(/^[1-4]$/.test(e.key)&&!e.repeat){e.preventDefault();choose(e.key-1)}};addEventListener('keydown',onKey);
   card.show=()=>{over=true;list.forEach((b,k)=>{b.disabled=true;if(opts[k]===w)b.classList.add('good')})}; // too late: only show the answer
   card.q={w,opts};card.pick=ok=>choose(ok?opts.indexOf(w):opts.findIndex(x=>x!==w));return card;
 },
 // Gold for playing: 2 for each right answer, 10 more for winning. rights counts them until they are paid; pay is set by the square
-rights:0,pay:null,
+rights:0,pay:null,miss:0,lang:0,
 earned(won=false){const n=SquareTools.rights*2+(won?10:0);SquareTools.rights=0;if(n&&SquareTools.pay)SquareTools.pay(n);return SquareTools.pay?n:0},
 // the end of a game: what you earned shows on the picture, and a win gets paper snow
 ending(stage,won,lang=0){
@@ -178,6 +180,7 @@ const Square=(()=>{
   // live: from js/live.js, for seeing and playing with others who are there right now (or null). words: for the games. room: which of ROOMS.
   // home: your own room {data:{own,use},save(),purse:{gold(),spend(n)}}
   function open(box,{me,people,lang=0,live=null,words=[],room=0,home=null,leave}){
+    SquareTools.lang=lang;SquareTools.miss=0;
     const t=(k,v={})=>SQ_TEXT[k][lang].replace(/\{(\w)\}/g,(_,x)=>v[x]),nick=n=>NICK.adj[n[0]][lang]+(lang?'':' ')+NICK.animal[n[1]][lang];
     const A=draw(),floor=groundOf(room),still=matchMedia('(prefers-reduced-motion: reduce)').matches,view=el('canvas','sq-view'),g=view.getContext('2d'),tags=el('div','sq-tags'),toast=el('div','toast sq-toast'),who=el('div','sq-who');
     const make=p=>{const look=cleanLook(p.look);return{...p,seed:seedOf(p.id),pics:picsOf(look),look,top:0}}; // top: how tall, hat and all (measured when first drawn)
@@ -263,7 +266,9 @@ const Square=(()=>{
     function sit(l,kind){const s=freeAt(l,kind);walk=null;self.go=null;self.rest='';[self.x,self.y]=out(s);self.face=s[2];tell()}
     function play(G,more){
       if(game||!words.length||SquareTools.wiping)return;walk=null;self.go=null;keys.clear();menu.hidden=true;tell();
-      SquareTools.wipe(()=>{if(!running)return;paused=true;root.classList.add('busy');SquareTools.rights=0;SquareTools.pay=own.purse.earn?n=>own.purse.earn(n):null;game=G.open(root,{room,me:{nick:me.nick,look:self.look},lang,live,words,nickOf:nick,tidy,...more,leave:()=>{game=null;paused=false;root.classList.remove('busy');const n=SquareTools.earned();if(n){say(t('gold',{n}));hear('gold')}tell();view.focus({preventScroll:true})}})});
+      SquareTools.wipe(()=>{if(!running)return;paused=true;root.classList.add('busy');SquareTools.rights=0;SquareTools.pay=own.purse.earn?n=>own.purse.earn(n):null;game=G.open(root,{room,me:{nick:me.nick,look:self.look},lang,live,words,nickOf:nick,tidy,...more,leave:()=>{out.remove();game=null;paused=false;root.classList.remove('busy');const n=SquareTools.earned();if(n){say(t('gold',{n}));hear('gold')}tell();view.focus({preventScroll:true})}});
+        // one way out of every game, always in the same corner, even in the middle of a question (the room has its own)
+        const out=button('sq-out',['‹ ',['Leave','やめる'][lang]],()=>{if(game)game.quit()});if(game&&G!==Home)root.append(out)});
     }
     const unhear=live?live.on(heard):()=>{};
     function close(){if(!running)return;if(game)game.quit();running=false;unhear();if(live)live.close()}
