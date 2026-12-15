@@ -10,7 +10,8 @@ var PROGRESS = ['Student', 'Words mastered', 'Stage', 'Level', 'Questions answer
 // Column K of the Progress tab: each student's PIN, made when they register. Clear a cell to let that number register again.
 var PIN_COL = 11, TRIES = 5, LOCK_SECONDS = 600;
 
-// 0001-0003 are the teachers' numbers (Bill, Ando, Ikemoto).
+// 0001-0003 are the teachers' numbers. Their quizzes go to their own Teachers tab, never to Daily or Summary.
+var TEACHER_NAMES = { '0001': 'Bill', '0002': 'Ando', '0003': 'Ikemoto' };
 // 0001-0003 are test numbers for teachers. They get their own rows at the bottom, written as text so they keep their zeros,
 // and never show on the leaderboard. Delete those rows when the game is over.
 function isTest(n) { return /^000[123]$/.test(String(n)); }
@@ -102,8 +103,18 @@ function valid(m) {
 }
 
 // Finds this attempt's row, and whether the student has another attempt that day.
+// The teachers' quizzes: same columns as Daily, with the teacher's name in Note.
+function teacherTab() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), t = ss.getSheetByName('Teachers');
+  if (t) return t;
+  t = ss.insertSheet('Teachers');
+  t.getRange(1, 1, 1, HEAD.length).setValues([['Teacher'].concat(HEAD.slice(1))]).setFontWeight('bold');
+  t.getRange('A:B').setNumberFormat('@');
+  t.setFrozenRows(1);
+  return t;
+}
 function look(m) {
-  var d = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Daily');
+  var d = isTest(m.num) ? teacherTab() : SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Daily');
   var rows = d.getLastRow() > 1 ? d.getRange(2, 1, d.getLastRow() - 1, ID_COL).getValues() : [];
   var out = { sheet: d, row: 0, other: false };
   for (var i = 0; i < rows.length; i++) {
@@ -118,9 +129,9 @@ function start(m) {
   if (f.row) return { ok: true };
   var teacher = isTest(m.num);
   if (f.other && !m.late && !teacher) return { ok: true, taken: true };
-  var note = f.other ? (teacher ? 'teacher, again' : 'SECOND TRY (started offline)') : m.late ? 'started offline' : '';
+  var note = teacher ? TEACHER_NAMES[m.num] + (f.other ? ', again' : '') : f.other ? 'SECOND TRY (started offline)' : m.late ? 'started offline' : '';
   addRow(f.sheet, [numCell(m.num), m.date, +m.hour, '', 'started', when(m.at), '', note, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', when(), m.id], m.num);
-  if (!f.other || teacher) mark(m, 'started');
+  if (!f.other && !teacher) mark(m, 'started');
   return { ok: true };
 }
 
@@ -128,11 +139,12 @@ function finish(m) {
   var f = look(m);
   if (f.status === 'finished') return { ok: true };
   var score = m.items.filter(function (q) { return q.ok === true; }).length;
-  var note = f.row ? f.note : f.other ? (isTest(m.num) ? 'teacher, again' : 'SECOND TRY') : '';
+  var teacher = isTest(m.num);
+  var note = f.row ? f.note : teacher ? TEACHER_NAMES[m.num] + (f.other ? ', again' : '') : f.other ? 'SECOND TRY' : '';
   var row = [numCell(m.num), m.date, +m.hour, score, 'finished', when(m.started), when(m.at), note]
     .concat(m.items.map(function (q) { return text(q.ok === true ? q.w + ' ○' : q.w + ' × (' + (q.a || '-') + ')'); }), [when(), m.id]);
   if (f.row) f.sheet.getRange(f.row, 1, 1, row.length).setValues([row]); else addRow(f.sheet, row, m.num);
-  if (String(note).indexOf('SECOND TRY') < 0) mark(m, score);
+  if (!teacher && String(note).indexOf('SECOND TRY') < 0) mark(m, score);
   return { ok: true };
 }
 
