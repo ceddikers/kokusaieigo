@@ -13,7 +13,7 @@ const QuizCore=(()=>{
   function shuffle(list,r){const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
   const pad=n=>String(n).padStart(2,'0');
   const dateOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-  // 0001-0003 are for teachers trying the game: nothing they do is sent, and the quiz is open on any day
+  // 0001-0003 are for teachers trying the game: the quiz is open on any day, and they never show on the leaderboard
   const isTest=s=>/^000[123]$/.test(s),validNumber=s=>/^1[123](0[1-9]|[123]\d|40)$/.test(s)||isTest(s);
   // The same date and hour always give the same 10 questions, whoever asks.
   function makeQuiz(date,hour,words,sentences){

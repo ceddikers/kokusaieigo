@@ -68,7 +68,7 @@ const TEXT={
  home:['Back to start','最初の画面へ'],
  saved:['Your result was sent to your teacher.','結果を先生に送信しました。'],
  saving:['Your result is saved on this device. It will be sent when you are online.','結果はこの端末に保存されています。オンラインになると送信されます。'],
- testSent:['Test number: nothing was sent to the teacher.','テスト番号：先生には送信されません。'],testHome:['Test number: nothing is sent. Sign in again to start over.','テスト番号：送信されません。入り直すと最初からです。'],
+testHome:['Test number: the quiz is open on any day.','テスト番号：小テストはいつでも受けられます。'],
  noSheet:['Test version: results are not being sent yet.','テスト版：結果はまだ送信されません。'],
 };
 const POS={名:['noun','名詞'],自:['verb','自動詞'],他:['verb','他動詞'],動:['verb','動詞'],形:['adjective','形容詞'],副:['adverb','副詞'],前:['preposition','前置詞'],助:['helping verb','助動詞'],熟:['phrase','熟語']};

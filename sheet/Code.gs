@@ -9,6 +9,24 @@ var ID_COL = 20;
 // One row per student. Save is the game's own data: leave it alone. The rest is for reading.
 var PROGRESS = ['Student', 'Words mastered', 'Stage', 'Level', 'Questions answered', 'Right answers', 'Last played', 'Look', 'Rev', 'Save'];
 
+// 0001-0003 are test numbers for teachers. They get their own rows at the bottom, written as text so they keep their zeros,
+// and never show on the leaderboard. Delete those rows when the game is over.
+function isTest(n) { return /^000[123]$/.test(String(n)); }
+function numCell(n) { return isTest(n) ? String(n) : +n; }
+// The row for this number; a test number's row is made the first time it is needed.
+function rowFor(s, num) {
+  var r = rowOf(s, num);
+  if (r || !isTest(num)) return r;
+  r = s.getLastRow() + 1;
+  s.getRange(r, 1).setNumberFormat('@').setValue(String(num));
+  return r;
+}
+// A new row in the Daily tab, with a test number kept as text.
+function addRow(s, row, num) {
+  s.appendRow(row);
+  if (isTest(num)) s.getRange(s.getLastRow(), 1).setNumberFormat('@').setValue(String(num));
+}
+
 function quizDays() {
   var out = [];
   for (var t = Date.UTC(2026, 11, 25); t <= Date.UTC(2027, 0, 7); t += 864e5) out.push(new Date(t).toISOString().slice(0, 10));
@@ -47,7 +65,7 @@ function setup() {
   progress();
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 3 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 4 }); }
 
 function doPost(e) {
   var m;
@@ -64,7 +82,7 @@ function doPost(e) {
 
 function valid(m) {
   if (m.act === 'board') return true;
-  if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num))) return false;
+  if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num)) && !isTest(m.num)) return false;
   if (m.act === 'sync') return m.rev >= 0 && (m.save === undefined || (tidyLook(m.look) !== '' && !!read(m.save)));
   if (m.act !== 'start' && m.act !== 'finish') return false;
   if (quizDays().indexOf(m.date) < 0) return false;
@@ -90,7 +108,7 @@ function start(m) {
   if (f.row) return { ok: true };
   if (f.other && !m.late) return { ok: true, taken: true };
   var note = f.other ? 'SECOND TRY (started offline)' : m.late ? 'started offline' : '';
-  f.sheet.appendRow([+m.num, m.date, +m.hour, '', 'started', when(m.at), '', note, '', '', '', '', '', '', '', '', '', '', when(), m.id]);
+  addRow(f.sheet, [numCell(m.num), m.date, +m.hour, '', 'started', when(m.at), '', note, '', '', '', '', '', '', '', '', '', '', when(), m.id], m.num);
   if (!f.other) mark(m, 'started');
   return { ok: true };
 }
@@ -100,16 +118,16 @@ function finish(m) {
   if (f.status === 'finished') return { ok: true };
   var score = m.items.filter(function (q) { return q.ok === true; }).length;
   var note = f.row ? f.note : f.other ? 'SECOND TRY' : '';
-  var row = [+m.num, m.date, +m.hour, score, 'finished', when(m.started), when(m.at), note]
+  var row = [numCell(m.num), m.date, +m.hour, score, 'finished', when(m.started), when(m.at), note]
     .concat(m.items.map(function (q) { return text(q.ok === true ? q.w + ' ○' : q.w + ' × (' + (q.a || '-') + ')'); }), [when(), m.id]);
-  if (f.row) f.sheet.getRange(f.row, 1, 1, row.length).setValues([row]); else f.sheet.appendRow(row);
+  if (f.row) f.sheet.getRange(f.row, 1, 1, row.length).setValues([row]); else addRow(f.sheet, row, m.num);
   if (String(note).indexOf('SECOND TRY') < 0) mark(m, score);
   return { ok: true };
 }
 
 function mark(m, value) {
   var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Summary');
-  s.getRange(rowOf(s, m.num), quizDays().indexOf(m.date) + 2).setValue(value);
+  s.getRange(rowFor(s, m.num), quizDays().indexOf(m.date) + 2).setValue(value);
 }
 
 // The row is looked up by number, so sorting a tab never mixes students up.
@@ -162,7 +180,7 @@ function tidyLook(l) {
 // A device says which version (rev) it last saw. If the Sheet has a newer one from another device, nothing is
 // written: the newer one goes back, the game joins the two together and sends again.
 function sync(m) {
-  var s = progressTab(), r = rowOf(s, m.num), days = daysDone(m.num);
+  var s = progressTab(), r = rowFor(s, m.num), days = daysDone(m.num);
   if (!r) return { ok: false, error: 'no row' };
   var row = s.getRange(r, 1, 1, PROGRESS.length).getValues()[0], rev = +row[8] || 0;
   if (m.save === undefined || +m.rev !== rev) {
@@ -170,7 +188,7 @@ function sync(m) {
   }
   var o = read(m.save), words = 0;
   for (var k in o.words || {}) if (Array.isArray(o.words[k]) && o.words[k][0] >= 3) words++;
-  s.getRange(r, 1, 1, PROGRESS.length).setValues([[+m.num, Math.min(words, 1000), whole(o.stage, 1), whole(o.level, 1),
+  s.getRange(r, 1, 1, PROGRESS.length).setValues([[numCell(m.num), Math.min(words, 1000), whole(o.stage, 1), whole(o.level, 1),
     whole(o.asked, 0), whole(o.right, 0), when(), tidyLook(m.look), rev + 1, m.save]]);
   return { ok: true, rev: rev + 1, days: days };
 }
@@ -178,7 +196,9 @@ function sync(m) {
 // The days this student finished. The scores are left out on purpose: they are only for the teacher.
 function daysDone(num) {
   var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Summary'), days = quizDays();
-  var row = s.getRange(rowOf(s, num), 2, 1, days.length).getValues()[0];
+  var r = rowOf(s, num);
+  if (!r) return [];
+  var row = s.getRange(r, 2, 1, days.length).getValues()[0];
   return days.filter(function (d, i) { return typeof row[i] === 'number'; });
 }
 
@@ -190,7 +210,7 @@ function board() {
   s.getRange(3, 1, students().length, quizDays().length + 1).getValues().forEach(function (r) {
     done[r[0]] = r.slice(1).filter(function (v) { return typeof v === 'number'; }).length;
   });
-  var rows = p.getRange(2, 1, Math.max(1, p.getLastRow() - 1), 9).getValues().filter(function (r) { return r[8] > 0; }).map(function (r) {
+  var rows = p.getRange(2, 1, Math.max(1, p.getLastRow() - 1), 9).getValues().filter(function (r) { return r[8] > 0 && !isTest(r[0]); }).map(function (r) {
     return [+r[0], +r[1], +r[2], +r[3], done[r[0]] || 0, JSON.parse(r[7])];
   });
   var out = { ok: true, rows: rows };

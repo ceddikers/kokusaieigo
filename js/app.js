@@ -70,13 +70,12 @@
   // a student who has played on another device gets their character and practice back here
   async function enter(n){
     num=n;Store.set('num',n);
-    if(C.isTest(n)){for(const k of['look.','prac.','sync.'])Store.set(k+n,null);for(const d of C.days)Store.saveQuiz(n,d,null);return show(creator,cleanLook(),'style')} // a test number starts over each time
     if(!Store.get('look.'+n)&&SHEET_URL){show(waiting);await Sync.run(n,playing,8000);if(num!==n)return}
     Store.get('look.'+n)?show(home):show(creator,cleanLook(),'style');
   }
   const playing=()=>!!root.querySelector('.practice');
   // sends progress quietly; if another device had something newer, the home screen shows it
-  const sync=keep=>num&&!C.isTest(num)&&Store.get('look.'+num)&&Sync.run(num,playing,20000,keep).then(news=>{if(news&&root.querySelector('.days'))draw()});
+  const sync=keep=>num&&Store.get('look.'+num)&&Sync.run(num,playing,20000,keep).then(news=>{if(news&&root.querySelector('.days'))draw()});
 
   // what the student has done so far, for earning gear
   const progress=()=>{const p=PracticeCore.load(Store.get('prac.'+num));return{quizzes:C.days.filter(d=>{const q=Store.quiz(num,d);return q&&(q.done||q.fin)}).length,words:PracticeCore.mastered(p),stage:p.stage,beat:p.beat,told:p.told}};
@@ -130,7 +129,7 @@
     // the big button is what to do now: the quiz first, then practice
     let soon=null;if(go){soon=tile(free?'atk':'lock',t('practice'),practise,!free&&t('practiceLater'));soon.disabled=!free}else go=big('atk',t('practice'),t('practiceHow'),practise);
     return el('div','home',spot('WINTER',me),badge(),
-      el('div','menu',C.isTest(num)&&msg!=='doneToday'?el('p','tag',t('testHome')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score})),go,
+      el('div','menu',C.isTest(num)&&msg==='about'?el('p','tag',t('testHome')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score})),go,
         el('div','tiles',soon||seen,
           tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()});show(board)}),
           tile('scroll',t('tileWords'),()=>show(book)),
@@ -173,7 +172,7 @@
       const q={id,hour,qs:C.makeQuiz(date,hour,WORDS,SENTENCES),ans:[],started:new Date().toISOString()};
       const msg={act:'start',id,num,date,hour,at:q.started};
       Store.saveQuiz(num,date,q); // locked from this moment, even if the page is closed
-      if(SHEET_URL&&!C.isTest(num)){
+      if(SHEET_URL){
         show(waiting);
         try{const r=await Store.post(msg,8000);if(r.taken){Store.saveQuiz(num,date,{elsewhere:true});return show(home)}}
         catch(e){Store.queue({...msg,late:true})} // no signal: carry on, and tell the Sheet later
@@ -228,13 +227,13 @@
   const right=(c,a)=>c.k==='type'?C.typedRight(word.get(c.n),a):a===c.n;
   function finish(date,q){
     q.done=true;q.score=q.qs.filter((c,i)=>right(c,q.ans[i])).length;setTimeout(()=>Sound.play(q.score>=6?'win':'done'),350);
-    if(!C.isTest(num))Store.queue({act:'finish',id:q.id,num,date,hour:q.hour,at:new Date().toISOString(),started:q.started,
+    Store.queue({act:'finish',id:q.id,num,date,hour:q.hour,at:new Date().toISOString(),started:q.started,
       items:q.qs.map((c,i)=>({w:word.get(c.n).w,ok:right(c,q.ans[i]),a:c.k==='type'?q.ans[i]:word.get(q.ans[i]).w}))});
     send();
   }
   function result(date){
     const q=Store.quiz(num,date),miss=q.qs.map((c,i)=>[c,q.ans[i]]).filter(([c,a])=>!right(c,a));
-    const sentLine=el('p','soft sent',t(C.isTest(num)?'testSent':!SHEET_URL?'noSheet':Store.waiting(q.id)?'saving':'saved'));if(SHEET_URL&&!C.isTest(num))sentLine.dataset.id=q.id;
+    const sentLine=el('p','soft sent',t(!SHEET_URL?'noSheet':Store.waiting(q.id)?'saving':'saved'));if(SHEET_URL)sentLine.dataset.id=q.id;
     const stars=q.score>=9?3:q.score>=6?2:q.score>0?1:0;
     return el('div','result',spot(q.score>=6?'CLEAR':'FIGHT',heroCanvas(myLook(),'big-hero',q.score>=6&&'victory')),el('section','card center',el('div','stars',[0,1,2].map(k=>Scene.star(k<stars,''))),pop('h1','',t(q.score>=9?'great':q.score>=6?'good':'keep')),
         el('p','score',t('score',{s:q.score})),sentLine),

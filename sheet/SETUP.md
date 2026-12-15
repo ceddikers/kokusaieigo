@@ -15,7 +15,7 @@ A school account may not offer "Anyone". If so, use a personal Google account fo
 If `Code.gs` changes later: paste the new one in, then **Deploy → Manage deployments → pencil → New version**.
 That keeps the same link.
 
-Check it worked: open the web app link in a browser. It shows `"version":3`.
+Check it worked: open the web app link in a browser. It shows `"version":4`.
 
 Before 12/25, clear test results: in `Daily` delete the rows under the headings, in `Summary` clear the scores (not the
 student numbers), and delete the whole `Progress` tab, which makes itself again. Devices used for testing keep their own copy.
