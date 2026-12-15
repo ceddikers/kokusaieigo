@@ -21,5 +21,41 @@ const Live=(()=>{
     const bye=()=>{if(!quiet)send({bye:true})};addEventListener('pagehide',bye);send(quiet?{hello:true}:{hello:true,all:mine});
     return{id,now:()=>Date.now(),all:()=>others,set(k,v){mine[k]=v;send({k,v})},on(f){fns.add(f);return()=>fns.delete(f)},close(){bye();clearInterval(beat);removeEventListener('pagehide',bye);ch.close()}};
   }
-  return{tabs};
+  // ---- online, through the Firebase Realtime Database: rooms/<room>/<id>/<part> = the part as JSON text.
+  // Each phone signs in anonymously (no account, nothing asked) and its id is that sign-in, so it can only write its own record.
+  // Its record is removed when it leaves or loses the connection; one that stops beating for 45 seconds is hidden anyway.
+  const SDK='https://www.gstatic.com/firebasejs/10.14.1/';
+  let started=null,db=null,uid='';
+  // resolves to true once this page can use the online square, false if it can't (no settings, blocked, no connection)
+  function online(ms=12000){
+    if(typeof FIREBASE==='undefined'||!FIREBASE||!FIREBASE.databaseURL)return Promise.resolve(false);
+    const load=f=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=SDK+f;s.onload=ok;s.onerror=no;document.head.append(s)});
+    return started||(started=Promise.race([(async()=>{
+      if(typeof firebase==='undefined'||!firebase.database){await load('firebase-app-compat.js');await Promise.all([load('firebase-auth-compat.js'),load('firebase-database-compat.js')])}
+      if(!firebase.apps.length)firebase.initializeApp(FIREBASE);
+      const u=await firebase.auth().signInAnonymously();uid=u.user.uid;db=firebase.database();return true})(),
+      new Promise(ok=>setTimeout(()=>ok(false),ms))]).catch(e=>{console.warn('square offline',e);return false}).then(ok=>{if(!ok)started=null;return ok}));
+  }
+  function cloud(room,{quiet=false}={}){
+    if(!db)throw Error('call Live.online() first');
+    const key=String(room).replace(/[^a-z0-9-]/gi,'-'),id=uid,ref=db.ref('rooms/'+key),me=ref.child(id),others=new Map(),beats=new Map(),fns=new Set(),mine={};
+    let off=0,closed=false;const tell=(i,k,v)=>{for(const f of [...fns])f(i,k,v)};
+    const clock=db.ref('.info/serverTimeOffset'),tick=s=>{off=+s.val()||0};clock.on('value',tick);
+    const read=snap=>{const o={};snap.forEach(c=>{try{o[c.key]=JSON.parse(c.val())}catch(e){}});return o};
+    function took(snap){
+      const i=snap.key;if(i===id||closed)return;const now=read(snap);beats.set(i,Date.now());
+      const isNew=!others.has(i),rec=others.get(i)||{};if(isNew)others.set(i,rec);
+      for(const k of Object.keys(rec))if(!(k in now)){rec[k]=null;tell(i,k,null)}
+      for(const[k,v]of Object.entries(now))if(isNew||JSON.stringify(rec[k])!==JSON.stringify(v)){rec[k]=v;tell(i,k,v)}
+    }
+    const gone=snap=>{beats.delete(snap.key);if(others.delete(snap.key))tell(snap.key,null)};
+    ref.on('child_added',took);ref.on('child_changed',took);ref.on('child_removed',gone);
+    const write=(k,v)=>{if(quiet||closed)return;(v==null?me.child(k).remove():me.child(k).set(JSON.stringify(v))).catch(e=>console.warn('square write',e))};
+    if(!quiet){me.onDisconnect().remove();write('beat',0)}
+    const beat=setInterval(()=>{if(!quiet)write('beat',Math.round((Date.now()+off)/1000));for(const[i,at]of beats)if(Date.now()-at>45000){beats.delete(i);if(others.delete(i))tell(i,null)}},15000);
+    const bye=()=>{if(!quiet)me.remove().catch(()=>{})};addEventListener('pagehide',bye);
+    return{id,now:()=>Date.now()+off,all:()=>others,set(k,v){mine[k]=v;write(k,v)},on(f){fns.add(f);return()=>fns.delete(f)},
+      close(){if(closed)return;closed=true;clearInterval(beat);ref.off();clock.off('value',tick);bye();removeEventListener('pagehide',bye);if(!quiet)me.onDisconnect().cancel().catch(()=>{})}};
+  }
+  return{tabs,online,cloud};
 })();

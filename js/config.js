@@ -2,3 +2,15 @@
 const SHEET_LINK='https://script.google.com/macros/s/AKfycbx7vmaFE4PGFEh5qJPVbhI5YlshWpaVglnU7uE06JhIFA7BdNCf5-wZUhMv2b1u0k0Y7Q/exec';
 // Testing on this computer does not write to the real Sheet unless the address has ?send=1. ?sheet=test uses the pretend one in tools/serve.js.
 const SHEET_URL=!/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)||/[?&]send=1/.test(location.search)?SHEET_LINK:/[?&]sheet=test/.test(location.search)?'/sheet':'';
+
+// The free Firebase project for the village square (students seeing each other live). These are not passwords: every site
+// that uses Firebase shows them. What may be read and written is decided by the rules in sheet/firebase-rules.json.
+const FIREBASE={
+  apiKey:'AIzaSyCLo2VVlr_ULN_W91M7SIfN0cIr66yGu8o',
+  authDomain:'eigo-tango-2de69.firebaseapp.com',
+  databaseURL:'https://eigo-tango-2de69-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId:'eigo-tango-2de69',
+  storageBucket:'eigo-tango-2de69.firebasestorage.app',
+  messagingSenderId:'808706355235',
+  appId:'1:808706355235:web:87ede8198c508b174dc196'
+};

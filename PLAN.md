@@ -329,7 +329,11 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   a colour and an air for each room, the square itself behind the name and room screens, a wooden reversi board, paper snow for a win.
 - **Gold for playing (12/15):** 2 for each right answer and 10 for a win (`SquareTools.earned`); pretend gold until the square is in the game,
   and to be weighed against practice gold then.
-- **Still to do for the square:** the online service (**Firebase, when the user is ready; one project only**), then putting the square into the game itself.
+- **Online (12/15):** the free Firebase project eigo-tango-2de69 (Realtime Database in Singapore, anonymous sign-in, no Analytics). Settings in
+  `js/config.js`, rules in `sheet/firebase-rules.json` (pasted into Firebase: only the four square rooms, each phone writes only its own record).
+  `Live.online()` / `Live.cloud()` in `js/live.js`; the try-out square uses it (`?local=1` for the old same-computer mode). Two players met, walked
+  and lined up for one sled race through it.
+- **Still to do for the square:** putting it into the game itself.
 - **The village square:** a snowy place where everyone's characters stand around together. Refreshed when opened and
   about once a minute from the Sheet, so it looks busy even when few are online. Tap a character to see their look and
   stars. Ready-made reactions only (wave, cheer, snowball); no typed chat. Never shows missed quizzes or low scores.

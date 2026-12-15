@@ -1,0 +1,17 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        ".read": "auth != null && $room.matches(/^square-(snow|star|moon|sun)$/)",
+        "$id": {
+          ".write": "auth != null && auth.uid === $id && $room.matches(/^square-(snow|star|moon|sun)$/)",
+          "$part": {
+            ".validate": "$part.matches(/^[a-z]{1,8}$/) && newData.isString() && newData.val().length <= 3000"
+          }
+        }
+      }
+    }
+  }
+}

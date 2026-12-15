@@ -29,6 +29,7 @@
 <script src="../js/store.js"></script>
 <script src="../js/sound.js"></script>
 <script src="../js/practice-core.js"></script>
+<script src="../js/config.js"></script>
 <script src="../js/live.js"></script>
 <script src="../js/square-art.js"></script>
 <script src="../js/sled.js"></script>
@@ -48,8 +49,10 @@ for(const p of people)p.home=Object.fromEntries(HOME_SLOTS.map(s=>[s.key,any(s.i
 let gold=500;const home={data:HomeCore.fresh(),save(){},purse:{gold:()=>gold,spend:n=>{gold-=n},earn:n=>{gold+=n}}};
 const look={...randomLook(),outfit:'parka',back:'none'};let nick=null,sq=null;
 function start(){Square.choose(box,{look,lang,nick,leave:start,done:n=>{nick=n;rooms()}})}
-function rooms(){sq=null;Square.rooms(box,{lang,watch:key=>Live.tabs('square.'+key,{quiet:true}),leave:start,done:room=>{sq=Square.open(box,{me:{id:1140,look,nick,words:27,stage:12},people,lang,room,home,live:Live.tabs('square.'+ROOMS[room].key),words:WORDS,leave:rooms})}})}
-start();
+// online (Firebase) when it works; ?local=1, or no connection, joins windows on this computer instead
+let net=false;const link=(key,o)=>net?Live.cloud('square-'+key,o):Live.tabs('square.'+key,o);
+function rooms(){sq=null;Square.rooms(box,{lang,watch:key=>link(key,{quiet:true}),leave:start,done:room=>{sq=Square.open(box,{me:{id:1140,look,nick,words:27,stage:12},people,lang,room,home,live:link(ROOMS[room].key),words:WORDS,leave:rooms})}})}
+(par.has('local')?Promise.resolve(false):Live.online()).then(ok=>{net=ok;start()});
 </script>
 </body>
 </html>
