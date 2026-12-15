@@ -417,6 +417,11 @@ main>*{min-height:0;min-width:0}
 .shop-grid .pick small{display:flex;align-items:center;gap:.15rem;font-size:.72rem;font-weight:800;white-space:nowrap}
 .shop-grid .pick small .icon{width:.8rem;height:.8rem}.shop-grid .cost{color:var(--gold,#ffd23f)}.shop-grid .pick.on .cost{color:#7a4a00}
 .shop-grid .have{color:#7dffa8}.shop-grid .pick.on .have{color:#0d6b35}.shop-grid .how{color:#b4c2ec;font-weight:700}
+.shop-grid .rare{background:radial-gradient(ellipse at 50% 35%,rgba(255,210,63,.28),transparent 70%)}
+.shop-grid .rare .rare-tag{position:absolute;top:.22rem;left:.3rem;font-style:normal;font-size:.8rem;line-height:1;color:#ffd23f;text-shadow:0 0 .3rem #ff8fb6,0 1px 0 #7a4a00}
+.shop-grid .rare .rare-shine{position:absolute;inset:calc(var(--px)*2);pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%) -150% 0/250% 100% no-repeat;animation:rare-shine 3s ease-in-out infinite}
+.shop-grid .rare>span{color:#ffe68a}.shop-grid .rare.on>span{color:var(--ink)}
+@keyframes rare-shine{0%,60%{background-position:-150% 0}100%{background-position:150% 0}}
 .shop-grid .earn:not(.owned) .hero{filter:saturate(.5) brightness(.8)}
 .shop-act{display:grid;gap:.3rem}.shop-note{margin:0;min-height:1.2em;font-size:.85rem;text-align:center}.shop-note.good{color:#7dffa8}
 .wear-shop .buy-btn .icon{width:1.4rem;height:1.4rem}

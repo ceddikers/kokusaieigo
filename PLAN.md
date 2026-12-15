@@ -424,3 +424,8 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   turns floor things round (wall pictures never turn, some have writing); Put away takes it out. Saved as
   `{wall,floor,rug,put:[[key,x,depth,facing],…]}`; old rooms turn into this with their things where they stood (`HomeCore.tidy`).
   Visitors see the room but cannot move anything.
+- **More to buy (12/15):** 18 outfits (`js/wear/outfits2.js`, `outfits3.js`, `outfits-rare.js`), 8 hats and 4 face pieces
+  (`hats2.js`), 7 back pieces (`backs2.js`), 6 weapons (`weapons.js`, through the `HERO_ARMS` hook in `js/hero-art.js`) and
+  9 pets (`js/pets/c.js`, `d.js`). **Super rare** pieces (`rare:1` in `js/unlocks.js`) cost 4–10 times more and shimmer:
+  galaxy suit, aurora gown, ice crystal armour, sakura hakama, neon streetwear, golden emperor, ice diadem, aurora wings,
+  rainbow blade, unicorn and nine-tailed fox. The shop marks them with a gold star and a shine.

@@ -184,10 +184,10 @@
       if(page===null)page=many?Math.floor(Math.max(0,all.indexOf(trying))/per):0;page%=pages;
       grid.className='grid shop-grid '+part.thumb;
       grid.replaceChildren(...(many?all.slice(page*per,page*per+per):all).map(u=>{
-        const mine=has(u),on=trying===u,b=button('pick'+(on?' on':'')+(mine?' owned':'')+(u.by[0]==='gold'?'':' earn'),'',()=>{trying=on?null:u;me.wear(trying?{...look,[u.part]:u.key}:look);fill()});
+        const mine=has(u),on=trying===u,b=button('pick'+(on?' on':'')+(mine?' owned':'')+(u.by[0]==='gold'?'':' earn')+(u.rare?' rare':''),'',()=>{trying=on?null:u;me.wear(trying?{...look,[u.part]:u.key}:look);fill()});
         const c=el('canvas','hero');heroPaint(c,{...look,[u.part]:u.key},{},part.thumb);c.setAttribute('aria-hidden','true');
         const tag=mine?el('small','have',t(wearing(u)?'shopWearing':'shopHave')):u.by[0]==='gold'?el('small','cost',icon('gold'),fmt(price(u))):el('small','how',UNLOCK_TEXT[u.by[0]][lang].replace('{n}',u.by[1]));
-        b.append(c,el('span','',u.name[lang]),tag);b.setAttribute('aria-pressed',on);return b}),
+        b.append(c,el('span','',u.name[lang]),tag);if(u.rare)b.append(el('i','rare-tag','★'),el('i','rare-shine'));if(u.rare)b.setAttribute('aria-label',t('shopRare')+': '+u.name[lang]);b.setAttribute('aria-pressed',on);return b}),
         ...(many?[Object.assign(button('pick more',[el('b','',(page+1)+' / '+pages),el('span','',t('more'))],()=>{page++;fill()}),{style:'grid-area:'+cap/4+'/4'})]:[]));
       // the big button: buy what is tried on, wear it, or go home
       const u=trying,gold=load().gold;let main;note.textContent='';note.className='shop-note';

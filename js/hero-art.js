@@ -57,6 +57,8 @@ const HERO_HATS={
   crown:{x:2,y:-5,clip:2,map:['.4.....4.....4.','.3.....3.....3.','33....333....33','343..33433..343','334333343333433','333332r3r233333','322222222222223','.1111111111111.'],c:{1:'#80511c',2:'#c08428',3:'#f0bd48',4:'#ffe99a',r:'#e4604f'}},
 };
 const HERO_WEAPONS=['sword','candy','ice','star'];
+// shop weapons (js/wear/weapons.js) add themselves here: key -> {draw({part,hand,ux,uy,C,P}), sweep:[3 colours] or (depth 0-1, along 0-1, x, y)=>colour}
+const HERO_ARMS={};
 // wings and capes earned later; an outfit's own cape shows when nothing is chosen
 const HERO_BACKS={wings:{map:['c...............','cwc.............','cwwcc...........','.cwwwc...c......','.cwwwwc.cwc.....','..cwwwwccwwc....','..cbwwwwwwwwc...','...cbwwwwwwwwc..','.cccbbwwwwwwwwc.','.cwwwwwwwwwwwwwc','..cbbwwwwwwwwwwc','...ccbbwwwwwwwc.','....cwwwwwwwwc..','.....cbbwwwcc...','......cccccc....'],c:{w:'#ffffff',b:'#a6e8ff',c:'#57c1f0'}},night:{cape:'purple'},frost:{cape:'blue'}};
 // outfits that have to be earned
@@ -93,6 +95,7 @@ function heroPixels(look={},pose={}){
   function sword(){
     if(P.bare)return; // nobody carries a weapon in the village square
     if(arm==='mug'){part(P.mug||[['cCcccc...'],['wwwwwww..'],['wwwwwWooo'],['wRwRwW..o'],['wRRRwW..o'],['wwRwwWoo.'],['wwwwWW...'],['.oWWW....']].flatMap(([m],j)=>[...m].flatMap((c,i)=>c==='.'?[]:[[Math.round(hand[0])+i-1,Math.round(hand[1])+j-5,{c:'#6d4433',C:'#bf8a55',o:'#bcc5d8',R:C.red[2],w:'#ffffff',W:'#bcc5d8'}[c]]])),1);return}
+    if(HERO_ARMS[arm]){HERO_ARMS[arm].draw({part,hand,ux,uy,C,P});return}
     if(arm!=='sword'){
       const b=[],h=[];
       for(let y=-25;y<=25;y++)for(let x=-25;x<=25;x++){
@@ -151,12 +154,12 @@ function heroPixels(look={},pose={}){
   const o=g.map(r=>r.slice());
   for(let y=1;y<HERO_H-1;y++)for(let x=1;x<HERO_W-1;x++)if(!g[y][x]){const n=g[y+1][x]||g[y][x-1]||g[y][x+1]||g[y-1][x];if(n)o[y][x]=dark(n)}
   // a candy cane, an ice blade and a star sweep in their own colours
-  const sweep={candy:['#ffffff','#ffc6cf','#e4604f'],ice:['#ffffff','#a6e8ff','#57c1f0'],star:['#ffffff','#d9c4ff','#b194e6']}[arm]||['#ffffff','#fff0a8','#ffc861'];
+  const sweep=(HERO_ARMS[arm]||{}).sweep||{candy:['#ffffff','#ffc6cf','#e4604f'],ice:['#ffffff','#a6e8ff','#57c1f0'],star:['#ffffff','#d9c4ff','#b194e6']}[arm]||['#ffffff','#fff0a8','#ffc861'];
   // the sword's sweep: a crescent of flat colours, never over the character
   if(P.slash){const{from,to,r,w}=P.slash,cx=shoulder[0]+HERO_X+2,cy=shoulder[1]+HERO_Y;
     for(let y=0;y<HERO_H;y++)for(let x=0;x<HERO_W;x++){if(o[y][x])continue;
       const d=Math.hypot(x-cx,y-cy),t=(Math.atan2(y-cy,x-cx)*180/Math.PI-from)/(to-from);if(t<0||t>1)continue;
-      const k=r-d,th=w*Math.sin(Math.PI*Math.pow(t,1.6));if(th>1.4&&k>=0&&k<th)o[y][x]=sweep[k<th*.3?0:k<th*.65?1:2]}}
+      const k=r-d,th=w*Math.sin(Math.PI*Math.pow(t,1.6));if(th>1.4&&k>=0&&k<th)o[y][x]=typeof sweep==='function'?sweep(k/th,t,x,y):sweep[k<th*.3?0:k<th*.65?1:2]}}
   return o;
 }
 
@@ -186,6 +189,6 @@ const HERO_MOVES={
     [{hand:[26,16],blade:-72,farHand:[21,26],cape:1,face:'happy'},14],
     [{hand:[24,22],blade:-55,cape:0},2]],
 };
-if(typeof module!=='undefined')Object.assign(globalThis,{HERO_COLOURS},require('./wardrobe.js'));
-if(typeof module!=='undefined')for(const f of['hats','backs','outfits'])require('./wear/'+f+'.js'); // the shop's pieces add themselves to WARDROBE
-if(typeof module!=='undefined')module.exports={HERO_REST,HERO_FACES,HERO_HATS,HERO_WEAPONS,HERO_BACKS,HERO_EARNED,heroPixels,HERO_W,HERO_H,HERO_X,HERO_Y,HERO_MOVES,HERO_COLOURS,HERO_HAIR,HERO_OUTFITS};
+if(typeof module!=='undefined')Object.assign(globalThis,{HERO_COLOURS,HERO_WEAPONS,HERO_ARMS},require('./wardrobe.js'));
+if(typeof module!=='undefined')for(const f of['hats','backs','outfits','outfits2','outfits3','outfits-rare','hats2','backs2','weapons'])require('./wear/'+f+'.js'); // the shop's pieces add themselves to WARDROBE
+if(typeof module!=='undefined')module.exports={HERO_REST,HERO_FACES,HERO_HATS,HERO_WEAPONS,HERO_ARMS,HERO_BACKS,HERO_EARNED,heroPixels,HERO_W,HERO_H,HERO_X,HERO_Y,HERO_MOVES,HERO_COLOURS,HERO_HAIR,HERO_OUTFITS};
