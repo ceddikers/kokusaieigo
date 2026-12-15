@@ -15,7 +15,7 @@ const Sync=(()=>{
       if(look){body.look=look;body.save=JSON.stringify(Store.get('prac.'+num)||{})}
       const now=num+JSON.stringify(body.look)+body.save;if(now===sent&&Date.now()-at<AGAIN)return news;
       const r=await Store.post(body,ms,keep);
-      if(!r.ok){if(!r.retry)off=true;return news} // an older script in the Sheet: stop asking until the page is opened again
+      if(!r.ok){if(!r.retry&&r.error!=='pin')off=true;return news} // an older script in the Sheet: stop asking until the page is opened again
       if(daysFrom(num,r.days))news=true;
       if(!r.stale){Store.set('sync.'+num,{rev:r.rev,look:JSON.stringify(look)});sent=now;at=Date.now();return news}
       if(playing())return news;

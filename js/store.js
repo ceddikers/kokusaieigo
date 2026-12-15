@@ -6,10 +6,11 @@ const Store=(()=>{
   const set=(k,v)=>{mem[k]=v;try{localStorage.setItem('eigo.'+k,JSON.stringify(v))}catch(e){}};
   const key=(num,date)=>'quiz.'+num+'.'+date;
   async function post(body,ms,keep){
+    const pin=body.num&&body.pin===undefined&&get('pin.'+body.num);if(pin)body={...body,pin}; // the Sheet checks it before saving anything for this student
     const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
     try{ // plain text, because Google's script can't answer a browser's JSON pre-check
       const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'text/plain;charset=utf-8'},signal:c.signal,keepalive:!!keep});
-      const j=await r.json();if(!j||typeof j.ok!=='boolean')throw Error('bad reply');return j;
+      const j=await r.json();if(!j||typeof j.ok!=='boolean')throw Error('bad reply');if(j.error==='pin'&&Store.onPin)Store.onPin(body.num);return j;
     }finally{clearTimeout(t)}
   }
   const queue=body=>set('outbox',(get('outbox')||[]).concat([body]));

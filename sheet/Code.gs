@@ -8,6 +8,8 @@ var HEAD = ['Student', 'Date', 'Hour', 'Score', 'Status', 'Started', 'Finished',
 var ID_COL = 20;
 // One row per student. Save is the game's own data: leave it alone. The rest is for reading.
 var PROGRESS = ['Student', 'Words mastered', 'Stage', 'Level', 'Questions answered', 'Right answers', 'Last played', 'Look', 'Rev', 'Save'];
+// Column K of the Progress tab: each student's PIN, made when they register. Clear a cell to let that number register again.
+var PIN_COL = 11, TRIES = 5, LOCK_SECONDS = 600;
 
 // 0001-0003 are test numbers for teachers. They get their own rows at the bottom, written as text so they keep their zeros,
 // and never show on the leaderboard. Delete those rows when the game is over.
@@ -65,7 +67,7 @@ function setup() {
   progress();
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 4 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 5 }); }
 
 function doPost(e) {
   var m;
@@ -73,6 +75,10 @@ function doPost(e) {
   if (!m || !valid(m)) return reply({ ok: false, error: 'not valid' });
   // These two don't wait in line, so they can never hold up a quiz.
   if (m.act === 'board') return reply(board());
+  if (m.act === 'register') return reply(register(m));
+  if (m.act === 'login') return reply(login(m));
+  // everything else written for a student needs their PIN, once they have one
+  if (!pinOk(m)) return reply({ ok: false, error: 'pin' });
   if (m.act === 'sync') return reply(sync(m));
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return reply({ ok: false, retry: true });
@@ -83,6 +89,8 @@ function doPost(e) {
 function valid(m) {
   if (m.act === 'board') return true;
   if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num)) && !isTest(m.num)) return false;
+  if (m.act === 'register') return true;
+  if (m.act === 'login') return /^\d{4}$/.test(String(m.pin));
   if (m.act === 'sync') return m.rev >= 0 && (m.save === undefined || (tidyLook(m.look) !== '' && !!read(m.save)));
   if (m.act !== 'start' && m.act !== 'finish') return false;
   if (quizDays().indexOf(m.date) < 0) return false;
@@ -135,6 +143,38 @@ function rowOf(s, num) {
   var col = s.getRange(1, 1, s.getLastRow(), 1).getValues();
   for (var i = 0; i < col.length; i++) if (String(col[i][0]) === String(num)) return i + 1;
   return 0;
+}
+
+// ---- PINs
+function pinOf(num) {
+  var s = progressTab(), r = rowOf(s, num);
+  if (!r) return '';
+  var v = String(s.getRange(r, PIN_COL).getValues()[0][0]).trim();
+  return v === '' ? '' : ('0000' + v).slice(-4);
+}
+function pinOk(m) { var p = pinOf(m.num); return !p || String(m.pin) === p; }
+// A new student gets a PIN. A number that already has one is taken: they continue with it instead.
+function register(m) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { ok: false, retry: true };
+  try {
+    var s = progressTab(), r = rowFor(s, m.num);
+    if (pinOf(m.num)) return { ok: false, error: 'taken' };
+    var pin = ('000' + Math.floor(Math.random() * 10000)).slice(-4);
+    s.getRange(1, PIN_COL).setValue('PIN').setFontWeight('bold');
+    s.getRange(r, PIN_COL).setNumberFormat('@').setValue(pin);
+    return { ok: true, pin: pin };
+  } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
+}
+// Five wrong PINs close a number for ten minutes, so it cannot be guessed.
+function login(m) {
+  var cache = CacheService.getScriptCache(), key = 'tries.' + m.num, tries = +(cache.get(key) || 0);
+  if (tries >= TRIES) return { ok: false, error: 'locked' };
+  var p = pinOf(m.num);
+  if (!p) return { ok: false, error: 'new' };
+  if (String(m.pin) === p) { cache.remove(key); return { ok: true }; }
+  cache.put(key, String(tries + 1), LOCK_SECONDS);
+  return { ok: false, error: tries + 1 >= TRIES ? 'locked' : 'wrong' };
 }
 
 // ---- practice: the Progress tab

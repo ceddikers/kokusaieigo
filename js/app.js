@@ -15,6 +15,7 @@
   const pop=(tag,cls,text)=>{const h=el(tag,'pop '+cls,text.split(' ').flatMap((w,i)=>[i?' ':null,el('i',lang?'':'w',[...w].map(c=>el('i','l',c)))]));h.setAttribute('aria-label',text);return h};
   let last=null;
   function show(fn,...a){
+    if(fn===home&&!num)fn=signIn;
     const same=fn===last,first=!last;last=fn;view=()=>fn(...a);
     const go=same?null:Flow.leave(root,{back:fn===home||fn===signIn,slash:fn===question||fn===result});
     draw(same?'step':first?'enter fresh':'enter');scrollTo(0,0);
@@ -40,15 +41,48 @@
   // the character against a leaning band of ice, with a huge dim word behind
   const spot=(word,...kids)=>{const w=el('div','word',word);w.setAttribute('aria-hidden','true');for(const k of kids)if(k.tagName==='CANVAS')k.dataset.hero='';return el('section','spot',el('div','band',w),...kids)};
   let titleView=null;
-  function signIn(error,typed=''){
+  // the first screen: a new student gets a PIN from the Sheet, the rest continue with theirs
+  function signIn(){
     titleView=view;
-    const inp=el('input','number');Object.assign(inp,{inputMode:'numeric',maxLength:8,autocomplete:'off',value:typed,id:'num'});inp.dataset.focus='';
+    if(!SHEET_URL)return numberCard('old');
+    const way=(cls,k,mode)=>button(cls+' way',[el('b','',t(k)),el('small','',t(k+'Help'))],()=>show(numberCard,mode));
+    return titled(el('div','card',el('p','big',t('welcome')),way('main','isNew','new'),way('plain','isOld','old')));
+  }
+  function keyCard(label,help,error,typed,done,back){
+    const inp=el('input','number');Object.assign(inp,{inputMode:'numeric',maxLength:8,autocomplete:'off',value:typed||'',id:'num'});inp.dataset.focus='';
     const go=Object.assign(el('button','main',t('next')),{type:'submit'}),touch=matchMedia('(pointer:coarse)').matches,pad=touch||innerWidth<800;
-    const form=el('form','card'+(pad?' padded':''),el('label','big',t('signin')),el('p',error?'error':'soft',t(error?'badNumber':'signinHelp')),inp,pad?numberPad(inp,go,error):go);
+    const form=el('form','card'+(pad?' padded':''),el('label','big',label),el('p',error?'error':'soft',error?t(error):help),inp,pad?numberPad(inp,go,error):go);
+    if(back)form.append(button('mini back','‹ '+t('back2'),back));
     if(touch)inp.readOnly=true; // the game's own number keys are used, so the phone's keyboard never covers the screen
     form.querySelector('label').htmlFor='num';
-    form.onsubmit=e=>{e.preventDefault();const n=inp.value.normalize('NFKC').trim();C.validNumber(n)?show(confirmNumber,n):show(signIn,true,n)};
+    form.onsubmit=e=>{e.preventDefault();done(inp.value.normalize('NFKC').trim())};
     return titled(form);
+  }
+  function numberCard(mode,error,typed=''){
+    titleView=view;
+    return keyCard(t('signin'),t('signinHelp'),error,typed,
+      n=>!C.validNumber(n)?show(numberCard,mode,'badNumber',n):mode==='old'&&SHEET_URL?show(pinCard,n):show(confirmNumber,n),SHEET_URL&&(()=>show(signIn)));
+  }
+  function pinCard(n,error){
+    titleView=view;
+    return keyCard(t('pinAsk',{n}),t('pinHelp'),error,'',p=>/^\d{4}$/.test(p)?login(n,p):show(pinCard,n,'pinHelp'),()=>show(numberCard,'old','',n));
+  }
+  const signWait=()=>{titleView=view;return titled(el('div','card',el('p','big',t('wait'))))};
+  async function register(n){
+    show(signWait);
+    let r=null;try{r=await Store.post({act:'register',num:n},15000)}catch(e){}
+    if(r&&r.ok&&/^\d{4}$/.test(r.pin)){Store.set('pin.'+n,r.pin);return show(newPin,n,r.pin)}
+    show(numberCard,'new',r&&r.error==='taken'?'taken':'offline',n);
+  }
+  async function login(n,pin){
+    show(signWait);
+    let r=null;try{r=await Store.post({act:'login',num:n,pin},15000)}catch(e){}
+    if(r&&r.ok){Store.set('pin.'+n,pin);return enter(n)}
+    show(pinCard,n,r&&{wrong:'wrongPin',locked:'lockedPin',new:'noPin'}[r.error]||'offline');
+  }
+  function newPin(n,pin){
+    titleView=view;
+    return titled(el('div','card',el('p','soft',t('hello',{n})+' · '+t('yourPin')),el('p','pin',pin),el('p','big',t('pinNote')),button('main',t('wroteIt'),()=>enter(n))));
   }
   // number keys on the screen. After a wrong number the first key starts a new one; a keyboard joined to a tablet still works
   function numberPad(inp,go,fresh){
@@ -64,7 +98,7 @@
   }
   function confirmNumber(n){
     titleView=view;
-    return titled(el('div','card',el('p','big',t('confirm',{n})),button('main',t('yes'),()=>enter(n)),button('plain',t('no'),()=>show(signIn))));
+    return titled(el('div','card',el('p','big',t('confirm',{n})),button('main',t('yes'),()=>SHEET_URL?register(n):enter(n)),button('plain',t('no'),()=>show(signIn))));
   }
 
   // a student who has played on another device gets their character and practice back here
@@ -111,7 +145,7 @@
     const s=PracticeCore.load(Store.get('prac.'+num)),face=el('canvas','hero head');heroPaint(face,myLook(),{},'hat');face.setAttribute('aria-hidden','true');
     const xp=el('i');xp.style.width=Math.round(100*Math.min(1,s.xp/PracticeCore.need(s.level)))+'%';
     return el('div','badge',el('div','face',face),el('div','who',el('b','plate',t('hello',{n:num})),el('div','level',el('span','',t('level',{n:s.level})),el('div','bar xp',xp)),el('span','coins',icon('gold'),s.gold<1e4?String(s.gold):s.gold<1e6?Math.floor(s.gold/1e3)+'k':(s.gold/1e6).toFixed(1)+'m')),
-      button('mini',t('change'),()=>{num='';Store.set('num','');show(signIn)}));
+      button('mini',t('change'),()=>{Store.set('pin.'+num,null);num='';Store.set('num','');show(signIn)}));
   }
   const big=(name,label,small,fn)=>button('main',[icon(name),el('span','words',label,el('small','',small)),chevrons()],fn),tile=(name,label,fn,small)=>button('row',[icon(name),el('span','',label),small&&el('small','',small)],fn);
   function home(cheer){
@@ -255,6 +289,9 @@
     else if(e.key==='Enter'&&!document.activeElement.matches('.lang,.main')&&root.querySelector('.choice.on')){e.preventDefault();root.querySelector('.main').click()}
   });
 
+  // the Sheet said this device's PIN is not right any more (the teacher cleared it): sign in again
+  Store.onPin=n=>{if(n!==num)return;Store.set('pin.'+n,null);num='';Store.set('num','');if(!playing()&&!root.querySelector('.quiz'))show(signIn)};
+  if(num&&SHEET_URL&&!Store.get('pin.'+num)){num='';Store.set('num','')} // signed in before PINs existed
   num?Store.get('look.'+num)?show(home):show(creator,cleanLook(),'style'):show(signIn);
   send();addEventListener('online',send);setInterval(()=>{if((Store.get('outbox')||[]).length)send()},30000);
   // a page left open overnight shows the new day when it is looked at again

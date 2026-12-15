@@ -15,7 +15,7 @@ module.exports=()=>{
   const ss={setSpreadsheetTimeZone(){},getSheetByName:k=>tabs[k]||null,insertSheet:k=>{A(!tabs[k],'the tab exists already');return tabs[k]=sheet()}};
   const G=vm.createContext({SpreadsheetApp:{getActiveSpreadsheet:()=>ss,newConditionalFormatRule:rule,flush(){}},
     LockService:{getScriptLock:()=>({tryLock:()=>true,waitLock(){},releaseLock(){}})},
-    CacheService:{getScriptCache:()=>({get:k=>cache.get(k)||null,put:(k,v)=>{A(v.length<1e5,'too big for the cache');cache.set(k,v)}})},
+    CacheService:{getScriptCache:()=>({get:k=>cache.get(k)||null,remove:k=>cache.delete(k),put:(k,v)=>{A(v.length<1e5,'too big for the cache');cache.set(k,v)}})},
     Utilities:{formatDate:(d,z,f)=>{const s=new Date(+d+9*36e5).toISOString();return f==='yyyy-MM-dd'?s.slice(0,10):s.slice(0,19).replace('T',' ')}},
     ContentService:{MimeType:{},createTextOutput:t=>({setMimeType:()=>JSON.parse(t)})}});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../sheet/Code.gs'),'utf8'),G);
