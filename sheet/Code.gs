@@ -67,7 +67,7 @@ function setup() {
   progress();
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 5 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 6 }); }
 
 function doPost(e) {
   var m;
@@ -89,7 +89,7 @@ function doPost(e) {
 function valid(m) {
   if (m.act === 'board') return true;
   if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num)) && !isTest(m.num)) return false;
-  if (m.act === 'register') return true;
+  if (m.act === 'register') return m.pin === undefined || /^\d{4}$/.test(String(m.pin));
   if (m.act === 'login') return /^\d{4}$/.test(String(m.pin));
   if (m.act === 'sync') return m.rev >= 0 && (m.save === undefined || (tidyLook(m.look) !== '' && !!read(m.save)));
   if (m.act !== 'start' && m.act !== 'finish') return false;
@@ -153,14 +153,14 @@ function pinOf(num) {
   return v === '' ? '' : ('0000' + v).slice(-4);
 }
 function pinOk(m) { var p = pinOf(m.num); return !p || String(m.pin) === p; }
-// A new student gets a PIN. A number that already has one is taken: they continue with it instead.
+// A new student registers with the PIN they chose. A number that already has one is taken: they continue with it instead.
 function register(m) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return { ok: false, retry: true };
   try {
     var s = progressTab(), r = rowFor(s, m.num);
     if (pinOf(m.num)) return { ok: false, error: 'taken' };
-    var pin = ('000' + Math.floor(Math.random() * 10000)).slice(-4);
+    var pin = m.pin !== undefined ? String(m.pin) : ('000' + Math.floor(Math.random() * 10000)).slice(-4);
     s.getRange(1, PIN_COL).setValue('PIN').setFontWeight('bold');
     s.getRange(r, PIN_COL).setNumberFormat('@').setValue(pin);
     return { ok: true, pin: pin };

@@ -329,4 +329,3 @@ main>*{min-height:0;min-width:0}
 
 .title .card .back{position:absolute;bottom:calc(100% + .3rem);right:.4rem;z-index:2;font-size:.95rem;padding:.35rem .8rem .5rem}
 .title .way{display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.8rem 1rem 1.05rem}.title .way b{font-size:1.6rem}.title .way small{font-size:1rem;font-weight:700;opacity:.92}
-.title .pin{font-size:4.4rem;font-weight:900;line-height:1;letter-spacing:.3em;text-indent:.3em;color:var(--gold);text-shadow:.25rem .25rem 0 rgba(12,19,53,.8);margin:.2rem 0 .4rem}

@@ -68,10 +68,20 @@
     return keyCard(t('pinAsk',{n}),t('pinHelp'),error,'',p=>/^\d{4}$/.test(p)?login(n,p):show(pinCard,n,'pinHelp'),()=>show(numberCard,'old','',n));
   }
   const signWait=()=>{titleView=view;return titled(el('div','card',el('p','big',t('wait'))))};
-  async function register(n){
+  // a new student chooses their PIN and types it twice. Ones a classmate could guess are refused
+  const easy=p=>/^(\d)\1{3}$/.test(p)||'0123456789012'.includes(p)||'9876543210987'.includes(p)||/^(\d\d)\1$/.test(p);
+  function choosePin(n,error){
+    titleView=view;
+    return keyCard(t('pinChoose'),t('pinChooseHelp'),error,'',p=>!/^\d{4}$/.test(p)?show(choosePin,n,'pinChooseHelp'):easy(p)?show(choosePin,n,'pinEasy'):show(pinAgain,n,p),()=>show(numberCard,'new','',n));
+  }
+  function pinAgain(n,pin){
+    titleView=view;
+    return keyCard(t('pinAgain'),t('pinAgainHelp'),'','',p=>p===pin?register(n,pin):show(choosePin,n,'pinDiffer'),()=>show(choosePin,n));
+  }
+  async function register(n,pin){
     show(signWait);
-    let r=null;try{r=await Store.post({act:'register',num:n},15000)}catch(e){}
-    if(r&&r.ok&&/^\d{4}$/.test(r.pin)){Store.set('pin.'+n,r.pin);return show(newPin,n,r.pin)}
+    let r=null;try{r=await Store.post({act:'register',num:n,pin},15000)}catch(e){}
+    if(r&&r.ok&&r.pin===pin){Store.set('pin.'+n,pin);return enter(n)}
     show(numberCard,'new',r&&r.error==='taken'?'taken':'offline',n);
   }
   async function login(n,pin){
@@ -79,10 +89,6 @@
     let r=null;try{r=await Store.post({act:'login',num:n,pin},15000)}catch(e){}
     if(r&&r.ok){Store.set('pin.'+n,pin);return enter(n)}
     show(pinCard,n,r&&{wrong:'wrongPin',locked:'lockedPin',new:'noPin'}[r.error]||'offline');
-  }
-  function newPin(n,pin){
-    titleView=view;
-    return titled(el('div','card',el('p','soft',t('hello',{n})+' · '+t('yourPin')),el('p','pin',pin),el('p','big',t('pinNote')),button('main',t('wroteIt'),()=>enter(n))));
   }
   // number keys on the screen. After a wrong number the first key starts a new one; a keyboard joined to a tablet still works
   function numberPad(inp,go,fresh){
@@ -98,7 +104,7 @@
   }
   function confirmNumber(n){
     titleView=view;
-    return titled(el('div','card',el('p','big',t('confirm',{n})),button('main',t('yes'),()=>SHEET_URL?register(n):enter(n)),button('plain',t('no'),()=>show(signIn))));
+    return titled(el('div','card',el('p','big',t('confirm',{n})),button('main',t('yes'),()=>SHEET_URL?show(choosePin,n):enter(n)),button('plain',t('no'),()=>show(signIn))));
   }
 
   // a student who has played on another device gets their character and practice back here
