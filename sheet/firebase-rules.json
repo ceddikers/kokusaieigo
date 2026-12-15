@@ -12,6 +12,28 @@
           }
         }
       }
+    },
+    "owners": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,2}-[0-9]{1,2}$/)"
+      }
+    },
+    "names": {
+      "$name": {
+        ".write": "auth != null && $name.matches(/^[0-9]{1,2}-[0-9]{1,2}$/) && newData.exists() && ((newData.child('gone').val() === true && data.child('h').val() === newData.child('h').val()) || (newData.child('gone').val() === false && root.child('owners').child(auth.uid).val() === $name && (!data.exists() || data.child('gone').val() === true || data.child('h').val() === newData.child('h').val())))",
+        ".validate": "newData.hasChildren(['h', 'gone'])",
+        "h": {
+          ".validate": "newData.isString() && newData.val().length === 64"
+        },
+        "gone": {
+          ".validate": "newData.isBoolean()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }

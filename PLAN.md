@@ -363,3 +363,11 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - **Quiz counter:** said "/ 10" though the quiz has 15; now shows the real total.
 - **Test students 1141, 1241, 1341:** for checking the game. They play like students (locks, one quiz a day, class messages), but
   their quizzes go to the Teachers tab marked "test student", never to Daily, Summary or the leaderboard. Needs Sheet version 10.
+- **Quiz check (12/15):** Teacher tools → Quiz check. One quiz day at a time (arrows for earlier days), a tab per class with how many
+  finished, and the class's 40 numbers: green finished, yellow started, blue signed up but not yet, dark not signed up. From Summary
+  through the Sheet's `today` (teachers only, kept 30 seconds). Needs Sheet version 11.
+- **Transferred (12/15):** 1225, 1331 and 1337 moved away. Their numbers are refused in the game and the Sheet, crossed out in the
+  quiz check (class 2 counts to 39, class 3 to 38). Their Summary rows stay, so nothing shifts; leave them.
+- **One nickname each (12/15):** Firebase keeps names/<adjective>-<animal>, claimed with a fingerprint of the student's own key (in the
+  practice save, so their devices share it). Someone else's name: "Taken! Try another name." Changing frees the old one. Needs the
+  rules in sheet/firebase-rules.json pasted into Firebase; until then every name is allowed, as before.

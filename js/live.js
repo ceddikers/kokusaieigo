@@ -57,5 +57,17 @@ const Live=(()=>{
     return{id,now:()=>Date.now()+off,all:()=>others,set(k,v){mine[k]=v;write(k,v)},on(f){fns.add(f);return()=>fns.delete(f)},
       close(){if(closed)return;closed=true;clearInterval(beat);ref.off();clock.off('value',tick);bye();removeEventListener('pagehide',bye);if(!quiet)me.onDisconnect().cancel().catch(()=>{})}};
   }
-  return{tabs,online,cloud};
+  // ---- nicknames, one student each: names/<adjective>-<animal> = {h,gone}. h is a fingerprint of the student's own key, which is
+  // kept in their practice save, so all their devices share it. Names can't be read, only claimed (see sheet/firebase-rules.json).
+  const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const within=(p,ms,v)=>Promise.race([p,new Promise(ok=>setTimeout(()=>ok(v),ms))]);
+  // true when the name is this student's, false when somebody else has it. No connection, or no rules for it yet: true
+  async function claim(name,key,old){
+    if(!db||!key)return true;const h=await sha(key);
+    try{if(!await within(db.ref('owners/'+uid).set(name).then(()=>true),8000,false))return true}catch(e){return true}
+    try{await within(db.ref('names/'+name).set({h,gone:false}),8000)}catch(e){return !/permission/i.test(String(e&&(e.code||e.message)))}
+    if(old&&old!==name)db.ref('names/'+old).set({h,gone:true}).catch(()=>{});
+    return true;
+  }
+  return{tabs,online,cloud,claim};
 })();

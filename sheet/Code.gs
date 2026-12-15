@@ -19,6 +19,9 @@ function isTest(n) { return /^000[123]$/.test(String(n)); }
 // marked 'test student', and they never show in Summary or on the leaderboard. No real student has these numbers.
 function isTry(n) { return /^1[123]41$/.test(String(n)); }
 function apart(n) { return isTest(n) || isTry(n); }
+// Students who moved to another school (12/15). Their numbers are refused; their Summary rows stay, so nothing shifts.
+var GONE = ['1225', '1331', '1337'];
+function gone(n) { return GONE.indexOf(String(n)) >= 0; }
 function numCell(n) { return isTest(n) ? String(n) : +n; }
 // The row for this number; a teacher's or test student's row is made the first time it is needed.
 function rowFor(s, num) {
@@ -72,7 +75,7 @@ function setup() {
   progress();
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 10 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 11 }); }
 
 function doPost(e) {
   var m;
@@ -89,6 +92,7 @@ function doPost(e) {
   if (m.act === 'mail') return reply(mail(m));
   if (m.act === 'send') return reply(send(m));
   if (m.act === 'unsend') return reply(unsend(m));
+  if (m.act === 'today') return reply(today(m));
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return reply({ ok: false, retry: true });
   try { return reply(m.act === 'start' ? start(m) : finish(m)); }
@@ -97,8 +101,9 @@ function doPost(e) {
 
 function valid(m) {
   if (m.act === 'board') return true;
-  if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num)) && !apart(m.num)) return false;
+  if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num)) && !apart(m.num) || gone(m.num)) return false;
   if (m.act === 'peek' || m.act === 'mail') return true;
+  if (m.act === 'today') return isTest(m.num) && quizDays().indexOf(m.date) >= 0;
   if (m.act === 'send') return isTest(m.num) && typeof m.text === 'string' && /^(all|c[123]|\d{4})$/.test(String(m.to));
   if (m.act === 'unsend') return isTest(m.num) && /^\d{10,16}$/.test(String(m.id));
   if (m.act === 'register') return m.pin === undefined || /^\d{4}$/.test(String(m.pin));
@@ -356,6 +361,27 @@ function sync(m) {
     whole(o.asked, 0), whole(o.right, 0), when(), tidyLook(m.look), rev + 1, m.save]]);
   CacheService.getScriptCache().put('rev.' + m.num, String(rev + 1), 21600);
   return { ok: true, rev: rev + 1, days: days };
+}
+
+// For teachers: one quiz day, class by class. done / started: who finished it or began it; joined: who has signed up.
+// Numbers are given as 1-40 within each class. Read from Summary and kept for 30 seconds, so it is quick to look at often.
+function today(m) {
+  var cache = CacheService.getScriptCache(), key = 'today.' + m.date, kept = cache.get(key);
+  if (kept) return JSON.parse(kept);
+  var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Summary'), col = quizDays().indexOf(m.date) + 2, n = s.getLastRow() - 2;
+  var out = { ok: true, date: m.date, classes: [1, 2, 3].map(function (c) { return { c: c, done: [], started: [], joined: [] }; }) };
+  var of = function (num) { num = +num; var k = num % 100, c = Math.floor(num / 100) - 10; return c >= 1 && c <= 3 && k >= 1 && k <= 40 ? [out.classes[c - 1], k] : null; };
+  if (n > 0) {
+    var nums = s.getRange(3, 1, n, 1).getValues(), vals = s.getRange(3, col, n, 1).getValues();
+    for (var i = 0; i < n; i++) {
+      var x = of(nums[i][0]), v = vals[i][0];
+      if (!x || gone(nums[i][0])) continue;
+      if (typeof v === 'number') x[0].done.push(x[1]); else if (v === 'started') x[0].started.push(x[1]);
+    }
+  }
+  Object.keys(pins()).forEach(function (num) { var x = of(num); if (x && !gone(num)) x[0].joined.push(x[1]); });
+  cache.put(key, JSON.stringify(out), 30);
+  return out;
 }
 
 // The days this student finished. The scores are left out on purpose: they are only for the teacher.

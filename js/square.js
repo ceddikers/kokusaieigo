@@ -10,7 +10,7 @@ const NICK={
     ['Dolphin','イルカ'],['Hamster','ハムスター'],['Eagle','ワシ'],['Seal','アザラシ'],['Shiba','柴犬'],['Cat','ネコ'],['Lion','ライオン'],['Deer','シカ'],
     ['Squirrel','リス'],['Swan','ハクチョウ'],['Hedgehog','ハリネズミ'],['Turtle','カメ'],['Bear','クマ'],['Wolf','オオカミ'],['Alpaca','アルパカ'],['Dragon','ドラゴン']]};
 const SQ_TEXT={
-  square:['Village square','村の広場'],pickTitle:['Choose your nickname','ニックネームを選ぼう'],surprise:['Surprise me','おまかせ'],enter:['Next','つぎへ'],back:['Home','ホーム'],rooms:['Rooms','部屋'],roomTitle:['Choose a room','部屋を選ぼう'],roomHint:['To meet a friend, choose the same room.','友だちと会うには、同じ部屋を選ぼう。'],full:['Full','満員'],empty:['Be the first!','一番乗り！'],name:['Nickname','ニックネーム'],
+  square:['Village square','村の広場'],taken:['Taken! Try another name.','使われています。ほかの名前に！'],pickTitle:['Choose your nickname','ニックネームを選ぼう'],surprise:['Surprise me','おまかせ'],enter:['Next','つぎへ'],back:['Home','ホーム'],rooms:['Rooms','部屋'],roomTitle:['Choose a room','部屋を選ぼう'],roomHint:['To meet a friend, choose the same room.','友だちと会うには、同じ部屋を選ぼう。'],full:['Full','満員'],empty:['Be the first!','一番乗り！'],name:['Nickname','ニックネーム'],
   hint:['Tap the snow to walk. Tap someone to say hello.','雪をタップすると歩きます。人をタップしてあいさつしよう。'],
   wave:['Wave','手をふる'],cheer:['Cheer','よろこぶ'],ball:['Snowball','雪玉'],here:['{r} · {n} here','{r}・{n}人'],now:['Here now','広場にいます'],
   words:['3-star words: {n}','星3つの単語：{n}語'],stage:['Stage {n}','ステージ{n}'],away:['Out for a walk','さんぽ中'],waved:['{n} waved at you!','{n}が手をふっています！'],race:['Join the sled race! {n}','そりレースに参加！ {n}'],reversi:['Play reversi with {n}!','{n}とオセロをしよう！'],fish:['Go fishing together!','いっしょに魚つり！'],doRev:['Playing reversi','オセロ中'],doFish:['Fishing','魚つり中'],
@@ -416,12 +416,15 @@ const Square=(()=>{
   }
 
   // ---- choosing a nickname first. done([adjective,animal])
-  function choose(box,{look,lang=0,nick=null,done,leave}){
+  // check(nick): resolves to false when somebody else already has that nickname; the title then says so until the name changes
+  function choose(box,{look,lang=0,nick=null,done,leave,check=null}){
     const t=k=>SQ_TEXT[k][lang],any=n=>Math.floor(Math.random()*n),lists=[NICK.adj,NICK.animal],cur=nick?nick.slice():lists.map(l=>any(l.length)),names=[el('b','sq-word'),el('b','sq-word')],me=heroCanvas(cleanLook(look),'big-hero');
-    const fill=()=>names.forEach((e,i)=>{e.textContent=lists[i][cur[i]][lang]});
+    const title=el('h1','',t('pickTitle')),fill=()=>{names.forEach((e,i)=>{e.textContent=lists[i][cur[i]][lang]});title.textContent=t('pickTitle');title.classList.remove('sq-taken')};
+    const go=button('main',t('enter'),async()=>{if(go.disabled)return;go.disabled=true;let ok=true;try{if(check)ok=await check(cur.slice())}catch(e){}go.disabled=false;
+      if(!ok){title.textContent=t('taken');title.classList.add('sq-taken');if(typeof Sound!=='undefined')Sound.play('wrong');return}SquareTools.wipe(()=>done(cur.slice()))});
     const row=i=>{const step=(d,s,l)=>{const b=button('plain sq-step',s,()=>{const n=lists[i].length;cur[i]=(cur[i]+d+n)%n;fill()});b.setAttribute('aria-label',l[lang]);return b};return el('div','sq-row',step(-1,'‹',['Previous','前へ']),names[i],step(1,'›',['Next','次へ']))};
     fill();for(const e of names)e.setAttribute('aria-live','polite');
-    box.replaceChildren(el('div','sq-pick',behind(),el('div','sq-me',me),el('div','card',el('h1','',t('pickTitle')),row(0),row(1),button('plain small-btn',t('surprise'),()=>{lists.forEach((l,i)=>{cur[i]=any(l.length)});fill();me.play('victory')}),button('main',t('enter'),()=>SquareTools.wipe(()=>done(cur.slice())))),button('exit',t('back'),leave)));warm();
+    box.replaceChildren(el('div','sq-pick',behind(),el('div','sq-me',me),el('div','card',title,row(0),row(1),button('plain small-btn',t('surprise'),()=>{lists.forEach((l,i)=>{cur[i]=any(l.length)});fill();me.play('victory')}),go),button('exit',t('back'),leave)));warm();
   }
   // ---- which room? look: a way to see who is in a room without going in, or null
   const skies=[],skyOf=n=>skies[n]||(skies[n]=toCanvas(SquareArt.sky(n,150,58)));

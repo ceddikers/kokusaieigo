@@ -235,3 +235,4 @@
 .busy .sled-bar{left:5.6rem}.busy .rv-top{padding-left:5.6rem}
 @media (max-width:799px),(max-height:480px){.busy .sf-top{left:5.6rem}}
 @media (max-height:480px){.busy .rv-top{padding-left:.375rem;padding-top:2.6rem}}
+.sq-pick h1.sq-taken{color:#ff8fa3}

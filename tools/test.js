@@ -6,7 +6,7 @@ ok('1000 words, 401-1400, in order',()=>{A.equal(W.length,1000);W.forEach((w,i)=
 ok('14 quiz days',()=>{A.equal(C.days.length,14);A.equal(C.days[0],C.FIRST);A.equal(C.days[13],C.LAST)});
 ok('student numbers',()=>{
   const g=[];for(let i=0;i<10000;i++){const s=String(i).padStart(4,'0');if(C.validNumber(s))g.push(s)}
-  A.equal(g.length,126);A(g.includes('0001')&&g.includes('0003')&&!g.includes('0004')&&!g.includes('0000')&&C.isTest('0002')&&!C.isTest('1101')&&g.includes('1101')&&g.includes('1340')&&!g.includes('1100')&&g.includes('1141')&&g.includes('1341')&&!g.includes('1142')&&C.isTry('1241')&&!C.isTry('1140')&&!C.isTest('1141'))});
+  A.equal(g.length,123);A(!g.includes('1225')&&!g.includes('1331')&&!g.includes('1337')&&g.includes('1224'));A(g.includes('0001')&&g.includes('0003')&&!g.includes('0004')&&!g.includes('0000')&&C.isTest('0002')&&!C.isTest('1101')&&g.includes('1101')&&g.includes('1340')&&!g.includes('1100')&&g.includes('1141')&&g.includes('1341')&&!g.includes('1142')&&C.isTry('1241')&&!C.isTry('1140')&&!C.isTest('1141'))});
 ok('every student and day: 15 from that day\'s words (8 typed, 7 blank), classmates differ, same when opened again',()=>{
   const nums=[];for(let i=0;i<10000;i++){const s=String(i).padStart(4,'0');if(C.validNumber(s))nums.push(s)}
   let shared=0,pairs=0;
@@ -47,6 +47,10 @@ ok('sheet: a test student (1141) plays like a student but is kept in the Teacher
   const reg=send({act:'register',num:'1141',pin:'4826'});A(reg.ok&&reg.pin==='4826');A.equal(send({act:'register',num:'1141',pin:'4826'}).error,'taken');
   const daily=tabs.Daily.c.length;const p={pin:'4826'};A(send({...st('1141','attempt-tttt'),...p}).ok);A(send({...fi('1141','attempt-tttt',9),...p}).ok);A(send({...st('1141','attempt-uuuu'),...p}).taken);
   A.equal(tabs.Daily.c.length,daily);A(!tabs.Summary.c.some(r=>r[0]===1141||r[0]==='1141'));const row=tabs.Teachers.c.find(r=>r[0]===1141||r[0]==='1141');A(row&&row[3]===9&&row[7]==='test student')});
+ok('sheet: the quiz check shows each class for teachers only',()=>{
+  A.equal(send({act:'today',num:'1102',date:'2026-12-26'}).ok,false);A.equal(send({act:'today',num:'0001',date:'2026-12-01'}).ok,false);
+  cache.remove&&cache.remove('today.2026-12-26');const r=send({act:'today',num:'0001',date:'2026-12-26'});A(r.ok);A.equal(r.classes.length,3);
+  A(r.classes[0].done.includes(1));A(!r.classes[0].done.includes(41)&&!r.classes[0].started.includes(41))});
 ok('sheet: second device is refused, resending changes nothing',()=>{
   A(send(st('1101','attempt-bbbb')).taken);send(fi('1101','attempt-aaaa',10));send(st('1101','attempt-aaaa'));
   A.equal(tabs.Daily.c.length,2);A.equal(cell(1101),7)});

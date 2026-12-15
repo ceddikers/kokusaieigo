@@ -223,7 +223,10 @@
     const[lo,hi]=C.practiceRange(now().date,Store.quiz(n,now().date)),pool=WORDS.filter(w=>w.n>=lo&&w.n<=hi);
     const me=()=>{const v=load();return{id:'me',look:myLook(),nick:v.sq.nick,words:PracticeCore.mastered(v),stage:v.stage}};
     const out=()=>{if(!sqOpen)return;sqOpen=false;box.remove();root.hidden=false;sync(true,true);show(home)};
-    const pick=()=>Square.choose(box,{look:myLook(),lang,nick:load().sq.nick||null,leave:out,done:k=>{keep({nick:k});rooms()}});
+    // the key that makes a nickname this student's on every device (see Live.claim); made once and saved with practice
+    if(!load().sq.key){keep({key:[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('')});sync(true,true)}
+    const nickKey=k=>Array.isArray(k)?k.join('-'):'';
+    const pick=()=>Square.choose(box,{look:myLook(),lang,nick:load().sq.nick||null,leave:out,check:k=>Live.claim(nickKey(k),load().sq.key,nickKey(load().sq.nick)),done:k=>{keep({nick:k});rooms()}});
     const rooms=()=>Square.rooms(box,{lang,watch:key=>Live.cloud('square-'+key,{quiet:true}),leave:pick,
       done:r=>Square.open(box,{me:me(),people:[],lang,room:r,home:room,live:Live.cloud('square-'+ROOMS[r].key),words:pool,leave:rooms})});
     document.body.append(box);root.hidden=true;pick();
@@ -295,6 +298,28 @@
       button('exit',t('exit'),()=>show(home)));
   }
   // a teacher writes: to everyone, a class or one student
+  // ---- teachers: how each class is doing with one quiz day (Summary in the Sheet), 40 numbers to a class
+  const check={day:'',cls:1,data:null,error:false,busy:false};
+  async function seeDay(day){
+    check.day=day;check.data=null;check.error=false;check.busy=true;show(classes);let r=null;
+    try{r=await Store.post({act:'today',num,date:day},15000)}catch(e){}
+    if(check.day!==day)return;check.busy=false;if(r&&r.ok)check.data=r;else check.error=true;if(root.querySelector('.classes'))draw();
+  }
+  // how many students a class has now: 40, less any who moved away (QuizCore.GONE)
+  const size=c=>40-C.GONE.filter(n=>n[1]===String(c)).length;
+  function classes(){
+    const{day,data}=check,[,m,d]=day.split('-'),i=C.days.indexOf(day),last=C.days.indexOf(nearDay(now().date)),of=c=>data&&data.classes[c-1];
+    const step=(k,s,label)=>{const b=button('mini step',s,()=>seeDay(C.days[i+k]));b.disabled=check.busy||i+k<0||i+k>last;b.setAttribute('aria-label',label);return b};
+    const tab=c=>{const x=of(c),b=button('group'+(check.cls===c?' on':''),[el('span','',t('toClass',{n:c})),el('small','',x?x.done.length+' / '+size(c):'–')],()=>{check.cls=c;show(classes)});b.setAttribute('aria-pressed',check.cls===c);return b};
+    const x=of(check.cls),kind=n=>C.GONE.includes(String(1000+check.cls*100+n))?'gone':!x?'':x.done.includes(n)?'done':x.started.includes(n)?'started':x.joined.includes(n)?'joined':'none';
+    const cells=Array.from({length:40},(_,k)=>{const n=k+1,s=kind(n),c=el('span','cell '+s,String(n).padStart(2,'0'));c.setAttribute('aria-label',(check.cls*100+1000+n)+': '+(s?t('class_'+s):''));return c});
+    const count=s=>x?Array.from({length:40},(_,k)=>kind(k+1)).filter(v=>v===s).length:0,key=s=>el('span','key-'+s,el('i','cell '+s),t('class_'+s)+' '+count(s));
+    const body=check.error?el('p','soft mid',t('classFail')):!data?el('p','soft mid',t('classLoading')):el('div','cgrid',cells);
+    return el('div','board book classes',el('section','card',
+      el('div','chead',el('h1','',t('classTitle')),el('div','cday',step(-1,'‹',t('classPrev')),el('b','',+m+'/'+ +d),step(1,'›',t('classNext')),button('mini step',t('classAgain'),()=>{seeDay(day)}))),
+      el('div','groups',tab(1),tab(2),tab(3)),body,el('p','legend',data?[key('done'),key('started'),key('joined'),key('none')]:null)),
+      button('exit',t('teachTitle'),()=>show(teach)));
+  }
   function compose(st,error){
     const pick=(k,label)=>{const b=button('group'+(st.to===k?' on':''),label,()=>{st.to=k;show(compose,st)});b.setAttribute('aria-pressed',st.to===k);return b};
     const to=el('div','groups to',pick('all',t('toAll')),pick('c1',t('toClass',{n:1})),pick('c2',t('toClass',{n:2})),pick('c3',t('toClass',{n:3})),pick('one',t('toOne')));
@@ -304,7 +329,7 @@
     const go=button('main',t('mailSend'),async()=>{
       const words=st.text.trim(),dest=st.to==='one'?st.one.normalize('NFKC').trim():st.to;
       if(!words)return show(compose,st,'mailNeedText');
-      if(st.to==='one'&&!/^1[123](0[1-9]|[123]\d|40)$/.test(dest))return show(compose,st,'mailNeedNum');
+      if(st.to==='one'&&(!C.validNumber(dest)||C.isTest(dest)))return show(compose,st,'mailNeedNum');
       go.disabled=true;go.textContent=t('mailSending');
       let r=null;try{r=await Store.post({act:'send',num,to:dest,text:words},15000)}catch(e){}
       if(!r||!r.ok)return show(compose,st,'mailFail');
@@ -322,7 +347,7 @@
     const gold=button('main',t('teachGold'),()=>{const s=PracticeCore.load(Store.get('prac.'+num));s.gold+=5000;s.at=Date.now();Store.set('prac.'+num,s);Practice.reset();sync();show(teach,true)});
     return el('div','board book teach',spot('TEACHER',heroCanvas(myLook(),'big-hero',note&&'victory')),
       el('section','card',el('h1','',t('teachTitle')+' · '+nameOf(num)),el('p','soft',t('teachNote')),redo,gold,
-        el('p','tag'+(note?'':' quiet'),note?t('teachGot'):''),el('div','pair',button('plain',t('mailTitle'),()=>{show(mailbox);fetchMail()}),button('plain',t('onlineTitle'),()=>show(onlineList)))),button('exit',t('exit'),()=>show(home)));
+        el('p','tag'+(note?'':' quiet'),note?t('teachGot'):''),button('plain',t('classTitle'),()=>{seeDay(nearDay(now().date))}),el('div','pair',button('plain',t('mailTitle'),()=>{show(mailbox);fetchMail()}),button('plain',t('onlineTitle'),()=>show(onlineList)))),button('exit',t('exit'),()=>show(home)));
   }
   const board=()=>{const p=progress(),s=PracticeCore.load(Store.get('prac.'+num));return Board.view({el,button,t,spot,mine:[C.isTest(num)?num:+num,p.words,s.stage,s.level,p.quizzes,myLook()],leave:()=>show(home)})};
   function ready(){

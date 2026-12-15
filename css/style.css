@@ -385,3 +385,16 @@ main>*{min-height:0;min-width:0}
 .pkeys{grid-area:3/1/5/2;min-height:0;display:none}.keyed .pkeys{display:flex}.keyed .skills,.keyed .shop{visibility:hidden}
 .land .pkeys{grid-area:2/1/4/2}.pkeys .keys{flex:1;margin:0;min-height:0}.pkeys .keyrow{flex:1;min-height:0}.pkeys .key{height:auto;max-width:none}
 .low440 .practice:has(.typed) .pkeys{display:none}
+
+/* teachers' quiz check: one class at a time, 40 numbers */
+.classes .card{display:flex;flex-direction:column;gap:.7rem}.chead{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+.cday{display:flex;align-items:center;gap:.4rem}.cday b{min-width:3.4rem;text-align:center;font-size:1.25rem}.cday .step{min-height:2.4rem;min-width:2.4rem;font-size:1.1rem}
+.classes .groups .group{display:flex;flex-direction:column;align-items:center;line-height:1.15}.classes .groups small{font-size:.8rem;opacity:.85}
+.cgrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.3rem}
+.cell{display:grid;place-items:center;height:2.15rem;border-radius:.25rem;font-weight:800;font-size:.95rem;background:#141c48;color:#6f7fb8;outline:.1rem dashed #34448a;outline-offset:-.1rem}
+.cell.joined{background:#2b3d8f;color:#dfe6ff;outline:0}.cell.started{background:#ffcf4a;color:#1b1f3c;outline:0}.cell.done{background:#3fcf7e;color:#0c2a18;outline:0}
+.legend{display:flex;flex-wrap:wrap;gap:.35rem .9rem;justify-content:center;font-size:.85rem;margin:0}.legend>span{display:flex;align-items:center;gap:.3rem}.legend .cell{display:inline-block;width:.9rem;height:.9rem}
+.land .cgrid{grid-template-columns:repeat(10,minmax(0,1fr))}
+.board.classes,.land .board.classes{grid-template:minmax(0,1fr)/minmax(0,1fr)}.classes .card{align-self:start;width:100%;max-width:46rem;justify-self:center}
+.land .board.classes .card{grid-area:1/1}.squat .classes .card h1{display:block}
+.cell.gone{background:none;outline:0;color:#3a4680;text-decoration:line-through}
