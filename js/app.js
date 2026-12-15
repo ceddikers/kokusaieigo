@@ -443,7 +443,7 @@
   const send=()=>Store.flush().then(()=>{const p=root.querySelector('.sent');if(p&&p.dataset.id&&!Store.waiting(p.dataset.id))p.textContent=t('saved')});
   const right=(c,a)=>c.k==='type'?C.typedRight(word.get(c.n),a):a===c.n;
   function finish(date,q){
-    q.done=true;q.score=q.qs.filter((c,i)=>right(c,q.ans[i])).length;setTimeout(()=>Sound.play(q.score>=6?'win':'done'),350);
+    q.done=true;q.score=q.qs.filter((c,i)=>right(c,q.ans[i])).length;setTimeout(()=>Sound.play(q.score>=9?'win':'done'),350);
     // the quiz pays into practice: gold, more for a high score and for days in a row (PracticeCore.quizReward)
     const streak=C.streak(date,d=>{if(d===date)return true;const r=Store.quiz(num,d);return!!(r&&(r.done||r.fin))}),P=Practice.peek(),mine=P&&P.num===num;
     const s=mine?P.s:PracticeCore.load(Store.get('prac.'+num)),pay=PracticeCore.quizReward(s,date,q.score,q.qs.length,streak);if(pay){q.pay=pay;Store.set('prac.'+num,s)}
@@ -459,8 +459,8 @@
   function result(date){
     const q=Store.quiz(num,date),miss=q.qs.map((c,i)=>[c,q.ans[i]]).filter(([c,a])=>!right(c,a));
     const sentLine=el('p','soft sent',t(!SHEET_URL?'noSheet':Store.waiting(q.id)?'saving':'saved'));if(SHEET_URL)sentLine.dataset.id=q.id;
-    const stars=q.score>=9?3:q.score>=6?2:q.score>0?1:0;
-    return el('div','result',spot(q.score>=6?'CLEAR':'FIGHT',heroCanvas(myLook(),'big-hero',q.score>=6&&'victory')),el('section','card center',el('div','stars',[0,1,2].map(k=>Scene.star(k<stars,''))),pop('h1','',t(q.score>=9?'great':q.score>=6?'good':'keep')),
+    const stars=q.score>=12?3:q.score>=9?2:q.score>0?1:0;
+    return el('div','result',spot(q.score>=9?'CLEAR':'FIGHT',heroCanvas(myLook(),'big-hero',q.score>=9&&'victory')),el('section','card center',el('div','stars',[0,1,2].map(k=>Scene.star(k<stars,''))),pop('h1','',t(q.score>=12?'great':q.score>=9?'good':'keep')),
         el('p','score',t('score',{s:q.score})),q.pay&&paid(q.pay,date),sentLine),
       miss.length>0&&el('section','card review',pop('h2','slab-title',t('missed')),el('div','misses',miss.map(([c,a],k)=>{
         const w=word.get(c.n),s=c.k==='blank'&&sent.get(c.n);

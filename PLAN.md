@@ -384,4 +384,4 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   ×1.25 for 2, up to ×2 from 5. Paid once per quiz day, kept in the save (`paid`), shown on the results page.
 - **Hardest words (Teacher tools):** the words missed most, for one quiz day or all of them, everyone or one class, with the wrong
   answers given most. Read from Daily (second tries left out). **Needs Sheet version 12: paste sheet/Code.gs again and deploy.**
-- Open question: the results stars and "Excellent!" still use 9 and 6 right, set when the quiz had 10 questions.
+- Results (12/15 quiz): 3 stars and "Excellent!" from 12 right (the same as the high-score bonus), 2 stars, "Good work!" and the victory pose from 9.
