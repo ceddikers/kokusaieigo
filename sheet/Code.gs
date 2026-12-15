@@ -11,6 +11,7 @@ var PROGRESS = ['Student', 'Words mastered', 'Stage', 'Level', 'Questions answer
 // Column K of the Progress tab: each student's PIN, made when they register. Clear a cell to let that number register again.
 var PIN_COL = 11, TRIES = 5, LOCK_SECONDS = 600;
 
+// 0001-0003 are the teachers' numbers (Bill, Ando, Ikemoto).
 // 0001-0003 are test numbers for teachers. They get their own rows at the bottom, written as text so they keep their zeros,
 // and never show on the leaderboard. Delete those rows when the game is over.
 function isTest(n) { return /^000[123]$/.test(String(n)); }
@@ -67,7 +68,7 @@ function setup() {
   progress();
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 6 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 7 }); }
 
 function doPost(e) {
   var m;
@@ -80,6 +81,7 @@ function doPost(e) {
   // everything else written for a student needs their PIN, once they have one
   if (!pinOk(m)) return reply({ ok: false, error: 'pin' });
   if (m.act === 'sync') return reply(sync(m));
+  if (m.act === 'peek') return reply(peek(m));
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return reply({ ok: false, retry: true });
   try { return reply(m.act === 'start' ? start(m) : finish(m)); }
@@ -89,6 +91,7 @@ function doPost(e) {
 function valid(m) {
   if (m.act === 'board') return true;
   if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num)) && !isTest(m.num)) return false;
+  if (m.act === 'peek') return true;
   if (m.act === 'register') return m.pin === undefined || /^\d{4}$/.test(String(m.pin));
   if (m.act === 'login') return /^\d{4}$/.test(String(m.pin));
   if (m.act === 'sync') return m.rev >= 0 && (m.save === undefined || (tidyLook(m.look) !== '' && !!read(m.save)));
@@ -114,10 +117,11 @@ function look(m) {
 function start(m) {
   var f = look(m);
   if (f.row) return { ok: true };
-  if (f.other && !m.late) return { ok: true, taken: true };
-  var note = f.other ? 'SECOND TRY (started offline)' : m.late ? 'started offline' : '';
+  var teacher = isTest(m.num);
+  if (f.other && !m.late && !teacher) return { ok: true, taken: true };
+  var note = f.other ? (teacher ? 'teacher, again' : 'SECOND TRY (started offline)') : m.late ? 'started offline' : '';
   addRow(f.sheet, [numCell(m.num), m.date, +m.hour, '', 'started', when(m.at), '', note, '', '', '', '', '', '', '', '', '', '', when(), m.id], m.num);
-  if (!f.other) mark(m, 'started');
+  if (!f.other || teacher) mark(m, 'started');
   return { ok: true };
 }
 
@@ -125,7 +129,7 @@ function finish(m) {
   var f = look(m);
   if (f.status === 'finished') return { ok: true };
   var score = m.items.filter(function (q) { return q.ok === true; }).length;
-  var note = f.row ? f.note : f.other ? 'SECOND TRY' : '';
+  var note = f.row ? f.note : f.other ? (isTest(m.num) ? 'teacher, again' : 'SECOND TRY') : '';
   var row = [numCell(m.num), m.date, +m.hour, score, 'finished', when(m.started), when(m.at), note]
     .concat(m.items.map(function (q) { return text(q.ok === true ? q.w + ' ○' : q.w + ' × (' + (q.a || '-') + ')'); }), [when(), m.id]);
   if (f.row) f.sheet.getRange(f.row, 1, 1, row.length).setValues([row]); else addRow(f.sheet, row, m.num);
@@ -152,7 +156,37 @@ function pinOf(num) {
   var v = String(s.getRange(r, PIN_COL).getValues()[0][0]).trim();
   return v === '' ? '' : ('0000' + v).slice(-4);
 }
-function pinOk(m) { var p = pinOf(m.num); return !p || String(m.pin) === p; }
+// Every PIN, kept for 5 minutes so the frequent checks stay quick. Only columns A and K are read.
+function pins() {
+  var c = CacheService.getScriptCache(), kept = c.get('pins');
+  if (kept) return JSON.parse(kept);
+  var s = progressTab(), n = s.getLastRow() - 1, out = {};
+  if (n > 0) {
+    var a = s.getRange(2, 1, n, 1).getValues(), k = s.getRange(2, PIN_COL, n, 1).getValues();
+    for (var i = 0; i < n; i++) {
+      var p = String(k[i][0]).trim(), num = String(a[i][0]);
+      if (p !== '' && num !== '') out[num.length < 4 ? ('0000' + num).slice(-4) : num] = ('0000' + p).slice(-4);
+    }
+  }
+  c.put('pins', JSON.stringify(out), 300);
+  return out;
+}
+function pinOk(m) { var p = pins()[String(m.num)]; return !p || String(m.pin) === p; }
+// Asked every 20 seconds by each open game: marks the student as online, says who else is, and which version
+// of their save the Sheet has, so another device's change shows up quickly. Reads nothing from the Sheet when it can.
+function peek(m) {
+  var c = CacheService.getScriptCache();
+  c.put('on.' + m.num, '1', 75);
+  var keys = students().map(String).concat(['0001', '0002', '0003']).map(function (n) { return 'on.' + n; });
+  var on = Object.keys(c.getAll(keys)).map(function (k) { return k.slice(3); });
+  var rev = c.get('rev.' + m.num);
+  if (rev === null) {
+    var s = progressTab(), r = rowOf(s, m.num);
+    rev = r ? (+s.getRange(r, 9).getValues()[0][0] || 0) : 0;
+    c.put('rev.' + m.num, String(rev), 21600);
+  }
+  return { ok: true, rev: +rev, on: on };
+}
 // A new student registers with the PIN they chose. A number that already has one is taken: they continue with it instead.
 function register(m) {
   var lock = LockService.getScriptLock();
@@ -163,6 +197,7 @@ function register(m) {
     var pin = m.pin !== undefined ? String(m.pin) : ('000' + Math.floor(Math.random() * 10000)).slice(-4);
     s.getRange(1, PIN_COL).setValue('PIN').setFontWeight('bold');
     s.getRange(r, PIN_COL).setNumberFormat('@').setValue(pin);
+    CacheService.getScriptCache().remove('pins');
     return { ok: true, pin: pin };
   } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
 }
@@ -230,6 +265,7 @@ function sync(m) {
   for (var k in o.words || {}) if (Array.isArray(o.words[k]) && o.words[k][0] >= 3) words++;
   s.getRange(r, 1, 1, PROGRESS.length).setValues([[numCell(m.num), Math.min(words, 1000), whole(o.stage, 1), whole(o.level, 1),
     whole(o.asked, 0), whole(o.right, 0), when(), tidyLook(m.look), rev + 1, m.save]]);
+  CacheService.getScriptCache().put('rev.' + m.num, String(rev + 1), 21600);
   return { ok: true, rev: rev + 1, days: days };
 }
 

@@ -2,7 +2,8 @@
 (()=>{
   const root=document.getElementById('app'),C=QuizCore;
   const word=new Map(WORDS.map(w=>[w.n,w])),sent=new Map(SENTENCES.map(s=>[s.n,s]));
-  let lang=Store.get('lang')||0,num=Store.get('num')||'',view=null,starting=false;
+  let lang=Store.get('lang')||0,num=Store.get('num')||'',view=null,starting=false,again=false,online=[];
+  const teacher=()=>!!C.TEACHERS[num],nameOf=n=>C.TEACHERS[n]?t('teacherName',{n:C.TEACHERS[n]}):t('hello',{n});
   // ?date=2026-12-26&hour=9 pretends it is another time, on this computer only
   const local=/^(localhost|127\.0\.0\.1|)$/.test(location.hostname),par=new URLSearchParams(location.search);
   // a test number gets the nearest quiz day when there is no quiz today, so teachers can try it at any time
@@ -115,7 +116,19 @@
   }
   const playing=()=>!!root.querySelector('.practice');
   // sends progress quietly; if another device had something newer, the home screen shows it
-  const sync=keep=>num&&Store.get('look.'+num)&&Sync.run(num,playing,20000,keep).then(news=>{if(news&&root.querySelector('.days'))draw()});
+  // a screen that only shows things is drawn again when something new came from another device
+  const redraw=()=>{if(root.querySelector('.home,.book,.online,.teach'))draw()};
+  const sync=(keep,force)=>num&&Store.get('look.'+num)&&Sync.run(num,playing,20000,keep,force).then(news=>{if(news)redraw()});
+  // every 20 seconds while the game is on screen: who is playing, and whether another device saved something
+  async function peek(){
+    if(!SHEET_URL||!num||!Store.get('pin.'+num)||document.hidden||root.querySelector('.quiz'))return;
+    let r=null;try{r=await Store.post({act:'peek',num},8000)}catch(e){return}
+    if(!r||!r.ok||!Array.isArray(r.on))return;
+    const was=online.join();online=r.on.filter(n=>C.validNumber(n));
+    if(typeof r.rev==='number'&&r.rev!==Sync.rev(num)&&Store.get('look.'+num)&&!playing()&&!root.querySelector('.creator'))return sync(false,true);
+    if(was!==online.join()){const c=root.querySelector('.home .online');if(c){const n=onlineChip();c.replaceWith(n)}else if(root.querySelector('.online.board'))draw()}
+  }
+  setInterval(peek,20000);setTimeout(peek,2500);
 
   // what the student has done so far, for earning gear
   const progress=()=>{const p=PracticeCore.load(Store.get('prac.'+num));return{quizzes:C.days.filter(d=>{const q=Store.quiz(num,d);return q&&(q.done||q.fin)}).length,words:PracticeCore.mastered(p),stage:p.stage,beat:p.beat,told:p.told}};
@@ -123,7 +136,7 @@
   // the dress-up screen: the character stays in view, one tab for each kind of choice
   function creator(look,tab){
     const me=heroCanvas(look,'big-hero'),tabs=el('div','tabs'),grid=el('div','grid');
-    const got=progress(),locked=(p,k)=>lockOn(p,k,got);
+    const got=progress(),locked=(p,k)=>teacher()?null:lockOn(p,k,got);
     let page=null,cap=8; // as many choices as fit, the last place turning the page, so the screen never scrolls; opens on the page with the one being worn
     const cells=()=>{const g=getComputedStyle(grid),rh=parseFloat(g.gridAutoRows),gap=parseFloat(g.rowGap)||0,h=grid.clientHeight;return h&&rh?Math.max(2,Math.floor((h+gap+1)/(rh+gap)))*4:cap};
     function fill(){
@@ -150,7 +163,7 @@
   function badge(){
     const s=PracticeCore.load(Store.get('prac.'+num)),face=el('canvas','hero head');heroPaint(face,myLook(),{},'hat');face.setAttribute('aria-hidden','true');
     const xp=el('i');xp.style.width=Math.round(100*Math.min(1,s.xp/PracticeCore.need(s.level)))+'%';
-    return el('div','badge',el('div','face',face),el('div','who',el('b','plate',t('hello',{n:num})),el('div','level',el('span','',t('level',{n:s.level})),el('div','bar xp',xp)),el('span','coins',icon('gold'),s.gold<1e4?String(s.gold):s.gold<1e6?Math.floor(s.gold/1e3)+'k':(s.gold/1e6).toFixed(1)+'m')),
+    return el('div','badge',el('div','face',face),el('div','who',el('b','plate'+(teacher()?' sensei':''),nameOf(num)),el('div','level',el('span','',t('level',{n:s.level})),el('div','bar xp',xp)),el('span','coins',icon('gold'),s.gold<1e4?String(s.gold):s.gold<1e6?Math.floor(s.gold/1e3)+'k':(s.gold/1e6).toFixed(1)+'m')),
       button('mini',t('change'),()=>{Store.set('pin.'+num,null);num='';Store.set('num','');show(signIn)}));
   }
   const big=(name,label,small,fn)=>button('main',[icon(name),el('span','words',label,el('small','',small)),chevrons()],fn),tile=(name,label,fn,small)=>button('row',[icon(name),el('span','',label),small&&el('small','',small)],fn);
@@ -168,8 +181,8 @@
     const me=heroCanvas(myLook(),'big-hero',cheer===true&&'victory');if(cheer===true)view=()=>home();
     // the big button is what to do now: the quiz first, then practice
     let soon=null;if(go){soon=tile(free?'atk':'lock',t('practice'),practise,!free&&t('practiceLater'));soon.disabled=!free}else go=big('atk',t('practice'),t('practiceHow'),practise);
-    return el('div','home',spot('WINTER',me),badge(),
-      el('div','menu',C.isTest(num)&&msg==='about'?el('p','tag',t('testHome')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score})),go,
+    return el('div','home',spot('WINTER',me,onlineChip()),badge(),
+      el('div','menu',teacher()?button('mini teach',t('teachTools'),()=>show(teach)):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score})),go,
         el('div','tiles',soon||seen,
           tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()});show(board)}),
           tile('scroll',t('tileWords'),()=>show(book)),
@@ -196,6 +209,27 @@
     draw();
     return el('div','board book',spot('WORDS',heroCanvas(myLook(),'big-hero')),el('section','card',el('h1','',t('book')),el('p','soft',t('bookNote')),tabs,list,turn),button('exit',t('exit'),()=>show(home)));
   }
+  // who has the game open: a small button on the home picture, and a list in pages
+  function onlineChip(){
+    const b=button('mini online',[el('i','dot'),el('span','',t('onlineN',{n:online.length}))],()=>show(onlineList));
+    if(!SHEET_URL||!online.length)b.hidden=true;return b;
+  }
+  function onlineList(){
+    const list=el('ol','ranks words-list'),turn=el('div',''),pages=pageFit(list,turn);
+    const order=[...online].sort((a,b)=>(!C.TEACHERS[a])-(!C.TEACHERS[b])||(a!==num)-(b!==num)||a.localeCompare(b));
+    list.replaceChildren(...(order.length?order.map(n=>el('li',n===num?'me':'',el('b','w'+(C.TEACHERS[n]?' sensei':''),C.TEACHERS[n]?nameOf(n):n),el('span','m',''),el('span','st',n===num?t('onlineYou'):C.TEACHERS[n]?t('onlineTeacher'):''))):[el('li','empty',t('onlineEmpty'))]));
+    requestAnimationFrame(()=>pages.split());
+    return el('div','board book online',spot('ONLINE',heroCanvas(myLook(),'big-hero')),el('section','card',el('h1','',t('onlineTitle')),el('p','soft',t('onlineNote')),list,turn),button('exit',t('exit'),()=>show(home)));
+  }
+  // the teachers' own page
+  function teach(note){
+    const{date}=now(),q=Store.quiz(num,date),open=date>=C.FIRST&&date<=C.LAST&&q&&(q.done||q.fin);
+    const redo=button('main',t('teachAgain'),()=>{again=true;Store.saveQuiz(num,date,null);show(ready)});redo.disabled=!open;
+    const gold=button('main',t('teachGold'),()=>{const s=PracticeCore.load(Store.get('prac.'+num));s.gold+=5000;s.at=Date.now();Store.set('prac.'+num,s);Practice.reset();sync();show(teach,true)});
+    return el('div','board book teach',spot('TEACHER',heroCanvas(myLook(),'big-hero',note&&'victory')),
+      el('section','card',el('h1','',t('teachTitle')+' · '+nameOf(num)),el('p','soft',t('teachNote')),redo,gold,
+        el('p','tag'+(note?'':' quiet'),note?t('teachGot'):''),button('plain',t('onlineTitle'),()=>show(onlineList))),button('exit',t('exit'),()=>show(home)));
+  }
   const board=()=>{const p=progress(),s=PracticeCore.load(Store.get('prac.'+num));return Board.view({el,button,t,spot,mine:[C.isTest(num)?num:+num,p.words,s.stage,s.level,p.quizzes,myLook()],leave:()=>show(home)})};
   function ready(){
     return el('div','ready',spot('READY',heroCanvas(myLook(),'big-hero')),el('div','card',pop('h1','',t('warnTitle')),el('p','',t('warn')),button('main',t('go'),begin),button('plain',t('back'),()=>show(home))));
@@ -207,7 +241,8 @@
     if(starting)return;starting=true;
     try{
       const{date,hour}=now();
-      if(Store.quiz(num,date)||date<C.FIRST||date>C.LAST)return show(home);
+      const fresh=again;again=false;
+      if(Store.quiz(num,date)&&!fresh||date<C.FIRST||date>C.LAST)return show(home);
       const id=num+'-'+date+'-'+Math.random().toString(36).slice(2,10);
       const q={id,hour,qs:C.makeQuiz(num,date,WORDS,SENTENCES),ans:[],started:new Date().toISOString()};
       const msg={act:'start',id,num,date,hour,at:q.started};
@@ -296,6 +331,7 @@
   });
 
   // the Sheet said this device's PIN is not right any more (the teacher cleared it): sign in again
+  addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(peek,300)});
   Store.onPin=n=>{if(n!==num)return;Store.set('pin.'+n,null);num='';Store.set('num','');if(!playing()&&!root.querySelector('.quiz'))show(signIn)};
   if(num&&SHEET_URL&&!Store.get('pin.'+num)){num='';Store.set('num','')} // signed in before PINs existed
   num?Store.get('look.'+num)?show(home):show(creator,cleanLook(),'style'):show(signIn);

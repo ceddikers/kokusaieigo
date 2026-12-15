@@ -14,6 +14,7 @@ const QuizCore=(()=>{
   const pad=n=>String(n).padStart(2,'0');
   const dateOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
   // 0001-0003 are for teachers trying the game: the quiz is open on any day, and they never show on the leaderboard
+  const TEACHERS={'0001':'Bill','0002':'Ando','0003':'Ikemoto'};
   const isTest=s=>/^000[123]$/.test(s),validNumber=s=>/^1[123](0[1-9]|[123]\d|40)$/.test(s)||isTest(s);
   // The same date and hour always give the same 10 questions, whoever asks.
   // Each student has their own order of all the words, made from their number, and takes the next 10 each quiz day:
@@ -31,6 +32,6 @@ const QuizCore=(()=>{
   // the letters shown as a hint: "d _ _ _ _ _"
   function slots(w){const h=w.h||1;let k=0;return[...w.w].map(c=>/[a-z]/i.test(c)?(k++<h?c:'_'):c)}
   const letters=w=>w.w.replace(/[^a-z]/gi,'').length;
-  return{FIRST,LAST,OPTIONAL,days,rng,shuffle,dateOf,isTest,validNumber,makeQuiz,norm,typedRight,slots,letters};
+  return{TEACHERS,FIRST,LAST,OPTIONAL,days,rng,shuffle,dateOf,isTest,validNumber,makeQuiz,norm,typedRight,slots,letters};
 })();
 if(typeof module!=='undefined')module.exports=QuizCore;

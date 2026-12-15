@@ -8,7 +8,7 @@ const PracticeCore=(()=>{
   function load(s){const f=fresh();if(!s||typeof s!=='object')return f;for(const k of Object.keys(f))if(s[k]!=null&&typeof s[k]===typeof f[k])f[k]=Array.isArray(f[k])?(Array.isArray(s[k])?s[k]:f[k]):typeof f[k]==='object'?{...f[k],...s[k]}:s[k];return f}
   // two devices, one student: the one with more questions answered leads, and for every word the newer stars count
   function merge(a,b){
-    a=load(a);b=load(b);const[lead,other]=(b.asked||0)>(a.asked||0)?[b,a]:[a,b],out=load(JSON.parse(JSON.stringify(lead)));
+    a=load(a);b=load(b);const[lead,other]=(b.asked||0)>(a.asked||0)||(b.asked||0)===(a.asked||0)&&(b.at||0)>(a.at||0)?[b,a]:[a,b],out=load(JSON.parse(JSON.stringify(lead)));
     for(const[n,w]of Object.entries(other.words)){const v=out.words[n];if(!Array.isArray(w)||!(w[0]>=0&&w[1]>=0))continue;const miss=Math.max(w[2]||0,Array.isArray(v)&&v[2]||0),keep=!Array.isArray(v)||w[1]>v[1]?w:v;out.words[n]=miss?[keep[0],keep[1],miss]:[keep[0],keep[1]]}
     out.seen=[...other.seen.filter(n=>!out.seen.includes(n)),...out.seen].slice(-50);
     for(const k in other.beat)out.beat[k]=Math.max(out.beat[k]||0,other.beat[k]||0);

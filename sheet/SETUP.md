@@ -15,7 +15,7 @@ A school account may not offer "Anyone". If so, use a personal Google account fo
 If `Code.gs` changes later: paste the new one in, then **Deploy → Manage deployments → pencil → New version**.
 That keeps the same link.
 
-Check it worked: open the web app link in a browser. It shows `"version":6`.
+Check it worked: open the web app link in a browser. It shows `"version":7`.
 
 PINs: column K of the Progress tab (PIN) has the PIN each student chose when they registered. A student who forgets theirs can ask you. To let a number register again (for example if someone else took it), clear that cell; the progress stays.
 
