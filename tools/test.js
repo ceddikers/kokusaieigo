@@ -7,15 +7,17 @@ ok('14 quiz days',()=>{A.equal(C.days.length,14);A.equal(C.days[0],C.FIRST);A.eq
 ok('student numbers',()=>{
   const g=[];for(let i=0;i<10000;i++){const s=String(i).padStart(4,'0');if(C.validNumber(s))g.push(s)}
   A.equal(g.length,123);A(g.includes('0001')&&g.includes('0003')&&!g.includes('0004')&&!g.includes('0000')&&C.isTest('0002')&&!C.isTest('1101')&&g.includes('1101')&&g.includes('1340')&&!g.includes('1100')&&!g.includes('1141'))});
-ok('every date and hour: 5 typed + 5 blank, no repeats, same each time',()=>{
-  const seen=new Set();
-  for(const d of C.days)for(let h=0;h<24;h++){
-    const q=C.makeQuiz(d,h,W,S);
-    A.equal(q.length,10);A.equal(new Set(q.map(x=>x.n)).size,10);
-    A(q.slice(0,5).every(x=>x.k==='type')&&q.slice(5).every(x=>x.k==='blank'&&x.c.length===4&&x.c.includes(x.n)));
-    A.deepEqual(q,C.makeQuiz(d,h,W,S));seen.add(q.map(x=>x.n).join());
-  }
-  A.equal(seen.size,14*24)});
+ok('every student and day: 5 typed + 5 blank, no word twice for a student, classmates differ, same when opened again',()=>{
+  const nums=[];for(let i=0;i<10000;i++){const s=String(i).padStart(4,'0');if(C.validNumber(s))nums.push(s)}
+  let shared=0,pairs=0;
+  for(const d of C.days){const qs=nums.map(n=>C.makeQuiz(n,d,W,S));
+    for(let i=0;i<qs.length;i+=7)for(let j=i+1;j<qs.length;j+=5){pairs++;if(qs[i].map(x=>x.n).join()===qs[j].map(x=>x.n).join())shared++}}
+  A.equal(shared,0);
+  for(const n of nums){const met=new Set();
+    for(const d of C.days){const q=C.makeQuiz(n,d,W,S);
+      A.equal(q.length,10);A(q.slice(0,5).every(x=>x.k==='type')&&q.slice(5).every(x=>x.k==='blank'&&x.c.length===4&&x.c.includes(x.n)));
+      q.forEach(x=>{A(!met.has(x.n),n+' meets '+x.n+' twice');met.add(x.n)});A.deepEqual(q,C.makeQuiz(n,d,W,S))}
+    A.equal(met.size,140)}});
 ok('typing: capitals, spaces, full-width forgiven; spelling not',()=>{
   for(const s of['debate',' Debate ','ＤＥＢＡＴＥ','DEBATE'])A(C.typedRight(by(401),s));
   for(const s of['debat','debates','','discussion'])A(!C.typedRight(by(401),s));

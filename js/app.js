@@ -203,7 +203,7 @@
       const{date,hour}=now();
       if(Store.quiz(num,date)||date<C.FIRST||date>C.LAST)return show(home);
       const id=num+'-'+date+'-'+Math.random().toString(36).slice(2,10);
-      const q={id,hour,qs:C.makeQuiz(date,hour,WORDS,SENTENCES),ans:[],started:new Date().toISOString()};
+      const q={id,hour,qs:C.makeQuiz(num,date,WORDS,SENTENCES),ans:[],started:new Date().toISOString()};
       const msg={act:'start',id,num,date,hour,at:q.started};
       Store.saveQuiz(num,date,q); // locked from this moment, even if the page is closed
       if(SHEET_URL){

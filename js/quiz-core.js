@@ -16,10 +16,13 @@ const QuizCore=(()=>{
   // 0001-0003 are for teachers trying the game: the quiz is open on any day, and they never show on the leaderboard
   const isTest=s=>/^000[123]$/.test(s),validNumber=s=>/^1[123](0[1-9]|[123]\d|40)$/.test(s)||isTest(s);
   // The same date and hour always give the same 10 questions, whoever asks.
-  function makeQuiz(date,hour,words,sentences){
-    const r=rng('eigo-tango|'+date+'|'+hour);
-    const blanks=shuffle(sentences,r).slice(0,5),used=new Set(blanks.map(s=>s.n));
-    const typed=shuffle(words.filter(w=>!used.has(w.n)),r).slice(0,5);
+  // Each student has their own order of all the words, made from their number, and takes the next 10 each quiz day:
+  // classmates get different quizzes, nobody meets a word twice, and opening it again the same day gives the same quiz.
+  function makeQuiz(num,date,words,sentences){
+    const all=days,d=Math.max(0,all.indexOf(date)),who=rng('eigo-tango|'+num),n=all.length;
+    const blanksAll=shuffle(sentences,who).slice(0,5*n),used=new Set(blanksAll.map(s=>s.n));
+    const typedAll=shuffle(words.filter(w=>!used.has(w.n)),who);
+    const r=rng('eigo-tango|'+num+'|'+date),blanks=blanksAll.slice(5*d,5*d+5),typed=typedAll.slice(5*d,5*d+5);
     return typed.map(w=>({k:'type',n:w.n})).concat(blanks.map(s=>({k:'blank',n:s.n,c:shuffle([s.n,...s.x],r)})));
   }
   // Capitals, extra spaces, hyphens and full-width letters are forgiven. Spelling is not.

@@ -48,8 +48,9 @@ Practice never closes, during the vacation or after it.
   - Phone autocorrect and word suggestions are switched off for the box.
 - **Blank half:** an English sentence with a blank, the Japanese translation beside it, and 4 words from the list
   to choose from. The 3 wrong choices are the same part of speech and close in meaning where possible.
-- **Which words:** set by the date and the hour the quiz is started. Two students who start in the same hour get
-  the same 10 words; a student who starts an hour later gets different ones. The words come from all 1,000.
+- **Which words:** each student has their own order of all 1,000 words, made from their student number, and takes the
+  next 10 each quiz day. Classmates get different quizzes, nobody meets the same word twice in the 14 days, and
+  opening the quiz again the same day gives the same 10.
   A word could come up twice for one student on different days, but with 140 words drawn from 1,000 that is uncommon.
 - **Once a day:**
   - The day changes at midnight on the student's own device clock.
@@ -238,7 +239,7 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   fake a score. For homework this is normal, but the leaderboard should not carry prizes that make it worth it.
 - **No PIN means anyone can type someone else's number,** do their quiz for them, or use up their try. The Sheet
   logs the time of every attempt, but it can't tell who was holding the phone.
-- **Words by the hour means students in the same hour can share answers.** Different hours can't.
+- **Each student has their own words each day,** so classmates can't share answers.
 - The word list would be readable by anyone with the link. It is already public on the site it came from.
 - Fourteen quiz days cover 140 of the 1,000 words. Practice is what covers the rest.
 - **The character creator and boss animations are a lot of art for an 11-day build.** If time gets tight, the
@@ -262,7 +263,7 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - One body type for the character.
 - Number only, no PIN.
 - Leaderboard shows student numbers.
-- Quiz words change by the hour.
+- Quiz words are different for each student and each day.
 - English, with a switch to Japanese.
 - Students design their own character and unlock outfits.
 - Dragon Quest and Final Fantasy style monsters, nothing huge.
