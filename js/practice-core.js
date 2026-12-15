@@ -78,7 +78,6 @@ const PracticeCore=(()=>{
   function retry(s){if(!s.grind)return false;s.grind=false;s.kills=0;s.fed=false;s.stage++;return true}
 
   // on a quiz day practice waits for that day's quiz
-  const open=(date,quiz)=>date<QC.FIRST||date>QC.LAST||QC.OPTIONAL.includes(date)||!!(quiz&&(quiz.done||quiz.elsewhere));
 
   // ---- questions
   const pieces=w=>w.s.flatMap(([,m])=>m.replace(/（[^）]*）|\([^)]*\)/g,'').split(/[、，・；;\/]/)).map(x=>x.replace(/[～~\s]/g,'').replace(/^[をにがのとで]+/,'')).filter(Boolean);
@@ -96,8 +95,9 @@ const PracticeCore=(()=>{
   }
   function pick(s,words,recent,r){
     const asked=s.asked||0,free=n=>!recent.includes(n);
-    const due=s.again.find(([n,when])=>asked-when>=4&&free(n));if(due)return due[0]; // a missed word comes back soon
-    const weak=Object.keys(s.words).map(Number).filter(n=>free(n)&&s.words[n][0]<MAX_STARS),fresh=words.filter(w=>!s.words[w.n]&&free(w.n));
+    const here=new Set(words.map(w=>w.n)),due=s.again.find(([n,when])=>asked-when>=4&&free(n)&&here.has(n)); // only the words being practised
+    if(due)return due[0]; // a missed word comes back soon
+    const weak=Object.keys(s.words).map(Number).filter(n=>free(n)&&here.has(n)&&s.words[n][0]<MAX_STARS),fresh=words.filter(w=>!s.words[w.n]&&free(w.n));
     if(weak.length&&(!fresh.length||r()<Math.min(.6,weak.length/40)))return weak[Math.floor(r()*weak.length)];
     const list=fresh.length?fresh:words.filter(w=>free(w.n));return list[Math.floor(r()*list.length)].n;
   }
@@ -110,6 +110,6 @@ const PracticeCore=(()=>{
   }
   const PS=typeof PASSIVES!=='undefined'?PASSIVES:require('./passives.js').PASSIVES;
   const QC=typeof QuizCore!=='undefined'?QuizCore:require('./quiz-core.js');
-  return{merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,open,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,wordHit,plainHit,frostHit,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};
+  return{merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,wordHit,plainHit,frostHit,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};
 })();
 if(typeof module!=='undefined')module.exports=PracticeCore;

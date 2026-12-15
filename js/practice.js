@@ -9,9 +9,9 @@ const Practice=(()=>{
   const named=k=>TEXT['mon_'+k]||['Boss','ボス'];
   let P=null; // the fight goes on in here while the student changes language or looks at another screen
 
-  function open(num,look,quizzes){
+  function open(num,look,quizzes,pool){
     if(!P||P.num!==num)P={num,s:R.load(Store.get('prac.'+num)),streak:0,recent:[],q:null,phase:'ask',timed:false,t:0,ev:[],due:[],queue:[],nums:[],mon:null,spawnAt:4,free:0,auto:0,life:0,news:[],busy:0,scene:0,fifth:false,show:null,wipe:0,rest:false};
-    P.look=look;P.quizzes=quizzes;if(!P.life)P.life=R.maxHp(P.s);
+    P.look=look;P.quizzes=quizzes;P.pool=pool&&pool.length?pool:WORDS;if(!P.life)P.life=R.maxHp(P.s);
     if(P.phase==='ask'&&P.timed&&P.q)P.streak=0; // walking away from a running clock ends the streak
     P.timed=false;P.deadline=0;
   }
@@ -140,7 +140,7 @@ const Practice=(()=>{
     let fitted=false;const fit=()=>{const p=ask.querySelector('.prompt');if(p&&p.clientHeight!==fitted&&fitBox(p))fitted=p.clientHeight},refit=()=>{if(ask.isConnected)fitted=false;else removeEventListener('resize',refit)};addEventListener('resize',refit);
     const clear=()=>{clearTimeout(P.wait)};
     function next(){
-      clear();const n=R.pick(s,WORDS,P.recent,Math.random);P.recent=P.recent.concat(n).slice(-8);P.q=R.question(s,n,WORDS,SENTENCES,Math.random);P.phase='ask';P.q.time=R.seconds(s,P.q);P.ice=P.timed&&R.frozen(s);if(P.ice)Sound.play('sparkle');
+      clear();const n=R.pick(s,P.pool||WORDS,P.recent,Math.random);P.recent=P.recent.concat(n).slice(-8);P.q=R.question(s,n,WORDS,SENTENCES,Math.random);P.phase='ask';P.q.time=R.seconds(s,P.q);P.ice=P.timed&&R.frozen(s);if(P.ice)Sound.play('sparkle');
       P.deadline=0;if(P.timed&&!P.ice){const ms=P.q.time*1000;if(shelf.hidden)P.deadline=Date.now()+ms+scene();else held=ms}draw();
     }
     function done(given){

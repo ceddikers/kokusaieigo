@@ -337,3 +337,7 @@ main>*{min-height:0;min-width:0}
 .teach .tag{min-height:1.4rem;margin:0;text-align:center;color:var(--gold);font-weight:800}
 .menu .teach{justify-self:center;align-self:center;font-size:1rem;padding:.35rem 1rem .5rem;color:var(--gold)}
 .teach .tag.quiet{visibility:hidden}
+
+.words-list li.active .st{color:#5ff08a}div.mini.online{pointer-events:none}
+
+.teach .card .main small{display:block;font-size:.78rem;font-weight:700;opacity:.9;margin-top:.15rem}

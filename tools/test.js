@@ -7,7 +7,7 @@ ok('14 quiz days',()=>{A.equal(C.days.length,14);A.equal(C.days[0],C.FIRST);A.eq
 ok('student numbers',()=>{
   const g=[];for(let i=0;i<10000;i++){const s=String(i).padStart(4,'0');if(C.validNumber(s))g.push(s)}
   A.equal(g.length,123);A(g.includes('0001')&&g.includes('0003')&&!g.includes('0004')&&!g.includes('0000')&&C.isTest('0002')&&!C.isTest('1101')&&g.includes('1101')&&g.includes('1340')&&!g.includes('1100')&&!g.includes('1141'))});
-ok('every student and day: 5 typed + 5 blank, no word twice for a student, classmates differ, same when opened again',()=>{
+ok('every student and day: 15 from that day\'s words (8 typed, 7 blank), classmates differ, same when opened again',()=>{
   const nums=[];for(let i=0;i<10000;i++){const s=String(i).padStart(4,'0');if(C.validNumber(s))nums.push(s)}
   let shared=0,pairs=0;
   for(const d of C.days){const qs=nums.map(n=>C.makeQuiz(n,d,W,S));
@@ -15,9 +15,8 @@ ok('every student and day: 5 typed + 5 blank, no word twice for a student, class
   A.equal(shared,0);
   for(const n of nums){const met=new Set();
     for(const d of C.days){const q=C.makeQuiz(n,d,W,S);
-      A.equal(q.length,10);A(q.slice(0,5).every(x=>x.k==='type')&&q.slice(5).every(x=>x.k==='blank'&&x.c.length===4&&x.c.includes(x.n)));
-      q.forEach(x=>{A(!met.has(x.n),n+' meets '+x.n+' twice');met.add(x.n)});A.deepEqual(q,C.makeQuiz(n,d,W,S))}
-    A.equal(met.size,140)}});
+      const[lo,hi]=C.RANGES[C.days.indexOf(d)];A.equal(q.length,15);A.equal(new Set(q.map(x=>x.n)).size,15);A(q.every(x=>x.n>=lo&&x.n<=hi),d);
+      A(q.slice(0,8).every(x=>x.k==='type')&&q.slice(8).every(x=>x.k==='blank'&&x.c.length===4&&x.c.includes(x.n)));A.deepEqual(q,C.makeQuiz(n,d,W,S))}}});
 ok('typing: capitals, spaces, full-width forgiven; spelling not',()=>{
   for(const s of['debate',' Debate ','ＤＥＢＡＴＥ','DEBATE'])A(C.typedRight(by(401),s));
   for(const s of['debat','debates','','discussion'])A(!C.typedRight(by(401),s));
@@ -38,7 +37,7 @@ ok('every text has English and Japanese',()=>{
 const{G,tabs,cache}=require('./fake-sheet.js')();
 const send=m=>G.doPost({postData:{contents:JSON.stringify(m)}});
 const st=(num,id,x={})=>({act:'start',num,id,date:'2026-12-26',hour:9,at:'2026-12-26T00:00:00Z',...x});
-const fi=(num,id,good)=>({...st(num,id),act:'finish',items:Array.from({length:10},(_,i)=>({w:'debate',ok:i<good,a:'=1+1'}))});
+const fi=(num,id,good)=>({...st(num,id),act:'finish',items:Array.from({length:15},(_,i)=>({w:'debate',ok:i<good,a:'=1+1'}))});
 const cell=num=>tabs.Summary.c.find(r=>r[0]===num)[2];
 G.setup();G.setup();
 ok('sheet: start, then finish, fills one row and the summary',()=>{

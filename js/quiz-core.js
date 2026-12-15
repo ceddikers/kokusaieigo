@@ -1,7 +1,10 @@
 'use strict';
 // The daily quiz's rules, with no page code, so tools/test.js can check them.
 const QuizCore=(()=>{
-  const FIRST='2026-12-25',LAST='2027-01-07',OPTIONAL=['2027-01-01'];
+  const FIRST='2026-12-25',LAST='2027-01-07';
+  // the words of each quiz day, in order from 12/25: words 1001-1400 in six parts, then in hundreds twice
+  const RANGES=[[1001,1061],[1062,1130],[1131,1197],[1198,1257],[1258,1330],[1331,1400],[1001,1100],[1101,1200],[1201,1300],[1301,1400],[1001,1100],[1101,1200],[1201,1300],[1301,1400]];
+  const QUIZ=15,TYPED=8; // questions in a quiz, and how many of them are typed (the rest fill a blank)
   const days=[];for(let t=Date.UTC(2026,11,25);t<=Date.UTC(2027,0,7);t+=864e5)days.push(new Date(t).toISOString().slice(0,10));
   // repeatable random numbers from a text seed
   function rng(seed){
@@ -16,15 +19,16 @@ const QuizCore=(()=>{
   // 0001-0003 are for teachers trying the game: the quiz is open on any day, and they never show on the leaderboard
   const TEACHERS={'0001':'Bill','0002':'Ando','0003':'Ikemoto'};
   const isTest=s=>/^000[123]$/.test(s),validNumber=s=>/^1[123](0[1-9]|[123]\d|40)$/.test(s)||isTest(s);
-  // The same date and hour always give the same 10 questions, whoever asks.
-  // Each student has their own order of all the words, made from their number, and takes the next 10 each quiz day:
-  // classmates get different quizzes, nobody meets a word twice, and opening it again the same day gives the same quiz.
+  // 15 words from the day's words, a different pick for each student; the same student gets the same pick all day
   function makeQuiz(num,date,words,sentences){
-    const all=days,d=Math.max(0,all.indexOf(date)),who=rng('eigo-tango|'+num),n=all.length;
-    const blanksAll=shuffle(sentences,who).slice(0,5*n),used=new Set(blanksAll.map(s=>s.n));
-    const typedAll=shuffle(words.filter(w=>!used.has(w.n)),who);
-    const r=rng('eigo-tango|'+num+'|'+date),blanks=blanksAll.slice(5*d,5*d+5),typed=typedAll.slice(5*d,5*d+5);
-    return typed.map(w=>({k:'type',n:w.n})).concat(blanks.map(s=>({k:'blank',n:s.n,c:shuffle([s.n,...s.x],r)})));
+    const[a,b]=RANGES[Math.max(0,days.indexOf(date))],r=rng('eigo-tango|'+num+'|'+date),sent=new Map(sentences.map(s=>[s.n,s]));
+    const pick=shuffle(words.filter(w=>w.n>=a&&w.n<=b&&sent.has(w.n)),r).slice(0,QUIZ);
+    return pick.slice(0,TYPED).map(w=>({k:'type',n:w.n})).concat(pick.slice(TYPED).map(w=>({k:'blank',n:w.n,c:shuffle([w.n,...sent.get(w.n).x],r)})));
+  }
+  // practice is on the next quiz's words: before 12/25 the first day's, and once today's quiz is done the next day's
+  function practiceRange(date,quiz){
+    let i=date<FIRST?0:days.indexOf(date);if(i<0)return[1001,1400];
+    if(quiz&&(quiz.done||quiz.fin))i++;return RANGES[i]||[1001,1400];
   }
   // Capitals, extra spaces, hyphens and full-width letters are forgiven. Spelling is not.
   const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s\-‐-―−ー_]+/g,'');
@@ -32,6 +36,6 @@ const QuizCore=(()=>{
   // the letters shown as a hint: "d _ _ _ _ _"
   function slots(w){const h=w.h||1;let k=0;return[...w.w].map(c=>/[a-z]/i.test(c)?(k++<h?c:'_'):c)}
   const letters=w=>w.w.replace(/[^a-z]/gi,'').length;
-  return{TEACHERS,FIRST,LAST,OPTIONAL,days,rng,shuffle,dateOf,isTest,validNumber,makeQuiz,norm,typedRight,slots,letters};
+  return{TEACHERS,FIRST,LAST,RANGES,QUIZ,practiceRange,days,rng,shuffle,dateOf,isTest,validNumber,makeQuiz,norm,typedRight,slots,letters};
 })();
 if(typeof module!=='undefined')module.exports=QuizCore;

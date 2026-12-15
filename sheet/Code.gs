@@ -2,10 +2,9 @@
 // It also keeps each student's practice (Progress tab), for the leaderboard and for changing devices.
 // Set-up steps are in SETUP.md. Run setup() once, then deploy as a web app.
 var ZONE = 'Asia/Tokyo';
-var OPTIONAL = '2027-01-01';
 var HEAD = ['Student', 'Date', 'Hour', 'Score', 'Status', 'Started', 'Finished', 'Note',
-  'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8', 'Q9', 'Q10', 'Received', 'Attempt'];
-var ID_COL = 20;
+  'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8', 'Q9', 'Q10', 'Q11', 'Q12', 'Q13', 'Q14', 'Q15', 'Received', 'Attempt'];
+var ID_COL = 25, QUESTIONS = 15;
 // One row per student. Save is the game's own data: leave it alone. The rest is for reading.
 var PROGRESS = ['Student', 'Words mastered', 'Stage', 'Level', 'Questions answered', 'Right answers', 'Last played', 'Look', 'Rev', 'Save'];
 // Column K of the Progress tab: each student's PIN, made when they register. Clear a cell to let that number register again.
@@ -53,7 +52,7 @@ function setup() {
   var s = ss.getSheetByName('Summary') || ss.insertSheet('Summary');
   var days = quizDays(), nums = students();
   s.getRange(1, 1, 2, days.length + 1).setValues([
-    [''].concat(days.map(function (x) { return x === OPTIONAL ? 'optional' : ''; })),
+    [''].concat(days.map(function () { return ''; })),
     ['Student'].concat(days.map(function (x) { var p = x.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }))
   ]).setFontWeight('bold');
   s.getRange(2, 2, 1, days.length).setNumberFormat('m/d');
@@ -62,7 +61,7 @@ function setup() {
   s.setFrozenColumns(1);
   var grid = s.getRange(3, 2, nums.length, days.length);
   s.setConditionalFormatRules([
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(B3="",B$2<TODAY(),B$1<>"optional")').setBackground('#f4c7c3').setRanges([grid]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(B3="",B$2<TODAY())').setBackground('#f4c7c3').setRanges([grid]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=B3="started"').setBackground('#fce8b2').setRanges([grid]).build()
   ]);
   progress();
@@ -99,7 +98,7 @@ function valid(m) {
   if (quizDays().indexOf(m.date) < 0) return false;
   if (!/^[\w-]{10,60}$/.test(String(m.id))) return false;
   if (!(m.hour >= 0 && m.hour <= 23)) return false;
-  return m.act === 'start' || (Array.isArray(m.items) && m.items.length === 10);
+  return m.act === 'start' || (Array.isArray(m.items) && m.items.length === QUESTIONS);
 }
 
 // Finds this attempt's row, and whether the student has another attempt that day.
@@ -120,7 +119,7 @@ function start(m) {
   var teacher = isTest(m.num);
   if (f.other && !m.late && !teacher) return { ok: true, taken: true };
   var note = f.other ? (teacher ? 'teacher, again' : 'SECOND TRY (started offline)') : m.late ? 'started offline' : '';
-  addRow(f.sheet, [numCell(m.num), m.date, +m.hour, '', 'started', when(m.at), '', note, '', '', '', '', '', '', '', '', '', '', when(), m.id], m.num);
+  addRow(f.sheet, [numCell(m.num), m.date, +m.hour, '', 'started', when(m.at), '', note, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', when(), m.id], m.num);
   if (!f.other || teacher) mark(m, 'started');
   return { ok: true };
 }
@@ -172,20 +171,26 @@ function pins() {
   return out;
 }
 function pinOk(m) { var p = pins()[String(m.num)]; return !p || String(m.pin) === p; }
-// Asked every 20 seconds by each open game: marks the student as online, says who else is, and which version
+// Asked every 20 seconds by each open game: marks the student as online and says how many are, and which version
 // of their save the Sheet has, so another device's change shows up quickly. Reads nothing from the Sheet when it can.
+// Students only get the number of people. Teachers also get who: [number, seconds since last seen, seconds since they last touched the game].
 function peek(m) {
-  var c = CacheService.getScriptCache();
-  c.put('on.' + m.num, '1', 75);
-  var keys = students().map(String).concat(['0001', '0002', '0003']).map(function (n) { return 'on.' + n; });
-  var on = Object.keys(c.getAll(keys)).map(function (k) { return k.slice(3); });
+  var c = CacheService.getScriptCache(), now = Date.now(), idle = Math.max(0, Math.min(86400, Math.floor(+m.idle) || 0));
+  c.put('on.' + m.num, now + ',' + idle, 75);
+  var keys = students().map(String).concat(['0001', '0002', '0003']).map(function (n) { return 'on.' + n; }), got = c.getAll(keys);
+  var who = Object.keys(got).map(function (k) {
+    var v = String(got[k]).split(','), ago = Math.max(0, Math.round((now - (+v[0] || now)) / 1000));
+    return [k.slice(3), ago, (+v[1] || 0) + ago];
+  });
   var rev = c.get('rev.' + m.num);
   if (rev === null) {
     var s = progressTab(), r = rowOf(s, m.num);
     rev = r ? (+s.getRange(r, 9).getValues()[0][0] || 0) : 0;
     c.put('rev.' + m.num, String(rev), 21600);
   }
-  return { ok: true, rev: +rev, on: on };
+  var out = { ok: true, rev: +rev, count: who.length };
+  if (isTest(m.num)) out.who = who;
+  return out;
 }
 // A new student registers with the PIN they chose. A number that already has one is taken: they continue with it instead.
 function register(m) {

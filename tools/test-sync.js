@@ -19,7 +19,7 @@ function device(bad){
     // the quiz, on either device
     const D=all[n][r()<.5?0:1],date=Q.days[day],id=n+'-'+date+'-'+Math.floor(r()*1e9),at=date+'T01:00:00Z',m={act:'start',id,num:n,date,hour:9,at};
     try{await D.Store.post(m,999)}catch(e){D.Store.queue({...m,late:true})}
-    const good=Math.floor(r()*11);D.Store.queue({act:'finish',id,num:n,date,hour:9,at,started:at,items:Array.from({length:10},(_,i)=>({w:'word',ok:i<good,a:'x'}))});truth[n][date]=good;await D.Store.flush();
+    const good=Math.floor(r()*16);D.Store.queue({act:'finish',id,num:n,date,hour:9,at,started:at,items:Array.from({length:15},(_,i)=>({w:'word',ok:i<good,a:'x'}))});truth[n][date]=good;await D.Store.flush();
     // practice, on one device or the other, sometimes without a connection in between
     for(const d of all[n]){if(r()<.5)continue;await d.Sync.run(n,()=>false);const s=P.load(d.Store.get('prac.'+n));
       for(let i=0;i<12;i++){const w=401+Math.floor(r()*40);P.answer(s,{n:w,k:'je'},r()<.85,1,1.8e12+day*864e5+i*1000+(d===all[n][1]?3e6:0))}

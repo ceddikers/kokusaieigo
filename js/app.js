@@ -2,12 +2,13 @@
 (()=>{
   const root=document.getElementById('app'),C=QuizCore;
   const word=new Map(WORDS.map(w=>[w.n,w])),sent=new Map(SENTENCES.map(s=>[s.n,s]));
-  let lang=Store.get('lang')||0,num=Store.get('num')||'',view=null,starting=false,again=false,online=[];
+  let lang=Store.get('lang')||0,num=Store.get('num')||'',view=null,starting=false,again=false,online=0,who=[],touched=Date.now();
   const teacher=()=>!!C.TEACHERS[num],nameOf=n=>C.TEACHERS[n]?t('teacherName',{n:C.TEACHERS[n]}):t('hello',{n});
   // ?date=2026-12-26&hour=9 pretends it is another time, on this computer only
   const local=/^(localhost|127\.0\.0\.1|)$/.test(location.hostname),par=new URLSearchParams(location.search);
-  // a test number gets the nearest quiz day when there is no quiz today, so teachers can try it at any time
-  const now=()=>{const d=new Date(),date=local&&par.get('date')||C.dateOf(d),day=C.isTest(num)?date<C.FIRST?C.FIRST:date>C.LAST?C.LAST:date:date;return{date:day,hour:local&&par.has('hour')?+par.get('hour'):d.getHours()}};
+  const now=()=>{const d=new Date();return{date:local&&par.get('date')||C.dateOf(d),hour:local&&par.has('hour')?+par.get('hour'):d.getHours()}};
+  // a teacher's quiz from the teacher page: today's, or the nearest quiz day when there is no quiz today
+  const nearDay=d=>d<C.FIRST?C.FIRST:d>C.LAST?C.LAST:d;
   const t=(k,v={})=>TEXT[k][lang].replace(/\{(\w)\}/g,(_,x)=>v[x]);
   const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e};
   const button=(cls,label,fn)=>{const b=el('button',cls,...[].concat(label));b.type='button';b.onclick=fn;return b};
@@ -122,11 +123,11 @@
   // every 20 seconds while the game is on screen: who is playing, and whether another device saved something
   async function peek(){
     if(!SHEET_URL||!num||!Store.get('pin.'+num)||document.hidden||root.querySelector('.quiz'))return;
-    let r=null;try{r=await Store.post({act:'peek',num},8000)}catch(e){return}
-    if(!r||!r.ok||!Array.isArray(r.on))return;
-    const was=online.join();online=r.on.filter(n=>C.validNumber(n));
+    let r=null;try{r=await Store.post({act:'peek',num,idle:Math.round((Date.now()-touched)/1000)},8000)}catch(e){return}
+    if(!r||!r.ok||typeof r.count!=='number')return;
+    const was=online+JSON.stringify(who);online=r.count;who=Array.isArray(r.who)?r.who.filter(x=>Array.isArray(x)&&C.validNumber(String(x[0]))):[];
     if(typeof r.rev==='number'&&r.rev!==Sync.rev(num)&&Store.get('look.'+num)&&!playing()&&!root.querySelector('.creator'))return sync(false,true);
-    if(was!==online.join()){const c=root.querySelector('.home .online');if(c){const n=onlineChip();c.replaceWith(n)}else if(root.querySelector('.online.board'))draw()}
+    if(was!==online+JSON.stringify(who)){const c=root.querySelector('.home .online');if(c){const n=onlineChip();c.replaceWith(n)}else if(root.querySelector('.online.board'))draw()}
   }
   setInterval(peek,20000);setTimeout(peek,2500);
 
@@ -168,21 +169,21 @@
   }
   const big=(name,label,small,fn)=>button('main',[icon(name),el('span','words',label,el('small','',small)),chevrons()],fn),tile=(name,label,fn,small)=>button('row',[icon(name),el('span','',label),small&&el('small','',small)],fn);
   function home(cheer){
-    const{date}=now(),q=Store.quiz(num,date),free=PracticeCore.open(date,q);let msg,go=null,seen=null;
+    const{date}=now(),q=Store.quiz(num,date),pr=rangeText(C.practiceRange(date,q));let msg,go=null,seen=null;
     if(date<C.FIRST)msg='before';
     else if(date>C.LAST)msg='after';
     else if(q&&q.elsewhere)msg=q.fin?'doneElse':'elsewhere';
     else if(q&&q.done){msg='doneToday';seen=tile('scroll',t('tileAnswers'),()=>show(result,date));seen.setAttribute('aria-label',t('review'))}
-    else{msg=C.OPTIONAL.includes(date)?'optional':'about';go=big('scroll',t(q?'cont':'start'),t('short'),()=>q?show(question,date):show(ready))}
+    else{msg='about';go=big('scroll',t(q?'cont':'start'),t('short'),()=>q?show(question,date):show(ready))}
     const strip=el('div','days',C.days.map(d=>{
       const r=Store.quiz(num,d),[,m,dd]=d.split('-');
       return el('div','day'+(d===date?' now':'')+(r&&(r.done||r.fin)?' done':''),el('span','',+m+'/'+ +dd),el('b','',r&&(r.done||r.fin)?[Scene.star(true,''),el('span','',r.done?r.score:'')]:r?'…':''));
     }));
     const me=heroCanvas(myLook(),'big-hero',cheer===true&&'victory');if(cheer===true)view=()=>home();
     // the big button is what to do now: the quiz first, then practice
-    let soon=null;if(go){soon=tile(free?'atk':'lock',t('practice'),practise,!free&&t('practiceLater'));soon.disabled=!free}else go=big('atk',t('practice'),t('practiceHow'),practise);
+    let soon=null;if(go)soon=tile('atk',t('practice'),practise,t('practiceRange',{r:pr}));else go=big('atk',t('practice'),t('practiceWords',{r:pr}),practise);
     return el('div','home',spot('WINTER',me,onlineChip()),badge(),
-      el('div','menu',teacher()?button('mini teach',t('teachTools'),()=>show(teach)):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score})),go,
+      el('div','menu',teacher()?button('mini teach',t('teachTools'),()=>show(teach)):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,
         el('div','tiles',soon||seen,
           tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()});show(board)}),
           tile('scroll',t('tileWords'),()=>show(book)),
@@ -190,7 +191,9 @@
       el('section','ribbon card',el('h2','',t('days')),strip));
   }
 
-  const practise=()=>{Practice.open(num,myLook(),progress().quizzes);show(practice)};
+  // practice keeps to the next quiz's words (see QuizCore.practiceRange)
+  const rangeText=r=>r[0]+'–'+r[1];
+  const practise=()=>{const{date}=now(),[a,b]=C.practiceRange(date,Store.quiz(num,date));Practice.open(num,myLook(),progress().quizzes,WORDS.filter(w=>w.n>=a&&w.n<=b));show(practice)};
   const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home)});
   // the words met in practice: the last 50, the most missed and the mastered ones, in pages that fit the screen
   function book(tab='recent'){
@@ -211,20 +214,22 @@
   }
   // who has the game open: a small button on the home picture, and a list in pages
   function onlineChip(){
-    const b=button('mini online',[el('i','dot'),el('span','',t('onlineN',{n:online.length}))],()=>show(onlineList));
-    if(!SHEET_URL||!online.length)b.hidden=true;return b;
+    const kids=[el('i','dot'),el('span','',t('onlineN',{n:online}))],b=teacher()?button('mini online',kids,()=>show(onlineList)):el('div','mini online',...kids); // only teachers see who
+    if(!SHEET_URL||!online)b.hidden=true;return b;
   }
   function onlineList(){
     const list=el('ol','ranks words-list'),turn=el('div',''),pages=pageFit(list,turn);
-    const order=[...online].sort((a,b)=>(!C.TEACHERS[a])-(!C.TEACHERS[b])||(a!==num)-(b!==num)||a.localeCompare(b));
-    list.replaceChildren(...(order.length?order.map(n=>el('li',n===num?'me':'',el('b','w'+(C.TEACHERS[n]?' sensei':''),C.TEACHERS[n]?nameOf(n):n),el('span','m',''),el('span','st',n===num?t('onlineYou'):C.TEACHERS[n]?t('onlineTeacher'):''))):[el('li','empty',t('onlineEmpty'))]));
+    // active: touched the game in the last minute. Otherwise it is only open, and how long it has sat untouched
+    const order=[...who].sort((a,b)=>(!C.TEACHERS[a[0]])-(!C.TEACHERS[b[0]])||a[2]-b[2]||a[0].localeCompare(b[0]));
+    const state=([n,,idle])=>n===num?t('onlineYou'):idle<60?t('onlineActive'):t('onlineIdle',{m:Math.max(1,Math.round(idle/60))});
+    list.replaceChildren(...(order.length?order.map(x=>el('li',(x[0]===num?'me':'')+(x[2]<60?' active':''),el('b','w'+(C.TEACHERS[x[0]]?' sensei':''),C.TEACHERS[x[0]]?nameOf(x[0]):x[0]),el('span','m',''),el('span','st',state(x)))):[el('li','empty',t('onlineEmpty'))]));
     requestAnimationFrame(()=>pages.split());
     return el('div','board book online',spot('ONLINE',heroCanvas(myLook(),'big-hero')),el('section','card',el('h1','',t('onlineTitle')),el('p','soft',t('onlineNote')),list,turn),button('exit',t('exit'),()=>show(home)));
   }
   // the teachers' own page
   function teach(note){
-    const{date}=now(),q=Store.quiz(num,date),open=date>=C.FIRST&&date<=C.LAST&&q&&(q.done||q.fin);
-    const redo=button('main',t('teachAgain'),()=>{again=true;Store.saveQuiz(num,date,null);show(ready)});redo.disabled=!open;
+    const day=nearDay(now().date),[a,b]=C.RANGES[C.days.indexOf(day)],[,m,d]=day.split('-');
+    const redo=button('main',[el('span','',t('teachQuiz')),el('small','',t('teachQuizOf',{d:+m+'/'+ +d,r:a+'–'+b}))],()=>{again=true;Store.saveQuiz(num,day,null);show(ready)});
     const gold=button('main',t('teachGold'),()=>{const s=PracticeCore.load(Store.get('prac.'+num));s.gold+=5000;s.at=Date.now();Store.set('prac.'+num,s);Practice.reset();sync();show(teach,true)});
     return el('div','board book teach',spot('TEACHER',heroCanvas(myLook(),'big-hero',note&&'victory')),
       el('section','card',el('h1','',t('teachTitle')+' · '+nameOf(num)),el('p','soft',t('teachNote')),redo,gold,
@@ -240,8 +245,7 @@
   async function begin(){
     if(starting)return;starting=true;
     try{
-      const{date,hour}=now();
-      const fresh=again;again=false;
+      const{hour}=now(),fresh=again,date=fresh?nearDay(now().date):now().date;again=false;
       if(Store.quiz(num,date)&&!fresh||date<C.FIRST||date>C.LAST)return show(home);
       const id=num+'-'+date+'-'+Math.random().toString(36).slice(2,10);
       const q={id,hour,qs:C.makeQuiz(num,date,WORDS,SENTENCES),ans:[],started:new Date().toISOString()};
@@ -331,6 +335,7 @@
   });
 
   // the Sheet said this device's PIN is not right any more (the teacher cleared it): sign in again
+  for(const e of['pointerdown','keydown'])addEventListener(e,()=>{touched=Date.now()},{passive:true});
   addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(peek,300)});
   Store.onPin=n=>{if(n!==num)return;Store.set('pin.'+n,null);num='';Store.set('num','');if(!playing()&&!root.querySelector('.quiz'))show(signIn)};
   if(num&&SHEET_URL&&!Store.get('pin.'+num)){num='';Store.set('num','')} // signed in before PINs existed

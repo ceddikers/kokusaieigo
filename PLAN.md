@@ -48,9 +48,11 @@ Practice never closes, during the vacation or after it.
   - Phone autocorrect and word suggestions are switched off for the box.
 - **Blank half:** an English sentence with a blank, the Japanese translation beside it, and 4 words from the list
   to choose from. The 3 wrong choices are the same part of speech and close in meaning where possible.
-- **Which words:** each student has their own order of all 1,000 words, made from their student number, and takes the
-  next 10 each quiz day. Classmates get different quizzes, nobody meets the same word twice in the 14 days, and
-  opening the quiz again the same day gives the same 10.
+- **Which words (set 2026-12-15):** words 1001-1400 only. Each quiz day has its own words: 12/25 1001-1061, 12/26 1062-1130,
+  12/27 1131-1197, 12/28 1198-1257, 12/29 1258-1330, 12/30 1331-1400, then in hundreds twice (12/31 1001-1100 ...
+  1/7 1301-1400). The quiz is 15 of that day's words (8 typed, 7 fill-in), a different pick for each student. 1/1 is a
+  normal day. Practice is on the next quiz's words: before 12/25 the 12/25 words, and finishing a quiz opens the next
+  day's. Teachers (0001 Bill, 0002 Ando, 0003 Ikemoto) take the quiz from their teacher page at any time.
   A word could come up twice for one student on different days, but with 140 words drawn from 1,000 that is uncommon.
 - **Once a day:**
   - The day changes at midnight on the student's own device clock.
