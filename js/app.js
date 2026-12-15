@@ -122,13 +122,14 @@
   const playing=()=>!!root.querySelector('.practice');
   // sends progress quietly; if another device had something newer, the home screen shows it
   // a screen that only shows things is drawn again when something new came from another device
-  const redraw=()=>{if(root.querySelector('.home,.book,.online,.teach'))draw()};
+  const redraw=()=>{if(root.querySelector('.home,.book:not(.compose),.online,.teach'))draw()};
   const sync=(keep,force)=>num&&Store.get('look.'+num)&&Sync.run(num,playing,20000,keep,force).then(news=>{if(news)redraw()});
   // every 20 seconds while the game is on screen: who is playing, and whether another device saved something
   async function peek(){
     if(!SHEET_URL||!num||!Store.get('pin.'+num)||document.hidden||root.querySelector('.quiz'))return;
     let r=null;try{r=await Store.post({act:'peek',num,idle:Math.round((Date.now()-touched)/1000)},8000)}catch(e){return}
     if(!r||!r.ok||typeof r.count!=='number')return;
+    if(r.mail&&r.mail!==Store.get('mailrev.'+num))fetchMail();
     const was=online+JSON.stringify(who);online=r.count;who=Array.isArray(r.who)?r.who.filter(x=>Array.isArray(x)&&C.validNumber(String(x[0]))):[];
     if(typeof r.rev==='number'&&r.rev!==Sync.rev(num)&&Store.get('look.'+num)&&!playing()&&!root.querySelector('.creator'))return sync(false,true);
     if(was!==online+JSON.stringify(who)){const c=root.querySelector('.home .online');if(c){const n=onlineChip();c.replaceWith(n)}else if(root.querySelector('.online.board'))draw()}
@@ -186,7 +187,7 @@
     const me=heroCanvas(myLook(),'big-hero',cheer===true&&'victory');if(cheer===true)view=()=>home();
     // the big button is what to do now: the quiz first, then practice
     let soon=null;if(go)soon=tile('atk',t('practice'),practise,t('practiceRange',{r:pr}));else go=big('atk',t('practice'),t('practiceWords',{r:pr}),practise);
-    return el('div','home',spot('WINTER',me,onlineChip()),badge(),
+    return el('div','home',spot('WINTER',me,onlineChip(),mailChip()),badge(),
       el('div','menu',teacher()?button('mini teach',t('teachTools'),()=>show(teach)):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,
         el('div','tiles',soon||seen,
           tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()});show(board)}),
@@ -230,6 +231,61 @@
     requestAnimationFrame(()=>pages.split());
     return el('div','board book online',spot('ONLINE',heroCanvas(myLook(),'big-hero')),el('section','card',el('h1','',t('onlineTitle')),el('p','soft',t('onlineNote')),list,turn),button('exit',t('exit'),()=>show(home)));
   }
+  // ---- messages: teachers write, students only read
+  const mails=()=>Store.get('mail.'+num)||[];
+  const unread=()=>{const r=Store.get('read.'+num)||0;return mails().filter(x=>x.id>r&&x.from!==num).length};
+  async function fetchMail(){
+    let r=null;try{r=await Store.post({act:'mail',num},15000)}catch(e){return}
+    if(!r||!r.ok||!Array.isArray(r.mail))return;
+    Store.set('mail.'+num,r.mail.filter(x=>x&&x.id&&typeof x.text==='string'));Store.set('mailrev.'+num,r.rev);
+    const c=root.querySelector('.home .mailbtn');if(c)c.replaceWith(mailChip());else if(root.querySelector('.mailbox'))draw();
+  }
+  // the bell on the home picture: rings while something is unread
+  function mailChip(){
+    const n=unread(),b=button('mini mailbtn'+(n?' new':''),[icon('bell'),n?el('b','count',String(n)):null],()=>{show(mailbox);fetchMail()});
+    b.setAttribute('aria-label',t('mailTitle')+(n?' ('+n+')':''));
+    if(!SHEET_URL||!mails().length&&!teacher())b.hidden=true;return b;
+  }
+  const toText=to=>to==='all'?t('toAllL'):/^c\d$/.test(to)?t('toClassL',{n:to[1]}):to===num?t('toYou'):t('toNum',{n:to});
+  const shortWhen=s=>{const m=String(s).match(/^\d{4}-(\d\d)-(\d\d) (\d\d:\d\d)/);return m?+m[1]+'/'+ +m[2]+' '+m[3]:''};
+  function mailbox(note){
+    const read=Store.get('read.'+num)||0,all=mails().slice().reverse();
+    Store.set('read.'+num,Math.max(read,0,...all.map(x=>x.id)));
+    const list=el('ol','mails'),turn=el('div',''),pages=pageFit(list,turn);
+    list.replaceChildren(...(all.length?all.map(x=>{
+      const li=el('li',x.id>read&&x.from!==num?'new':'',el('div','mhead',el('b','from',nameOf(x.from)),el('span','to',toText(x.to)),el('span','when',shortWhen(x.at))),el('p','text',x.text));
+      if(teacher()){const del=button('mini del',t('mailRemove'),async()=>{
+        if(!del.classList.contains('sure')){del.classList.add('sure');del.textContent=t('mailSure');return} // a second tap removes it
+        del.disabled=true;try{await Store.post({act:'unsend',num,id:x.id},15000)}catch(e){}
+        Store.set('mail.'+num,mails().filter(y=>y.id!==x.id));fetchMail();show(mailbox)});li.firstChild.append(del)}
+      return li}):[el('li','empty',t('mailEmpty'))]));
+    requestAnimationFrame(()=>pages.split());
+    return el('div','board book mailbox',spot('MAIL',heroCanvas(myLook(),'big-hero')),
+      el('section','card',el('h1','',t('mailTitle')),el('p','soft',t(teacher()?'mailNoteT':'mailNote')),note&&el('p','tag sent',t(note)),
+        teacher()&&button('main write',t('mailWrite'),()=>show(compose,{to:'all',one:'',text:''})),list,turn),
+      button('exit',t('exit'),()=>show(home)));
+  }
+  // a teacher writes: to everyone, a class or one student
+  function compose(st,error){
+    const pick=(k,label)=>{const b=button('group'+(st.to===k?' on':''),label,()=>{st.to=k;show(compose,st)});b.setAttribute('aria-pressed',st.to===k);return b};
+    const to=el('div','groups to',pick('all',t('toAll')),pick('c1',t('toClass',{n:1})),pick('c2',t('toClass',{n:2})),pick('c3',t('toClass',{n:3})),pick('one',t('toOne')));
+    const one=el('input','number one');Object.assign(one,{inputMode:'numeric',maxLength:4,autocomplete:'off',value:st.one,placeholder:'1101'});one.oninput=()=>{st.one=one.value};
+    const box=el('textarea','msgtext');Object.assign(box,{maxLength:300,value:st.text,placeholder:t('mailText')});box.setAttribute('aria-label',t('mailText'));
+    const count=el('small','count',st.text.length+' / 300');box.oninput=()=>{st.text=box.value;count.textContent=box.value.length+' / 300'};
+    const go=button('main',t('mailSend'),async()=>{
+      const words=st.text.trim(),dest=st.to==='one'?st.one.normalize('NFKC').trim():st.to;
+      if(!words)return show(compose,st,'mailNeedText');
+      if(st.to==='one'&&!/^1[123](0[1-9]|[123]\d|40)$/.test(dest))return show(compose,st,'mailNeedNum');
+      go.disabled=true;go.textContent=t('mailSending');
+      let r=null;try{r=await Store.post({act:'send',num,to:dest,text:words},15000)}catch(e){}
+      if(!r||!r.ok)return show(compose,st,'mailFail');
+      await fetchMail();show(mailbox,'mailSent');
+    });
+    return el('div','board book compose',spot('MAIL',heroCanvas(myLook(),'big-hero')),
+      el('section','card',el('h1','',t('mailNew')),to,st.to==='one'?one:null,box,el('div','foot',error?el('p','error',t(error)):el('p','soft',t('mailNoteT')),count),
+        el('div','send',button('plain',t('cancel'),()=>show(mailbox)),go)),
+      button('exit',t('exit'),()=>show(home)));
+  }
   // the teachers' own page
   function teach(note){
     const day=nearDay(now().date),[a,b]=C.RANGES[C.days.indexOf(day)],[,m,d]=day.split('-');
@@ -237,7 +293,7 @@
     const gold=button('main',t('teachGold'),()=>{const s=PracticeCore.load(Store.get('prac.'+num));s.gold+=5000;s.at=Date.now();Store.set('prac.'+num,s);Practice.reset();sync();show(teach,true)});
     return el('div','board book teach',spot('TEACHER',heroCanvas(myLook(),'big-hero',note&&'victory')),
       el('section','card',el('h1','',t('teachTitle')+' · '+nameOf(num)),el('p','soft',t('teachNote')),redo,gold,
-        el('p','tag'+(note?'':' quiet'),note?t('teachGot'):''),button('plain',t('onlineTitle'),()=>show(onlineList))),button('exit',t('exit'),()=>show(home)));
+        el('p','tag'+(note?'':' quiet'),note?t('teachGot'):''),el('div','pair',button('plain',t('mailTitle'),()=>{show(mailbox);fetchMail()}),button('plain',t('onlineTitle'),()=>show(onlineList)))),button('exit',t('exit'),()=>show(home)));
   }
   const board=()=>{const p=progress(),s=PracticeCore.load(Store.get('prac.'+num));return Board.view({el,button,t,spot,mine:[C.isTest(num)?num:+num,p.words,s.stage,s.level,p.quizzes,myLook()],leave:()=>show(home)})};
   function ready(){

@@ -68,7 +68,7 @@ function setup() {
   progress();
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 8 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 9 }); }
 
 function doPost(e) {
   var m;
@@ -82,6 +82,9 @@ function doPost(e) {
   if (!pinOk(m)) return reply({ ok: false, error: 'pin' });
   if (m.act === 'sync') return reply(sync(m));
   if (m.act === 'peek') return reply(peek(m));
+  if (m.act === 'mail') return reply(mail(m));
+  if (m.act === 'send') return reply(send(m));
+  if (m.act === 'unsend') return reply(unsend(m));
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return reply({ ok: false, retry: true });
   try { return reply(m.act === 'start' ? start(m) : finish(m)); }
@@ -91,7 +94,9 @@ function doPost(e) {
 function valid(m) {
   if (m.act === 'board') return true;
   if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num)) && !isTest(m.num)) return false;
-  if (m.act === 'peek') return true;
+  if (m.act === 'peek' || m.act === 'mail') return true;
+  if (m.act === 'send') return isTest(m.num) && typeof m.text === 'string' && /^(all|c[123]|\d{4})$/.test(String(m.to));
+  if (m.act === 'unsend') return isTest(m.num) && /^\d{10,16}$/.test(String(m.id));
   if (m.act === 'register') return m.pin === undefined || /^\d{4}$/.test(String(m.pin));
   if (m.act === 'login') return /^\d{4}$/.test(String(m.pin));
   if (m.act === 'sync') return m.rev >= 0 && (m.save === undefined || (tidyLook(m.look) !== '' && !!read(m.save)));
@@ -201,7 +206,7 @@ function peek(m) {
     rev = r ? (+s.getRange(r, 9).getValues()[0][0] || 0) : 0;
     c.put('rev.' + m.num, String(rev), 21600);
   }
-  var out = { ok: true, rev: +rev, count: who.length };
+  var out = { ok: true, rev: +rev, count: who.length, mail: mailRev() };
   if (isTest(m.num)) out.who = who;
   return out;
 }
@@ -228,6 +233,68 @@ function login(m) {
   if (String(m.pin) === p) { cache.remove(key); return { ok: true }; }
   cache.put(key, String(tries + 1), LOCK_SECONDS);
   return { ok: false, error: tries + 1 >= TRIES ? 'locked' : 'wrong' };
+}
+
+// ---- messages: teachers write, students only read. The Messages tab keeps every one; Removed hides it.
+// To is 'all', a class (c1 = 1101-1140, c2 = 12xx, c3 = 13xx) or one number.
+var MAIL_HEAD = ['ID', 'Sent', 'From', 'Name', 'To', 'Message', 'Removed'];
+function mailTab() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), t = ss.getSheetByName('Messages');
+  if (t) return t;
+  t = ss.insertSheet('Messages');
+  t.getRange(1, 1, 1, MAIL_HEAD.length).setValues([MAIL_HEAD]).setFontWeight('bold');
+  t.getRange('C:C').setNumberFormat('@');
+  t.getRange('E:E').setNumberFormat('@');
+  t.setFrozenRows(1);
+  return t;
+}
+// changes whenever a message is sent or removed, so open games know to fetch them
+function mailRev() {
+  var c = CacheService.getScriptCache(), v = c.get('mailrev');
+  if (v === null) { v = String(Date.now()); c.put('mailrev', v, 21600); }
+  return v;
+}
+// every message still shown, oldest first, kept for 5 minutes
+function mailAll() {
+  var c = CacheService.getScriptCache(), kept = c.get('mail');
+  if (kept) return JSON.parse(kept);
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), t = ss.getSheetByName('Messages'), out = [];
+  if (t && t.getLastRow() > 1) t.getRange(2, 1, t.getLastRow() - 1, MAIL_HEAD.length).getValues().forEach(function (r) {
+    if (r[0] && !r[6]) out.push({ id: +r[0], at: String(r[1]), from: ('0000' + r[2]).slice(-4), to: String(r[4]), text: String(r[5]) });
+  });
+  out = out.slice(-200);
+  try { c.put('mail', JSON.stringify(out), 300); } catch (x) { }
+  return out;
+}
+function mailChanged(id) { var c = CacheService.getScriptCache(); c.remove('mail'); c.put('mailrev', String(id || Date.now()), 21600); }
+// a student gets what was sent to everyone, to their class and to them; a teacher sees every message
+function mail(m) {
+  var n = String(m.num), cls = 'c' + n.charAt(1), all = mailAll();
+  var list = isTest(n) ? all : all.filter(function (x) { return x.to === 'all' || x.to === n || x.to === cls; });
+  return { ok: true, rev: mailRev(), mail: list.slice(-50) };
+}
+function send(m) {
+  var words = String(m.text).replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 300), to = String(m.to);
+  if (!words) return { ok: false, error: 'empty' };
+  if (/^\d{4}$/.test(to) && !/^1[123](0[1-9]|[123]\d|40)$/.test(to)) return { ok: false, error: 'to' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { ok: false, retry: true };
+  try {
+    var t = mailTab(), last = t.getLastRow() > 1 ? +t.getRange(t.getLastRow(), 1).getValues()[0][0] || 0 : 0, id = Math.max(Date.now(), last + 1); // never the same as the one before
+    t.appendRow([id, when(), String(m.num), TEACHER_NAMES[m.num], to, /^[=+\-@']/.test(words) ? "'" + words : words, '']);
+    t.getRange(t.getLastRow(), 3).setNumberFormat('@').setValue(String(m.num));
+    t.getRange(t.getLastRow(), 5).setNumberFormat('@').setValue(to);
+    mailChanged(id);
+    return { ok: true, id: id };
+  } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
+}
+function unsend(m) {
+  var t = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Messages');
+  if (!t || t.getLastRow() < 2) return { ok: true };
+  var ids = t.getRange(2, 1, t.getLastRow() - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(m.id)) { t.getRange(i + 2, 7).setValue('removed by ' + TEACHER_NAMES[m.num]); break; }
+  mailChanged();
+  return { ok: true };
 }
 
 // ---- practice: the Progress tab
