@@ -3,7 +3,7 @@
 const PracticeCore=(()=>{
   const PER_STAGE=5,MAX_STARS=3,TIME={pick:15,type:20};
   const SKILLS={frost:{level:3,need:6},cocoa:{level:5,need:8},bell:{level:8,need:12}}; // unlock level, right answers to charge
-  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,hp:0,gold:0},charge:{frost:0,cocoa:0,bell:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false,help:{},guard:0,seen:[],at:0,sq:{},paid:[],own:[]}); // words[n]: [stars, when, times missed]; seen: the last 50 words asked, newest last
+  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,hp:0,gold:0},charge:{frost:0,cocoa:0,bell:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false,help:{},guard:0,seen:[],at:0,sq:{},paid:[],own:[],spent:0}); // words[n]: [stars, when, times missed]; seen: the last 50 words asked, newest last
   // old or damaged saves fall back to a fresh value for anything missing
   function load(s){const f=fresh();if(!s||typeof s!=='object')return f;for(const k of Object.keys(f))if(s[k]!=null&&typeof s[k]===typeof f[k])f[k]=Array.isArray(f[k])?(Array.isArray(s[k])?s[k]:f[k]):typeof f[k]==='object'?{...f[k],...s[k]}:s[k];return f}
   // two devices, one student: the one with more questions answered leads, and for every word the newer stars count
@@ -13,7 +13,7 @@ const PracticeCore=(()=>{
     out.seen=[...other.seen.filter(n=>!out.seen.includes(n)),...out.seen].slice(-50);
     for(const k in other.beat)out.beat[k]=Math.max(out.beat[k]||0,other.beat[k]||0);
     if((other.sq.at||0)>(out.sq.at||0))out.sq=other.sq; // the village square: the newer nickname and room
-    out.told=[...new Set([...out.told,...other.told])];out.paid=[...new Set([...out.paid,...other.paid])].slice(-30);out.own=[...new Set([...out.own,...other.own])];out.best=Math.max(out.best,other.best);return out;
+    out.told=[...new Set([...out.told,...other.told])];out.paid=[...new Set([...out.paid,...other.paid])].slice(-30);out.own=[...new Set([...out.own,...other.own])];if(other.spent>out.spent){out.gold=Math.max(0,out.gold-(other.spent-out.spent));out.spent=other.spent} /* gold spent in a shop on the other device stays spent */out.best=Math.max(out.best,other.best);return out;
   }
   const monsterHp=n=>Math.round(60*Math.pow(1.17,n-1));
   const monsterGold=n=>Math.ceil(6*Math.pow(1.125,n-1));
@@ -104,7 +104,7 @@ const PracticeCore=(()=>{
   // ---- the shop: clothes for gold. A price is monsters' worth at the student's stage, rounded to two figures,
   // so a hat costs the same effort at stage 5 and stage 80. Pieces are kept as part:key.
   const shopPrice=(worth,stage)=>{const g=worth*monsterGold(stage);if(g<100)return Math.max(5,Math.round(g/5)*5);const u=Math.pow(10,Math.floor(Math.log10(g))-1);return Math.round(g/u)*u};
-  function buyWear(s,id,worth){const c=shopPrice(worth,s.stage);if(s.own.includes(id)||s.gold<c)return 0;s.gold-=c;s.own.push(id);return c}
+  function buyWear(s,id,worth){const c=shopPrice(worth,s.stage);if(s.own.includes(id)||s.gold<c)return 0;s.gold-=c;s.spent+=c;s.own.push(id);return c}
 
   // ---- questions
   const pieces=w=>w.s.flatMap(([,m])=>m.replace(/（[^）]*）|\([^)]*\)/g,'').split(/[、，・；;\/]/)).map(x=>x.replace(/[～~\s]/g,'').replace(/^[をにがのとで]+/,'')).filter(Boolean);

@@ -32,6 +32,9 @@ ok('the shop sells a piece once, for monsters\' worth at the student\'s stage',(
   assert.equal(P.shopPrice(25,1),150);assert.equal(P.shopPrice(25,50),48000);assert.equal(P.shopPrice(10,1),60);
   const s=P.fresh();s.stage=20;s.gold=1000;assert.equal(P.buyWear(s,'hat:santa',30),0);assert.deepEqual(s.own,[]);
   s.gold=5000;const c=P.buyWear(s,'hat:santa',30);assert.equal(c,P.shopPrice(30,20));assert.equal(s.gold,5000-c);assert.deepEqual(s.own,['hat:santa']);assert.equal(P.buyWear(s,'hat:santa',30),0);
+  // bought on one device, then more practice on another: the item stays and so does the spending
+  {const a=P.fresh();a.asked=10;a.gold=5000;P.buyWear(a,'pet:seal',10);const b=P.fresh();b.asked=30;b.gold=5000+400;const m=P.merge(a,b);
+   assert.deepEqual(m.own,['pet:seal']);assert.equal(m.gold,5400-a.spent);assert.equal(P.merge(m,a).gold,m.gold);assert.equal(P.merge(m,m).gold,m.gold)}
   const o=P.fresh();o.own=['back:jetpack'];assert.deepEqual(P.merge(s,o).own.sort(),['back:jetpack','hat:santa']);
   const U=require('../js/unlocks.js');const u=U.UNLOCKS.find(x=>x.part==='hat'&&x.key==='santa');assert(!U.isUnlocked(u,{own:['outfit:santa']}));assert(U.isUnlocked(u,{own:['hat:santa']}));
   assert.equal(U.lockOn('hat','catears',{told:['catears']}),null);assert(U.lockOn('hat','catears',{stage:99}));
