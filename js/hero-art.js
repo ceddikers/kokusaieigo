@@ -4,10 +4,11 @@
 // Digits 1-4 are a layer's own colours, dark to light.
 const HERO_W=72,HERO_H=58,HERO_X=18,HERO_Y=16; // the maps below are placed from (HERO_X,HERO_Y)
 const HERO_COLOURS={
-  skin:[['#b9704f','#e0a077','#f6c9a0','#ffe0c0'],['#8f5236','#c07f55','#dfa677','#f0c297'],['#6b3a26','#94593a','#b87a52','#d09a70'],['#462619','#673c28','#87543a','#a3704f']],
+  skin:[['#b9704f','#e0a077','#f6c9a0','#ffe0c0'],['#8f5236','#c07f55','#dfa677','#f0c297'],['#6b3a26','#94593a','#b87a52','#d09a70'],['#462619','#673c28','#87543a','#a3704f'],['#c0766c','#e6a796','#fad2c4','#fff0e8'],['#2a160e','#40251a','#5a3725','#764c35']],
   hair:{brown:['#4a2a22','#7a4530','#a8663d','#d1935a'],black:['#15151c','#262730','#3b3d49','#666a7b'],gold:['#8a5a1c','#c48a2a','#eebb4a','#ffe48f'],red:['#6e1f22','#a8352e','#d95b3d','#f79364'],
-    silver:['#5c6480','#949db8','#c9d1e2','#f2f6fc'],pink:['#8a3560','#c75a8c','#f08fb5','#ffc6da'],blue:['#1f3f7a','#2f66b5','#4f96e0','#95cdf8'],green:['#1f5145','#2f7f5f','#56b07c','#a0dfa5']},
-  eyes:{brown:'#8a5230',blue:'#3f86d8',green:'#3c9a5c',violet:'#8a5cc8'},
+    silver:['#5c6480','#949db8','#c9d1e2','#f2f6fc'],pink:['#8a3560','#c75a8c','#f08fb5','#ffc6da'],blue:['#1f3f7a','#2f66b5','#4f96e0','#95cdf8'],green:['#1f5145','#2f7f5f','#56b07c','#a0dfa5'],
+    orange:['#7a3414','#b8591f','#e8862f','#ffbc6e'],purple:['#3d2160','#663a96','#9764cc','#caa3f0'],teal:['#11464d','#1d7778','#35a9a4','#80e0d4'],ash:['#4f4844','#7d7369','#a8998a','#d3c7b8']},
+  eyes:{brown:'#8a5230',blue:'#3f86d8',green:'#3c9a5c',violet:'#8a5cc8',amber:'#c4841c',grey:'#6d7889',pink:'#d6558e'},
   purple:['#3c2a66','#5b4096','#8060c2','#b194e6'],navy:['#1c2442','#2b3763','#405188','#6f83ba'],grey:['#4c5266','#6f778e','#979fb5','#c3cad9'],
   blue:['#22406e','#2f64a6','#4b8fd6','#8cc4f2'],white:['#8c93ab','#bcc5d8','#e6ecf5','#ffffff'],
   brown:['#432a26','#6d4433','#96633f','#bf8a55'],steel:['#5a6784','#8fa0bd','#c6d3e6','#ffffff'],
@@ -34,12 +35,22 @@ const HERO_HAIR={
   ponytail:{y:-1,front:['.....33333333....','...333444443333..','..33344444444333.','.2333444443334433','.2333344333333433','.2233333333333333','..223333323333332','..22333222.232.22','..2232...........','...22............','...12............'],
     back:{x:-6,y:2,map:['...222...','..23332..','.2334332.','.2343332.','2334332..','233332...','233332...','23332....','.2332....','.2332....','..232....','...22....']},tie:[0,4]},
   curly:{x:-1,y:-2,front:['.....222..222.....','...2233322333222..','..233443334433332.','.2334433443344332.','223333443333443322','233443333443333432','234433344333443332','233334433333333322','.2333333223322332.','223332232..2..22..','2344332...........','233332............','.23332............','.22322............','..222.............']},
+  twintails:{y:-1,front:['.....33333333....','...334444443333..','..33444444444333.','.2334444443334433','.2334443333334433','.2233433333333333','..233333333333332','..23333322332232.','..2232..2..2..2..','...22............','...12............'],
+    back:{x:-10,y:-2,map:['..........233..','.......2233562.','.....22344362..','....2344332....','...234432.56...','..23432.236....','..2342.234332..','.2342..23432...','.2342.234432...','.2332.234332...','23432.23432....','23332.23432....','2332..23332....','2332..23432....','.232..23332....','.22...2332.....','.2....2332.....','......2322.....','.......22......','.......2.......']}}, // two tails tied high, the far one peeking out behind
+  bun:{y:-6,front:['....22332........','...2344332.......','..234443332......','..233433322......','...1222221.......','.....33333333....','...333444443333..','..33344444444333.','.2333444443334433','.2333344333333433','.2233333333333333','..223333323333332','..22333222.232.22','..2232...........','...22............','...12............']}, // pulled back into a bun on top
+  braid:{y:-1,front:['.....33333333....','...333444443333..','..33344444444333.','.2333444443334433','.2333344333333433','.2233333333333333','..233333323333332','..23333222.232.22','..2333...........','..2332...........','...2332..........','...2332..........'],
+    back:{x:3,y:11,map:['.2332...','.23332..','.234432.','..23332.','.234432.','..23332.','..234432','...23332','..234432','...23332','...2342.','...565..','...2342.','..23432.','..2.2.2.']}}, // one braid falls over the near shoulder; 5 and 6 in a back map are the hair tie
+  hime:{y:-1,front:['.....33333333....','...334444443333..','..33444444444333.','.2334444444334433','.2334443343333433','.2333433333333333','.2333333333333333','23333343333333333','2333332222222222.','2333.2332........','2333.2342........','233..2342........','233..2332........','233..2332........','233..1221........','233..............','.23..............','.12..............'],
+    back:{x:-1,y:10,map:['.2333..','23333..','233332.','234332.','234332.','234332.','233332.','233332.','233332.','233332.','122221.']}}, // blunt fringe, cheek-length side lock, straight long back
+  buzz:{y:1,front:['.......23332.....','.....233343332...','....23343334332..','...2333433343332.','...233333433332..','...2334333322....','...23333322......','...2332.2........','...232...........','....2............']}, // close to the head
+  wavy:{y:-1,front:['.....33333333....','...334444443333..','..33444444444333.','.2334444443334433','.2334443333344433','.2333433334333333','23333333333333332','2333334333332332.','233332332.2..2...','.23332...........','233342...........','2334332..........','.233432..........','.2334332.........','2334332..........','23432............','.232.............'],
+    back:{x:-2,y:9,map:['..2333..','.23343..','233432..','.23343..','..23432.','.23432..','23432...','.232....']}}, // shoulder length, in waves
 };
 // Outfits: which layers are worn, and their colours.
 const HERO_OUTFITS={
-  adventurer:{cape:'red',top:'tunic',topC:'blue',belt:'gold',scarf:'red',legs:'white',boots:'brown'},
-  wizard:{top:'robe',topC:'purple',belt:'gold',scarf:'gold',legs:'purple',boots:'brown'},
-  uniform:{top:'blazer',topC:'navy',collar:1,legs:'grey',boots:'brown'},
+  adventurer:{cape:'red',top:'tunic',topC:'blue',belt:'gold',scarf:'red',legs:'white',boots:'brown',tint:['topC']},
+  wizard:{top:'robe',topC:'purple',belt:'gold',scarf:'gold',legs:'purple',boots:'brown',tint:['topC','legs']},
+  uniform:{top:'blazer',topC:'navy',collar:1,legs:'grey',boots:'brown',tint:['topC']},
 };
 const HERO_FACES={
   calm:{eyes:['.2..2','.1..1','.2..2','4...4'],mouth:['11']},
@@ -68,6 +79,7 @@ const HERO_REST={body:[0,0],head:[0,0],cape:0,near:[0,0],far:[0,0],hand:[20,25],
 
 function heroPixels(look={},pose={}){
   const P={...HERO_REST,...pose},C=HERO_COLOURS,skin=C.skin[look.skin||0],ramp=WARDROBE.R,hair=C.hair[look.hair||'brown'],style=HERO_HAIR[look.style||'short'],W={...(HERO_OUTFITS[look.outfit||'adventurer']||HERO_EARNED[look.outfit]||WARDROBE.outfits[look.outfit])},hat=HERO_HATS[look.hat]||WARDROBE.hats[look.hat],back=HERO_BACKS[look.back],worn=WARDROBE.backs[look.back],faceItem=WARDROBE.faces[look.face],arm=P.item||look.weapon||'sword';
+  const tint=W.tint&&WARDROBE.tints[look.tint];if(Array.isArray(tint))for(const k of W.tint)W[k]=tint; // the student's clothes colour repaints a free outfit's main layers
   if(back&&back.cape)W.cape=back.cape;if(back&&back.map||worn)W.cape=null;if(hat)W.hood=null;const hood=W.hood;
   const dark=c=>'#'+[1,3,5].map((i,k)=>Math.round(parseInt(c.slice(i,i+2),16)*[.36,.3,.42][k]+[14,8,20][k]).toString(16).padStart(2,'0')).join('');
   const g=Array.from({length:HERO_H},()=>Array(HERO_W).fill(null));
@@ -130,12 +142,12 @@ function heroPixels(look={},pose={}){
   leg([13+bx,30+by],[12.5+P.near[0],33+P.near[1]],HERO_MAPS.nearBoot,9+P.near[0],33+P.near[1]);
   if(W.skirt)WARDROBE.skirt(K,W);
   if(WARDROBE.tops[W.top]){const t=ramp(W.topC);part(WARDROBE.put(WARDROBE.tops[W.top].slice(0,W.skirt?7:99),{1:t[0],2:t[1],3:t[2],4:t[3],...W.c},11+bx,20+by),1);if(W.stripe)part([[12,25],[12,26],[12,27]].map(([x,y])=>[x+bx,y+by,W.stripe]))}
-  else part(map(HERO_MAPS[W.top],C[W.topC],11+bx,20+by),W.top==='robe');
+  else part(map(HERO_MAPS[W.top],ramp(W.topC),11+bx,20+by),W.top==='robe');
   if(W.belt)part(map(HERO_MAPS.belt,C[W.belt],12+bx,26+by));
   if(typeof W.collar==='string')WARDROBE.collar(K,W);else if(W.collar){part([[17,21],[18,22],[18,23],[18,24]].map(([x,y])=>[x+bx,y+by,C.red[1]]));part([[14,19],[15,19],[16,19],[17,19],[18,19],[19,19],[15,20],[16,20],[17,20],[18,20],[16,21],[18,21]].map(([x,y])=>[x+bx,y+by,C.white[3]]))}
   if(W.scarf)part(map(HERO_MAPS.scarf,C[W.scarf],11+bx,18+by));
   const qx=7+hx+(style.x||0),qy=3+hy+(style.y||0);
-  if(style.back&&!hood){const B=style.back,n=B.map.length;part(map(B.map,hair,7+hx+B.x,3+hy+B.y,j=>-Math.round(P.cape*j/n*.7)),1)}
+  if(style.back&&!hood){const B=style.back,n=B.map.length;part(map(B.map,[...hair,C.red[1],C.red[2]],7+hx+B.x,3+hy+B.y,j=>-Math.round(P.cape*j/n*.7)),1)}
   const F=HERO_FACES[P.face];
   part(map(HERO_MAPS.head,skin,10+hx,5+hy),1);if(!faceItem||!faceItem.hide)part(map(F.eyes,[C.eyes[look.eyes||'brown'],...C.ink.slice(1)],17+hx,12+hy));
   part(map(F.mouth,skin,19+hx,15+hy));
@@ -190,5 +202,5 @@ const HERO_MOVES={
     [{hand:[24,22],blade:-55,cape:0},2]],
 };
 if(typeof module!=='undefined')Object.assign(globalThis,{HERO_COLOURS,HERO_WEAPONS,HERO_ARMS},require('./wardrobe.js'));
-if(typeof module!=='undefined')for(const f of['hats','backs','outfits','outfits2','outfits3','outfits-rare','hats2','backs2','weapons'])require('./wear/'+f+'.js'); // the shop's pieces add themselves to WARDROBE
+if(typeof module!=='undefined')for(const f of['hats','backs','outfits','outfits2','outfits3','outfits-rare','hats2','backs2','weapons','basics','basics-outfits'])require('./wear/'+f+'.js'); // the shop's pieces add themselves to WARDROBE
 if(typeof module!=='undefined')module.exports={HERO_REST,HERO_FACES,HERO_HATS,HERO_WEAPONS,HERO_ARMS,HERO_BACKS,HERO_EARNED,heroPixels,HERO_W,HERO_H,HERO_X,HERO_Y,HERO_MOVES,HERO_COLOURS,HERO_HAIR,HERO_OUTFITS};

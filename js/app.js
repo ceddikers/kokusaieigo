@@ -23,10 +23,31 @@
     draw(same?'step':first?'enter fresh':'enter');scrollTo(0,0);
     same?Flow.walk(root):go(myLook());
     if(fn===home)setTimeout(sync,700); // after practice has saved itself
+    if(!same){Tour.stop(false);clearTimeout(tourWait);tourWait=setTimeout(()=>{if(last===fn)tour(false)},900)} // once the screen has walked in
   }
+  // ---- the guided tours (js/tour.js): each screen's tour shows once per student on this device; the ? shows it again
+  let tourWait=0;
+  const tourFor=()=>!num||teacher()?null:last===home?'home':last===practice?'practice':last===creator&&!Store.get('look.'+num)?'make':null;
+  function tour(again){
+    const k=tourFor();if(!k||Tour.active())return;
+    const seen=Store.get('tour.'+num)||{};
+    if(!again){
+      if(seen[k])return;
+      // students who were already playing before the tours came know their way: don't stop them now
+      const p=Store.get('prac.'+num);if(k!=='make'&&(progress().quizzes>0||p&&p.asked>0)&&!seen.make){Store.set('tour.'+num,{...seen,home:1,practice:1});return}
+    }
+    Tour.run(TOURS[k],{lang:()=>lang,done:()=>Store.set('tour.'+num,{...(Store.get('tour.'+num)||{}),[k]:1})});
+    if(!again)Store.set('tour.'+num,{...seen,[k]:1}); // shown once, even if skipped or the page is closed halfway
+  }
+  // the square's tour: once, the first time a student walks into a room (the square has no header, so no ? there)
+  function squareTour(n){
+    const seen=Store.get('tour.'+n)||{};if(seen.square||teacher())return;
+    setTimeout(()=>{if(!sqOpen||!document.querySelector('.sq-play'))return;Store.set('tour.'+n,{...(Store.get('tour.'+n)||{}),square:1});Tour.run(TOURS.square,{lang:()=>lang})},1200);
+  }
+  const helpBtn=()=>{const b=button('lang tour-help','?',()=>tour(true));b.setAttribute('aria-label',t('tourHelp'));b.title=t('tourHelp');return b};
   function draw(how){
     document.documentElement.lang=lang?'ja':'en';document.title=t('title');
-    const body=view(),title=view===titleView,bar=el('header','',title?el('span',''):Scene.logo('small-logo',['EIGO TANGO']),el('div','tools',mute(),Object.assign(button('lang',t('lang'),switchLang),{lang:lang?'en':'ja'})));
+    const body=view(),title=view===titleView,bar=el('header','',title?el('span',''):Scene.logo('small-logo',['EIGO TANGO']),el('div','tools',tourFor()&&helpBtn(),mute(),Object.assign(button('lang',t('lang'),switchLang),{lang:lang?'en':'ja'})));
     root.replaceChildren(bar,el('main',typeof how==='string'?how:'',body));
     const f=root.querySelector('[data-focus]');if(f)f.focus({preventScroll:true});
   }
@@ -228,13 +249,14 @@
     // on a quiz day everything else waits until today's quiz is done (not for teachers)
     const locked=quizFirst(date,q),shut=b=>{if(locked){b.disabled=true;b.classList.add('locked');const i=b.querySelector('.icon');if(i)i.replaceWith(icon('lock'));const sm=b.querySelector(':scope>small');if(sm)sm.remove()}return b};
     // the big button is what to do now: the quiz first, then practice
-    let soon=null;if(go)soon=shut(tile('atk',t('practice'),practise,t('practiceRange',{r:pr})));else go=big('atk',t('practice'),t('practiceWords',{r:pr}),practise);
+    let soon=null;if(go){go.dataset.tour='quiz';soon=shut(tile('atk',t('practice'),practise,t('practiceRange',{r:pr})));soon.dataset.tour='practice'}else{go=big('atk',t('practice'),t('practiceWords',{r:pr}),practise);go.dataset.tour='practice'}
+    const mark=(b,k)=>{b.dataset.tour=k;return b};
     return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),shut(button('sqgo shopgo',[icon('bag'),el('span','',t('shop'))],()=>show(shop))),shut(button('sqgo',[icon('home'),el('span','',t('squareGo'))],square))),badge(),
       el('div','menu',teacher()?button('mini teach',t('teachTools'),()=>show(teach)):locked&&msg==='about'?el('p','tag lock',t('quizFirst')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,
         el('div','tiles',soon||seen,
-          shut(tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()});show(board)})),
-          shut(tile('scroll',t('tileWords'),()=>show(book))),
-          shut(tile('shirt',t('tileDress'),()=>show(creator,myLook(),'style'))))),
+          mark(shut(tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()});show(board)})),'ranks'),
+          mark(shut(tile('scroll',t('tileWords'),()=>show(book))),'words'),
+          mark(shut(tile('shirt',t('tileDress'),()=>show(creator,myLook(),'style'))),'dress'))),
       el('section','ribbon card',el('h2','',t('days')),strip));
   }
 
@@ -268,7 +290,7 @@
     const nickKey=k=>Array.isArray(k)?k.join('-'):'';
     const pick=()=>Square.choose(box,{look:myLook(),lang,nick:load().sq.nick||null,leave:out,check:k=>Live.claim(nickKey(k),load().sq.key,nickKey(load().sq.nick)),done:k=>{keep({nick:k});rooms()}});
     const rooms=()=>Square.rooms(box,{lang,watch:key=>Live.cloud('square-'+key,{quiet:true}),leave:pick,
-      done:r=>Square.open(box,{me:me(),people:[],lang,room:r,home:room,live:Live.cloud('square-'+ROOMS[r].key),words:pool,leave:rooms})});
+      done:r=>{Square.open(box,{me:me(),people:[],lang,room:r,home:room,live:Live.cloud('square-'+ROOMS[r].key),words:pool,leave:rooms});squareTour(n)}});
     document.body.append(box);root.hidden=true;pick();
   }
   const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home)});

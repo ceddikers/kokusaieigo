@@ -433,3 +433,14 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   the device, whether the browser is new enough, every game file on github.io, the Google Sheet (a request that changes
   nothing), and the square's Firebase addresses. It gives a plain verdict and text to copy for IT, with the addresses to allow.
   Written in old-style JavaScript so it runs even where the game cannot.
+- **Free starter looks (12/16):** My look now has 6 more hair styles (twin tails, bun, side braid, hime cut, buzz cut, wavy),
+  4 hair colours, 3 eye colours, 2 more skin tones (shown lightest first), 6 free outfits (`js/wear/basics-outfits.js`: T-shirt
+  and jeans, cardigan, blazer, overalls, sweater, dress) and a **Colour** tab that recolours an outfit's main cloth
+  (`WARDROBE.tints`, the look's `tint` key; outfits with a `tint` field take it). 15 free accessories (`js/wear/basics.js`): cap,
+  bucket hat, headband, star hairpins, bandana; freckles, round glasses, face mask, pink star sticker; school bag, long scarf,
+  tote bag, skateboard; giant pencil, umbrella. All `by:['stage',1]` in `js/unlocks.js`, so the shop is unchanged.
+- **Guided tours (12/16, `js/tour.js`):** Mochi points at each part of a screen with a dimmed spotlight and a speech bubble,
+  in English or Japanese. Tours: making the character, the home screen, practice, and the village square (the first visit).
+  Each shows once per student (`eigo.tour.N`); students who had already played before this are only shown new screens.
+  The **?** button in the header replays the tour of the screen you are on. Parts that open later say so. Escape or Skip
+  closes it; arrow keys move between steps. Checked on phones (360–390 wide, both ways round), iPhone SE, iPad Mini, laptop.

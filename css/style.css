@@ -429,5 +429,28 @@ main>*{min-height:0;min-width:0}
 .land:not(.squat) .shop-grid .pick .hero{height:3.6rem}.land:not(.squat) .shop-grid .pick{font-size:.85rem}
 .wear-shop .shop-act .main{grid-area:auto}.shop-note{color:#dfe7ff;font-weight:700}
 .shop-grid .pick>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%}
-.wear-shop .tabs{grid-template-columns:repeat(6,minmax(0,1fr))}.wear-shop .tab{font-size:.8rem}.land .wear-shop .tab{font-size:.95rem}
+.wear-shop .tabs,.creator .tabs{grid-template-columns:repeat(6,minmax(0,1fr))}.creator .tab{font-size:.8rem}.land .creator .tab{font-size:.95rem}@media (max-width:380px){.creator .tab,.wear-shop .tab{font-size:.72rem;padding:0 0 .25rem}}.wear-shop .tab{font-size:.8rem}.land .wear-shop .tab{font-size:.95rem}
 .grid.pet .pick .hero{height:2.6rem}.land:not(.squat) .grid.pet .pick .hero{height:3.4rem}
+
+/* the guided tours (js/tour.js): a spotlight on one thing, and Mochi's speech bubble beside it */
+.tour{position:fixed;inset:0;z-index:1000;touch-action:none}
+.tour-ring{position:fixed;border-radius:.9rem;box-shadow:0 0 0 200vmax rgba(5,9,30,.66),0 0 0 .2rem #ffd23f,0 0 1.2rem .3rem rgba(255,210,63,.55);transition:left .25s,top .25s,width .25s,height .25s;pointer-events:none;animation:tour-glow 1.6s ease-in-out infinite}
+.tour-ring.none{left:50%!important;top:50%!important;width:0!important;height:0!important;box-shadow:0 0 0 200vmax rgba(5,9,30,.66)}
+@keyframes tour-glow{50%{box-shadow:0 0 0 200vmax rgba(5,9,30,.66),0 0 0 .2rem #fff3b0,0 0 1.6rem .5rem rgba(255,210,63,.8)}}
+.tour-bubble{position:fixed;width:min(22rem,calc(100vw - 1rem));box-sizing:border-box;padding:.9rem 1rem 1rem;color:#fff;transition:left .25s,top .25s}
+.tour-bubble.tour-in{animation:tour-pop .22s ease-out}
+@keyframes tour-pop{from{transform:scale(.94);opacity:.4}}
+.tour-bubble:after{content:"";position:absolute;left:calc(var(--tip,50%) - .55rem);width:0;height:0;border:.55rem solid transparent}
+.tour-bubble[data-side=below]:after{top:-.85rem;border-bottom-color:#ffd23f}
+.tour-bubble[data-side=above]:after{bottom:-.85rem;border-top-color:#ffd23f}
+.tour-top{display:flex;gap:.7rem;align-items:center}
+.tour-guide{flex:none;width:3.4rem;height:auto;image-rendering:pixelated}
+.tour-say{margin:0;font-size:1rem;line-height:1.45;font-weight:700;font-style:normal;text-align:left}
+.tour-acts{display:flex;align-items:center;gap:.45rem;margin-top:.75rem}
+.tour-acts .count,.tour-count{flex:1;text-align:center;color:#b4c2ec;font-size:.8rem;font-weight:700}
+.tour-acts .plain,.tour-acts .main{display:inline-block;width:auto;min-height:2.75rem;padding:0 .9rem .25rem;font-size:.95rem}
+.tour-acts .main{min-width:5.5rem}
+.tour-acts [hidden]{display:none}
+.tour-help{display:grid;place-items:center;width:2.75rem;padding:0 0 .25rem;font-size:1.2rem}
+@media (max-height:520px){.tour-bubble{width:min(26rem,calc(100vw - 1rem));padding:.6rem .8rem .7rem}.tour-guide{width:2.6rem}.tour-say{font-size:.92rem}.tour-acts{margin-top:.45rem}}
+@media (prefers-reduced-motion:reduce){.tour-ring,.tour-bubble{transition:none;animation:none}}

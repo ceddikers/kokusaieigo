@@ -43,7 +43,7 @@ const TEXT={
  hello:['Student {n}','学籍番号 {n}'],change:['Not you?','別の人？'],
  dress:['Change look','見た目を変える'],tileWords:['Words','単語'],book:['My words','単語帳'],bookNote:['The words you met in practice','練習で出会った単語'],bk_recent:['Recent','最近'],bk_missed:['Most missed','よく間違える'],bk_mastered:['Mastered','覚えた'],bookEmpty:['Play practice to fill this list.','練習をするとここに単語が並びます。'],missedN:['missed {n}×','{n}回ミス'],tileRanks:['Ranking','ランキング'],tileDress:['My look','着がえ'],tileAnswers:['Answers','答え'],make:['Make your character','キャラクターを作ろう'],
  surprise:['Surprise me','おまかせ'],looksGood:['Looks good!','これでOK！'],
- part_style:['Hair','髪型'],part_hair:['Colour','髪の色'],part_skin:['Skin','肌'],part_eyes:['Eyes','目'],part_outfit:['Clothes','服'],part_hat:['Hats','帽子'],part_face:['Face','顔'],part_weapon:['Weapon','武器'],part_back:['Back','背中'],part_pet:['Pets','ペット'],
+ part_style:['Style','髪型'],part_hair:['Hair','髪の色'],part_skin:['Skin','肌'],part_eyes:['Eyes','目'],part_outfit:['Clothes','服'],part_tint:['Colour','服の色'],part_hat:['Hats','帽子'],part_face:['Face','顔'],part_weapon:['Weapon','武器'],part_back:['Back','背中'],part_pet:['Pets','ペット'],
  today:["Today's quiz",'今日の小テスト'],
  short:['15 questions, once a day','15問・1日1回'],
  about:['15 questions. You can take it once a day.','15問です。1日に1回だけ受けられます。'],
@@ -99,7 +99,7 @@ const TEXT={
  hardTitle:['Hardest words','間違いが多い単語'],hardAll:['All days','全日'],hardEveryone:['All','全員'],hardTakers:['{n} quizzes','{n}回分'],hardWrong:['{x} of {n} wrong','{n}回中{x}回不正解'],hardSaid:['Answers given: {a}','よくある答え：{a}'],hardNone:['No missed words yet.','まだ間違えた単語はありません。'],hardMore:['More words','次の単語'],
  shop:['Shop','ショップ'],shopBack:['Back','もどる'],shopDone:['Done','おわる'],shopBuy:['Buy: {n}','{n}で買う'],shopWear:['Wear it','着る'],shopEarn:['Earn it by studying','勉強して手に入れよう'],
  shopHow:['How to get it: {x}','手に入れ方：{x}'],shopGot:['You got the {x}!','{x}を手に入れた！'],shopPoor:['{n} more gold. Earn it in practice and quizzes!','あと{n}ゴールド。練習と小テストでかせごう！'],
- shopHave:['Yours','持っている'],shopWearing:['Wearing','着ている'],shopRare:['Super rare','超レア'],
+ shopHave:['Yours','持っている'],shopWearing:['Wearing','着ている'],tourHelp:['How to play','あそびかた'],shopRare:['Super rare','超レア'],
  quizRight:['{n} right × {g} gold','{n}問正解 × {g}ゴールド'],quizBonus:['High score bonus +{g}','高得点ボーナス +{g}'],
  quizGold:['+{g} gold for the shop and practice','ショップと練習で使えるゴールド +{g}'],quizStreak:['{n} days in a row! Gold ×{x}','{n}日連続！ ゴールド×{x}'],quizHigh:['Great score! Double gold for the next {d} monsters','高得点！ 次のモンスター{d}匹はゴールド2倍'],quizPerfect:['Perfect! Double gold for the next {d} monsters','満点！ 次のモンスター{d}匹はゴールド2倍'],quizTomorrow:['Come back tomorrow for gold ×{x}','明日も受けるとゴールド×{x}'],
  great:['Excellent!','すばらしい！'],good:['Good work!','よくできました！'],keep:['Good try! Review these words.','おつかれさま！ 間違えた単語を復習しましょう。'],
@@ -113,11 +113,12 @@ testHome:['Test number: the quiz is open on any day.','テスト番号：小テ�
 };
 const POS={名:['noun','名詞'],自:['verb','自動詞'],他:['verb','他動詞'],動:['verb','動詞'],形:['adjective','形容詞'],副:['adverb','副詞'],前:['preposition','前置詞'],助:['helping verb','助動詞'],熟:['phrase','熟語']};
 const LOOK_NAMES={
- style:{short:['Short','ショート'],spiky:['Spiky','ツンツン'],bob:['Bob','ボブ'],long:['Long','ロング'],ponytail:['Ponytail','ポニーテール'],curly:['Curly','くせ毛']},
- hair:{brown:['Brown','茶'],black:['Black','黒'],gold:['Gold','金'],red:['Red','赤'],silver:['Silver','銀'],pink:['Pink','ピンク'],blue:['Blue','青'],green:['Green','緑']},
- skin:[['1','1'],['2','2'],['3','3'],['4','4']],
- eyes:{brown:['Brown','茶'],blue:['Blue','青'],green:['Green','緑'],violet:['Violet','紫']},
+ style:{short:['Short','ショート'],spiky:['Spiky','ツンツン'],bob:['Bob','ボブ'],long:['Long','ロング'],ponytail:['Ponytail','ポニーテール'],curly:['Curly','くせ毛'],twintails:['Twin tails','ツインテール'],bun:['Bun','おだんご'],braid:['Side braid','三つ編み'],hime:['Hime cut','姫カット'],buzz:['Buzz cut','ぼうず'],wavy:['Wavy','ウェーブ']},
+ hair:{brown:['Brown','茶'],black:['Black','黒'],gold:['Gold','金'],red:['Red','赤'],silver:['Silver','銀'],pink:['Pink','ピンク'],blue:['Blue','青'],green:['Green','緑'],orange:['Orange','オレンジ'],purple:['Purple','紫'],teal:['Teal','青緑'],ash:['Ash','アッシュ']},
+ skin:[['2','2'],['3','3'],['4','4'],['5','5'],['1','1'],['6','6']] /* by index; the swatches show lightest first (js/hero-view.js) */,
+ eyes:{brown:['Brown','茶'],blue:['Blue','青'],green:['Green','緑'],violet:['Violet','紫'],amber:['Amber','琥珀'],grey:['Grey','灰'],pink:['Pink','ピンク']},
  outfit:{adventurer:['Adventurer','冒険者'],wizard:['Wizard','魔法使い'],uniform:['Uniform','制服']},
+ tint:{base:['Original','そのまま'],red:['Red','赤'],orange:['Orange','オレンジ'],yellow:['Yellow','黄色'],green:['Green','緑'],teal:['Teal','青緑'],blue:['Blue','青'],navy:['Navy','紺'],purple:['Purple','紫'],pink:['Pink','ピンク'],black:['Black','黒'],white:['White','白']},
  hat:{none:['None','なし']},face:{none:['None','なし']},weapon:{sword:['Sword','剣']},back:{none:['Plain','そのまま']},pet:{none:['None','なし']},
 };
 if(typeof UNLOCKS!=='undefined')for(const u of UNLOCKS)LOOK_NAMES[u.part][u.key]=u.name;

@@ -193,7 +193,7 @@ const Square=(()=>{
     const acts=[['wave','hand'],['cheer','note'],['ball','snowball']].map(([k,i])=>button('skill sq-act',[icon(i),el('span','',t(k))],()=>doAct(k)));
     // what there is to do stands written over each place. A tap walks there and starts it
     const SPOTS=[[SQ.sled[0],SQ.sled[1]+26,'sled','go'],[SQ.table[0],SQ.table[1]-46,'rev','disc'],[SQ.sign[0],SQ.sign[1]-48,'fish','fish'],[SQ.fort[0],SQ.fort[1]-56,'snow','snowball'],[SQ.rope[0],SQ.rope[1]-36,'tug','rope'],[SQ.houses[1][0],SQ.houses[1][1]+22,'in','home']];
-    const spots=SPOTS.map(([x,y,k,i])=>{const b=button('sq-spot',[icon(i),el('span','',t('g_'+k))],()=>{picked=null;showWho();const q=THINGS.find(q=>q[7]===k);goTo(q[4],q[5],q[6])});b.tabIndex=-1;tags.append(b);return{b,x,y}});
+    const spots=SPOTS.map(([x,y,k,i])=>{const b=button('sq-spot',[icon(i),el('span','',t('g_'+k))],()=>{picked=null;showWho();const q=THINGS.find(q=>q[7]===k);goTo(q[4],q[5],q[6])});b.tabIndex=-1;b.dataset.k=k;tags.append(b);return{b,x,y}});
     let count,call,menu,onCall=null;const stage=el('div','sq-stage',view,tags,count=el('div','sq-count'),toast,button('sq-play',t('play'),()=>{menu.hidden?showMenu():menu.hidden=true}),menu=el('div','sq-menu'),call=button('sq-call','',()=>onCall()),button('exit sq-exit',t('rooms'),()=>SquareTools.wipe(()=>{close();leave()})));call.hidden=true;menu.hidden=true;
     const root=el('div','square',stage,el('div','sq-bar',who,el('div','sq-acts',acts)));box.replaceChildren(root);
     view.tabIndex=0;view.setAttribute('role','application');view.setAttribute('aria-label',t('square')+'. '+t('hint'));who.setAttribute('aria-live','polite');

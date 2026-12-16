@@ -21,7 +21,7 @@ const WARDROBE=(()=>{
   const lag=P=>Math.max(-4,Math.min(7,P.cape));
   const hairC=h=>({1:h[0],2:h[1],3:h[2],4:h[3],p:'#ff9fb8',P:'#ffc6da'});
   // rows from the hair's corner to its solid top, so ears and bows sit on every hairstyle
-  const TOP={short:1,spiky:1,bob:-1,long:-1,ponytail:-1,curly:-1};
+  const TOP={short:1,spiky:1,bob:-1,long:-1,ponytail:-1,curly:-1,twintails:-1,bun:-1,braid:-1,hime:-1,buzz:1,wavy:-1};
 
   // ---- hats: {x,y,map,c} from the hair's corner. fit = follow the hairstyle's height, clip = hide hair above that row
   const hats={
@@ -84,10 +84,10 @@ const WARDROBE=(()=>{
     near:['..2332..','..2332..','..2332..','.s23344.','.s11111s'],far:['.221.','.221.','.221.','.23344','.11111'],
   };
   const outfits={
-    sailor:{top:'sailor',topC:'white',legs:'black',skirt:'navy',upper:'black',shoe:'loafer',collar:'sailor'},
-    gakuran:{top:'suit',topC:'black',legs:'black',upper:'black',shoe:'sneaker',collar:'stand'},
+    sailor:{top:'sailor',topC:'white',legs:'black',skirt:'navy',upper:'black',shoe:'loafer',collar:'sailor',tint:['skirt']},
+    gakuran:{top:'suit',topC:'black',legs:'black',upper:'black',shoe:'sneaker',collar:'stand',tint:['topC','legs','upper']},
     hoodie:{top:'baggy',topC:'lilac',legs:'denim',upper:'denim',shoe:'sneaker',collar:'hood',sleeve:5},
-    jersey:{top:'suit',topC:'jersey',legs:'jersey',upper:'jersey',shoe:'sneaker',collar:'zip',stripe:'#ffffff'},
+    jersey:{top:'suit',topC:'jersey',legs:'jersey',upper:'jersey',shoe:'sneaker',collar:'zip',stripe:'#ffffff',tint:['topC','legs','upper']},
     kimono:{top:'suit',topC:'kimono',legs:'hakama',skirt:'hakama',skirtLen:7,upper:'white',shoe:'loafer',collar:'cross',wide:1},
     dino:{top:'onesie',topC:'dino',c:{b:'#fff0b8'},legs:'dino',upper:'dino',shoe:'dino',hood:'dino',sleeve:4.8,tail:'dino'},
     shiba:{top:'onesie',topC:'shiba',c:{b:'#fff6e2'},legs:'shiba',upper:'shiba',shoe:'cream',hood:'shiba',sleeve:4.8,tail:'shiba'},
@@ -102,10 +102,10 @@ const WARDROBE=(()=>{
   }
   function collar(K,W){
     const{part,bx,by}=K,at=(m,c,x,y)=>part(put(m,c,x+bx,y+by));
-    if(W.collar==='sailor'){at(['.nnnnnnn.','nNNNnnnnn','nwwwwnwwn','.nnnnrnn.','.....rr..','....rRrr.','....r..r.'],{n:'#2b3763',N:'#405188',w:'#ffffff',r:'#d9304f',R:'#ff7d8c'},11,18)}
-    if(W.collar==='stand'){at(['.4333332.','.3333ww2.'],{2:'#232532',3:'#373a4c',4:'#5c6179',w:'#ffffff'},11,18);part([[18,21],[18,23],[18,25],[18,27]].map(([x,y])=>[x+bx,y+by,'#f0bd48']))}
+    if(W.collar==='sailor'){at(['.nnnnnnn.','nNNNnnnnn','nwwwwnwwn','.nnnnrnn.','.....rr..','....rRrr.','....r..r.'],{n:R(W.skirt)[1],N:R(W.skirt)[2],w:'#ffffff',r:'#d9304f',R:'#ff7d8c'},11,18)}
+    if(W.collar==='stand'){at(['.4333332.','.3333ww2.'],{2:R(W.topC)[1],3:R(W.topC)[2],4:R(W.topC)[3],w:'#ffffff'},11,18);part([[18,21],[18,23],[18,25],[18,27]].map(([x,y])=>[x+bx,y+by,'#f0bd48']))}
     if(W.collar==='hood'){at(['.3333332..','34433333..','3443322332','.2222w22w.','.....w..w.','.....w....'],{2:'#9a85cc',3:'#c5b3ee',4:'#e6dcff',w:'#ffffff'},9,18)}
-    if(W.collar==='zip'){at(['.www3www.','.4333332.'],{2:'#b02c45',3:'#d94a5c',4:'#f58390',w:'#ffffff'},11,18);part([20,21,22,23,24,25,26,27].map(y=>[18+bx,y+by,y%2?'#ffffff':'#c3cad9']))}
+    if(W.collar==='zip'){at(['.www3www.','.4333332.'],{2:R(W.topC)[1],3:R(W.topC)[2],4:R(W.topC)[3],w:'#ffffff'},11,18);part([20,21,22,23,24,25,26,27].map(y=>[18+bx,y+by,y%2?'#ffffff':'#c3cad9']))}
     if(W.collar==='cross'){at(['.wwwwwww.','.ww.ww.w.','...w.ww..','.....w...'],{w:'#ffffff'},11,18);part(put(['yyyyyyyyy','YYYYYYYYY'],{y:'#f0bd48',Y:'#c08428'},12+bx,25+by));for(const[x,y]of[[12,22],[19,23]])part(put(['.w.','wyw','.w.'],{w:'#ffd5e2',y:'#ffe27a'},x-1+bx,y+by))}
   }
   // the hood of a onesie: hair shows only through its opening
@@ -129,6 +129,13 @@ const WARDROBE=(()=>{
   // wide sleeves hang from the forearm and trail behind it
   const sleeve=(K,W,elbow,hand)=>{const s=lag(K.P)*.5,c=R(W.topC),e=elbow,h=hand,d=h[0]<e[0]?-1:1; // d: the arm is swung back
     K.part(poly([[e[0]-2.5*d,e[1]-1.5],[h[0]-d,h[1]-2],[h[0]-s,h[1]+5],[h[0]-4*d-s,h[1]+7],[e[0]-3*d-s,e[1]+5]],(x,y)=>y>h[1]+4-(x<h[0]-3?0:1)?'#ffd5e2':c[x<e[0]?3:(x+y)%5===0?3:2]),1)};
-  return{R,TOP,hats,faces,backs,tops,shoes,outfits,skirt,collar,hood,OPEN,tail,sleeve,put};
+  // clothes colours the student can choose (look.tint, js/hero-view.js): they repaint the layers a free outfit lists in tint
+  const tints={
+    red:['#6e1a26','#a82a36','#d9484a','#f7867a'],orange:['#7a3412','#b95a1c','#e8842e','#ffb86a'],yellow:['#8a6414','#c9961e','#f0c63c','#fff08a'],
+    green:['#1d5a34','#2e8a46','#4fb85c','#94e08a'],teal:['#0f4f55','#177f82','#2bb0a8','#7ce3d4'],blue:['#22406e','#2f64a6','#4b8fd6','#8cc4f2'],
+    navy:['#1c2442','#2b3763','#405188','#6f83ba'],purple:['#3c2a66','#5b4096','#8060c2','#b194e6'],pink:['#a8476f','#d9739b','#f6a5c1','#ffd5e2'],
+    black:['#14151f','#232532','#373a4c','#5c6179'],white:['#8c93ab','#bcc5d8','#e6ecf5','#ffffff'],
+  };
+  return{R,TOP,hats,faces,backs,tops,shoes,outfits,tints,skirt,collar,hood,OPEN,tail,sleeve,put};
 })();
 if(typeof module!=='undefined')module.exports={WARDROBE,WD_C};
