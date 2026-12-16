@@ -457,5 +457,7 @@ main>*{min-height:0;min-width:0}
 .tour-pick{display:flex;gap:.6rem;margin-top:.9rem}.tour-pick[hidden],.tour-acts[hidden],.tour-swap[hidden]{display:none}
 .tour-pick button{flex:1;width:auto;min-height:3rem;padding:0 .6rem .25rem;font-size:1.05rem}
 .tour-help{display:grid;place-items:center;width:2.75rem;padding:0 0 .25rem;font-size:1.2rem}
+/* narrow phones: practice's Home button keeps only its arrow, so Passives and the header's ? both fit */
+@media (max-width:440px){.practice .exit{width:2.9rem;padding:0;font-size:0}.practice .exit:after{left:1.15rem}.practice .opener{left:4.05rem}}
 @media (max-height:520px){.tour-bubble{width:min(26rem,calc(100vw - 1rem));padding:.6rem .8rem .7rem}.tour-guide{width:2.6rem}.tour-say{font-size:.92rem}.tour-acts{margin-top:.45rem}}
 @media (prefers-reduced-motion:reduce){.tour-ring,.tour-bubble{transition:none;animation:none}}

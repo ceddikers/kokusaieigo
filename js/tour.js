@@ -13,8 +13,9 @@ const Tour=(()=>{
   // tour first asks which one, before its first step. Without setLang there is no choice and no switch in the bubble.
   function run(steps,{lang,words,done,setLang,ask}={}){
     stop(false);
+    const enter=steps.enter; // enter(step): set the screen up for a step (open a list...); enter({}) puts it back at the end
     steps=steps.filter(s=>!s.when||s.when());
-    steps=steps.filter(s=>!s.at||shown($(s.at))); // a step whose thing is not on this screen (a teacher's view, a narrow layout) is left out
+    steps=steps.filter(s=>!s.at||s.later||shown($(s.at))); // a step whose thing is not on this screen (a teacher's view, a narrow layout) is left out
     if(!steps.length)return;
     const make=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
     const box=make('div','tour'),ring=make('div','tour-ring'),guide=document.createElement('canvas'),text=make('p','tour-say'),count=make('small','tour-count');
@@ -28,7 +29,7 @@ const Tour=(()=>{
     const bubble=make('div','card tour-bubble',setLang?swap:'',make('div','tour-top',guide,text),pick,acts);
     bubble.setAttribute('role','dialog');bubble.setAttribute('aria-modal','true');bubble.setAttribute('aria-live','polite');
     box.append(ring,bubble);document.body.append(box);
-    on={steps,i:0,done,lang:lang||(()=>0),words,box,ring,bubble,text,count,skip,back,next,swap,pick,acts,ja,asking:!!(ask&&setLang),last:''};
+    on={steps,enter,i:0,done,lang:lang||(()=>0),words,box,ring,bubble,text,count,skip,back,next,swap,pick,acts,ja,asking:!!(ask&&setLang),last:''};
     const choose=L=>{setLang(L);on.asking=false;show(true);if(typeof Sound!=='undefined')Sound.play('tick')};
     ja.onclick=()=>choose(1);en.onclick=()=>choose(0);swap.onclick=()=>{setLang(1-on.lang());show(false)};
     skip.onclick=()=>stop(true);back.onclick=()=>go(-1);next.onclick=()=>go(1);
@@ -60,6 +61,7 @@ const Tour=(()=>{
       on.text.textContent='Which language do you want for the guide?\n案内は何語がいい？';on.say=on.text.textContent;
       on.bubble.setAttribute('aria-label',on.say);on.lang0=on.lang();on.last='';on.ring.className='tour-ring none';
       place();if(focus)on.ja.focus({preventScroll:true});return}
+    if(on.enter)try{on.enter(on.steps[on.i])}catch(e){}
     const{L,p}=words(),s=on.steps[on.i],lastOne=on.i===on.steps.length-1;
     const t0=$(s.at),shut=s.lock&&t0&&(t0.disabled||t0.classList.contains('locked')||!!t0.querySelector('.locked'));
     on.text.textContent=s.say[L]+(shut?' '+p('locked'):'');on.say=on.text.textContent;on.count.textContent=(on.i+1)+' / '+on.steps.length;
@@ -89,7 +91,8 @@ const Tour=(()=>{
     b.style.setProperty('--tip',Math.round(Math.min(bw-22,Math.max(22,r.left+r.width/2-left)))+'px');
   }
   function stop(finished){
-    if(!on)return;cancelAnimationFrame(on.raf);on.box.remove();const f=on.done;on=null;
+    if(!on)return;cancelAnimationFrame(on.raf);on.box.remove();const f=on.done,enter=on.enter;on=null;
+    if(enter)try{enter({})}catch(e){}
     if(finished&&f)f();
   }
   return{run,stop,active:()=>!!on};
@@ -127,15 +130,32 @@ const TOURS={
     {at:'.sq-acts',say:['Wave, cheer or throw a snowball!','手をふったり、よろこんだり、雪玉を投げたりできるよ！']},
     {at:'.sq-exit',say:['Change rooms here. Have fun!','ここで部屋を変えられるよ。楽しんでね！']},
   ],
-  // the first practice fight
+  // the first practice fight, then the passives list (the tour opens it, and closes it again at the end)
   practice:[
-    {at:'.practice .arena',say:['This is a practice fight! Each right answer is an attack on the monster.','れんしゅうバトルだよ！正解するたびにモンスターに攻撃！']},
-    {at:'.practice .ask',say:['Choose or type the answer here. A wrong answer lets the monster hit you, so take care!','ここで答えを選ぶか入力しよう。まちがえるとモンスターの攻撃を受けるから気をつけて！']},
-    {at:'.practice .hud.me',say:['Your level and life. Right answers in a row make a streak and hit harder.','きみのレベルとライフ。連続で正解すると、もっと強い攻撃になるよ。']},
-    {at:'.practice .stage',say:['Beat enough monsters to reach the next stage. A boss waits at the end of each area!','モンスターをたおして次のステージへ。エリアの最後にはボスが待っているよ！']},
-    {at:'.practice .skills',say:['Special moves fill up as you answer. Tap one when it is ready.','答えるたびに必殺技がたまるよ。たまったらタップ！']},
-    {at:'.practice .shop',say:['Spend gold here to get stronger: attack, life and more gold.','ゴールドで強くなろう：攻撃、ライフ、ゴールドアップ。']},
-    {at:'.practice .opener',say:['More powers and helpers are in here. Good luck!','ここにもっとたくさんのパワーや助っ人があるよ。がんばって！']},
+    {at:'.practice .arena',say:['This is Practice! Answer words to fight monsters. You can play as long as you like, and every word you learn makes you stronger.','ここは「れんしゅう」！単語に答えてモンスターとたたかおう。好きなだけ遊べて、覚えた単語の分だけ強くなれるよ。']},
+    {at:'.practice .ask',say:['There are 4 kinds of question: the meaning, the English word, fill the blank, and typing. After the first one a clock runs, so answer quickly! A wrong answer lets the monster hit you.','問題は4種類：意味をえらぶ、英単語をえらぶ、空所をうめる、つづりを入力する。2問目から時計が動くから、すばやく答えよう！まちがえるとモンスターの攻撃を受けるよ。']},
+    {at:'.practice .stars-left',say:['Each word can get 3 stars. Get it right again after 10 minutes for the 2nd star, and the next day for the 3rd. A mistake loses a star, and the word comes back soon. The leaderboard counts your 3-star words!','単語ごとに星が3つまで。10分以上たってからまた正解で2つ目、次の日に正解で3つ目。まちがえると星が1つへって、その単語はまたすぐ出るよ。ランキングは星3つの単語の数で決まるよ！']},
+    {at:'.practice .hud.me',say:['Your level, life and experience. Right answers raise your level (typed answers count double). Answers in a row make a streak: up to 3 times the damage!','きみのレベル、ライフ、経験値。正解でレベルアップ（入力問題は2倍）。連続正解でダメージが最大3倍になるよ！']},
+    {at:'.practice .stage',say:['Beat 5 monsters to clear a stage. Every 10th stage is a boss that attacks by itself, so be quick! If a boss wins, you train a little and try again. Every 50 stages there is a new place.','モンスターを5ひきたおすと次のステージへ。10ステージごとにボス！ボスは自分から攻撃してくるから急いで。負けたら少し特訓して、また挑戦しよう。50ステージごとに新しい場所へ行けるよ。']},
+    {at:'.practice .skills',say:['Special moves: Frost breaker (a big hit), Hot cocoa (heals you) and Golden bell (double gold). They open at levels 3, 5 and 8, fill up with right answers, and you tap them when they glow.','必殺技：フロスト斬り（大ダメージ）、ホットココア（回復）、黄金のベル（ゴールド2倍）。レベル3・5・8で使えるようになって、正解するとたまるよ。光ったらタップ！']},
+    {at:'.practice .shop',say:['Upgrades: spend gold on Attack, Health or more Gold from each monster. Each one costs a little more than the last.','強化：ゴールドで「攻撃」「体力」「もらえるゴールド」を上げよう。上げるたびに少し高くなるよ。']},
+    {at:'.practice .opener',say:['And this is Passives! Let’s open it and look inside.','そしてこれが「パッシブ」！開いて中を見てみよう。']},
+    {later:1,shelf:1,at:'.practice .shelf .passives',say:['Passives are powers that work all by themselves: buy them once, then any hit can set one off, like icicles, healing petals, a lucky cat with gold, or lightning. Right answers set them off more often. Buy more levels to make them stronger.','パッシブは、自動で発動する力だよ。一度買えば、攻撃するたびに発動するチャンス：つらら、回復の花びら、金貨を持ってくる招き猫、雷など。正解するともっと発動しやすいよ。レベルを上げるともっと強くなるよ。']},
+    {later:1,shelf:1,at:()=>{const h=[...document.querySelectorAll('.practice .passives h2')].find(e=>e.getClientRects().length&&e.offsetParent&&e!==e.parentNode.firstElementChild);return h||document.querySelector('.practice .shelf .turn')},
+      say:['Turn the pages for more. Big moves are rare, huge attacks: their chance (the ★ % in the fight) goes up with every right answer. Helpers give you more time, sometimes stop the clock, or save your streak once.','ページをめくるともっとあるよ。「大技」はめったに出ないけど超強力！正解するたびに発動の確率（バトルの★%）が上がるよ。「お助け」は時間をのばしたり、時計を止めたり、連続正解を1回守ってくれるよ。']},
+    {later:1,shelf:1,at:'.practice .shelf > .main',say:['The clock waits while this list is open. Tap here to go back to the words. Good luck!','このリストを開いている間は時計が止まるよ。ここをタップすると単語にもどるよ。がんばって！']},
+  ],
+  // the first daily quiz question
+  quiz:[
+    {at:'.quiz .walk',say:['This is today’s quiz: 15 questions. Your hero walks one stone closer to the star with each answer.','今日のクイズだよ：15問。答えるたびに、ヒーローが星に向かって1歩ずつ進むよ。']},
+    {at:'.quiz .say',say:['Read the sentence and choose the word that fits the blank. The Japanese helps you.','文を読んで、空所に合う単語をえらぼう。日本語がヒントになるよ。']},
+    {at:'.quiz .typing .meanings',say:['Read the meaning and type the English word. The first letter and the lines show how long it is.','意味を読んで、英単語を入力しよう。最初の文字と線の数がヒントだよ。']},
+    {at:'.quiz .typing .main~.plain',say:['Not sure? Tap “I don’t know” instead of guessing. After the quiz you can see all the right answers.','わからないときは「わからない」をタップしよう。クイズのあとで、正しい答えを全部見られるよ。']},
+    {at:'.quiz .card .main',say:['There is no clock, so take your time. You can’t go back, and the quiz is only once a day. You can’t start it again, so finish it in one go!','時間制限はないから、ゆっくり考えてね。前の問題にはもどれないよ。クイズは1日1回だけで、やり直しはできないから最後までやろう！']},
+    {say:['12 or more right gets 3 stars, and every right answer gives gold. Do it every day for a streak: up to twice the gold! Good luck!','12問以上正解で星3つ。正解するたびにゴールドがもらえるよ。毎日続けると、ゴールドが最大2倍！がんばって！']},
   ],
 };
+// practice's passives list: open while the tour is on its steps, shut otherwise (and when the tour ends)
+TOURS.practice.enter=s=>{const sh=document.querySelector('.practice .shelf');if(!sh||!!s.shelf===!sh.hidden)return;
+  const b=document.querySelector(s.shelf?'.practice .opener':'.practice .shelf > .main');if(b)b.click()};
 if(typeof module!=='undefined')module.exports={TOURS};

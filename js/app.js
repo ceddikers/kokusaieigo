@@ -27,14 +27,14 @@
   }
   // ---- the guided tours (js/tour.js): each screen's tour shows once per student on this device; the ? shows it again
   let tourWait=0;
-  const tourFor=()=>!num||teacher()?null:last===home?'home':last===practice?'practice':last===creator&&!Store.get('look.'+num)?'make':null;
+  const tourFor=()=>!num||teacher()?null:last===home?'home':last===practice?'practice':last===question?'quiz':last===creator&&!Store.get('look.'+num)?'make':null;
   function tour(again){
     const k=tourFor();if(!k||Tour.active())return;
     const seen=Store.get('tour.'+num)||{};
     if(!again){
       if(seen[k])return;
       // students who were already playing before the tours came know their way: don't stop them now
-      const p=Store.get('prac.'+num);if(k!=='make'&&(progress().quizzes>0||p&&p.asked>0)&&!seen.make){Store.set('tour.'+num,{...seen,home:1,practice:1});return}
+      const p=Store.get('prac.'+num);if(k!=='make'&&(progress().quizzes>0||p&&p.asked>0)&&!seen.make){Store.set('tour.'+num,{...seen,home:1,practice:1,quiz:1});return}
     }
     Tour.run(TOURS[k],{...tourLang(num),done:()=>Store.set('tour.'+num,{...(Store.get('tour.'+num)||{}),[k]:1})});
     if(!again)Store.set('tour.'+num,{...seen,[k]:1}); // shown once, even if skipped or the page is closed halfway

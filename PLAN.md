@@ -444,4 +444,8 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   Each shows once per student (`eigo.tour.N`); students who had already played before this are only shown new screens.
   The **?** button in the header replays the tour of the screen you are on. Parts that open later say so. Escape or Skip
   closes it; arrow keys move between steps. Before the first tour Mochi asks "日本語 or English?" for the guide (kept as
-  `lang` in `eigo.tour.N`, separate from the game's language); a small button on the bubble switches it any time. Checked on phones (360–390 wide, both ways round), iPhone SE, iPad Mini, laptop.
+  `lang` in `eigo.tour.N`, separate from the game's language); a small button on the bubble switches it any time.
+  The first quiz question has its own tour (no clock, no going back, "I don't know", stars and gold). The practice tour
+  explains question kinds, word stars, level and streaks, stages and bosses, special moves, upgrades, and then opens the
+  Passives list itself (small passives, big moves, helpers) and shuts it at the end. Practice's clock waits while a tour is open.
+  On phones under 440px practice's Home button shows only its arrow, so Passives and the ? fit beside each other. Checked on phones (360–390 wide, both ways round), iPhone SE, iPad Mini, laptop.
