@@ -461,7 +461,7 @@
       el('section','card',el('h1','',t('teachTitle')+' · '+nameOf(num)),el('p','soft',t('teachNote')),redo,gold,
         el('p','tag'+(note?'':' quiet'),note?t('teachGot'):''),el('div','pair',button('plain',t('classTitle'),()=>{seeDay(nearDay(now().date))}),button('plain',t('hardTitle'),()=>{seeHard('all')})),el('div','pair',button('plain',t('mailTitle'),()=>{show(mailbox);fetchMail()}),button('plain',t('onlineTitle'),()=>show(onlineList)))),button('exit',t('exit'),()=>show(home)));
   }
-  const board=()=>{const p=progress(),s=PracticeCore.load(Store.get('prac.'+num));return Board.view({el,button,t,spot,mine:[C.isTest(num)?num:+num,p.words,s.stage,s.level,p.quizzes,myLook()],leave:()=>show(home)})};
+  const board=()=>{const p=progress(),s=PracticeCore.load(Store.get('prac.'+num));return Board.view({el,button,t,spot,mine:[C.isTest(num)?num:+num,p.words,s.stage,s.level,p.quizzes,myLook(),s.right||0],leave:()=>show(home)})};
   function ready(){
     return el('div','ready',spot('READY',heroCanvas(myLook(),'big-hero')),el('div','card',pop('h1','',t('warnTitle')),el('p','',t('warn')),button('main',t('go'),begin),button('plain',t('back'),()=>show(home))));
   }

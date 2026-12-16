@@ -15,7 +15,7 @@ A school account may not offer "Anyone". If so, use a personal Google account fo
 If `Code.gs` changes later: paste the new one in, then **Deploy → Manage deployments → pencil → New version**.
 That keeps the same link.
 
-Check it worked: open the web app link in a browser. It shows `"version":9`.
+Check it worked: open the web app link in a browser. It shows `"version":13`.
 
 Messages: teachers' messages are kept in the Messages tab (made the first time one is sent). To hide one, type anything in its Removed column, or remove it from the game.
 

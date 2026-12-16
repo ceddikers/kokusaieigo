@@ -75,7 +75,7 @@ function setup() {
   progress();
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 12 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 13 }); }
 
 function doPost(e) {
   var m;
@@ -427,7 +427,7 @@ function daysDone(num) {
   return days.filter(function (d, i) { return typeof row[i] === 'number'; });
 }
 
-// Everyone who has played: [number, words, stage, level, quizzes done, look]. Kept for a minute, so a whole class can look at once.
+// Everyone who has played: [number, words, stage, level, quizzes done, look, right answers in practice]. Kept for a minute, so a whole class can look at once.
 function board() {
   var cache = CacheService.getScriptCache(), kept = cache.get('board');
   if (kept) return JSON.parse(kept);
@@ -436,7 +436,7 @@ function board() {
     done[r[0]] = r.slice(1).filter(function (v) { return typeof v === 'number'; }).length;
   });
   var rows = p.getRange(2, 1, Math.max(1, p.getLastRow() - 1), 9).getValues().filter(function (r) { return r[8] > 0 && !apart(r[0]); }).map(function (r) {
-    return [+r[0], +r[1], +r[2], +r[3], done[r[0]] || 0, JSON.parse(r[7])];
+    return [+r[0], +r[1], +r[2], +r[3], done[r[0]] || 0, JSON.parse(r[7]), +r[5] || 0];
   });
   var out = { ok: true, rows: rows };
   try { cache.put('board', JSON.stringify(out), 60); } catch (x) { } // too big to keep: it is simply read again

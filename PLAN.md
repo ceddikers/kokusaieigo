@@ -459,3 +459,6 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   **Practise my mistakes:** "Practise them" in the quiz review and "Practise these N words" in the word book's Missed tab open
   practice with only those words; a gold label in the fight says so, and tapping it goes back to all the words.
   Right and wrong answers are marked ✓ and ✗ as well as by colour.
+- **Second leaderboard (12/16):** the leaderboard switches between **3-star words** and **Right answers** (all right answers in
+  practice, then words). The Sheet sends right answers from **version 13** of `Code.gs` (`board()` adds the Progress tab's
+  Right column); with an older Sheet the switch stays hidden and the board is as before.
