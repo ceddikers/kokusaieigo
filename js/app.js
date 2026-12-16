@@ -36,14 +36,17 @@
       // students who were already playing before the tours came know their way: don't stop them now
       const p=Store.get('prac.'+num);if(k!=='make'&&(progress().quizzes>0||p&&p.asked>0)&&!seen.make){Store.set('tour.'+num,{...seen,home:1,practice:1});return}
     }
-    Tour.run(TOURS[k],{lang:()=>lang,done:()=>Store.set('tour.'+num,{...(Store.get('tour.'+num)||{}),[k]:1})});
+    Tour.run(TOURS[k],{...tourLang(num),done:()=>Store.set('tour.'+num,{...(Store.get('tour.'+num)||{}),[k]:1})});
     if(!again)Store.set('tour.'+num,{...seen,[k]:1}); // shown once, even if skipped or the page is closed halfway
   }
   // the square's tour: once, the first time a student walks into a room (the square has no header, so no ? there)
   function squareTour(n){
     const seen=Store.get('tour.'+n)||{};if(seen.square||teacher())return;
-    setTimeout(()=>{if(!sqOpen||!document.querySelector('.sq-play'))return;Store.set('tour.'+n,{...(Store.get('tour.'+n)||{}),square:1});Tour.run(TOURS.square,{lang:()=>lang})},1200);
+    setTimeout(()=>{if(!sqOpen||!document.querySelector('.sq-play'))return;Store.set('tour.'+n,{...(Store.get('tour.'+n)||{}),square:1});Tour.run(TOURS.square,tourLang(n))},1200);
   }
+  // the guide speaks the language the student chose for it the first time (asked before the first tour), whatever the game's
+  const tourLang=n=>{const L=()=>{const v=(Store.get('tour.'+n)||{}).lang;return v===0||v===1?v:lang};
+    return{lang:L,ask:L()!==(Store.get('tour.'+n)||{}).lang,setLang:v=>Store.set('tour.'+n,{...(Store.get('tour.'+n)||{}),lang:v})}};
   const helpBtn=()=>{const b=button('lang tour-help','?',()=>tour(true));b.setAttribute('aria-label',t('tourHelp'));b.title=t('tourHelp');return b};
   function draw(how){
     document.documentElement.lang=lang?'ja':'en';document.title=t('title');

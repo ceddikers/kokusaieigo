@@ -451,6 +451,11 @@ main>*{min-height:0;min-width:0}
 .tour-acts .plain,.tour-acts .main{display:inline-block;width:auto;min-height:2.75rem;padding:0 .9rem .25rem;font-size:.95rem}
 .tour-acts .main{min-width:5.5rem}
 .tour-acts [hidden]{display:none}
+.tour-say{white-space:pre-line}
+.tour-swap{position:absolute;top:-.95rem;right:.7rem;min-height:1.9rem;padding:0 .7rem .2rem;font-size:.78rem;width:auto}
+.tour-bubble[data-side=below] .tour-swap{top:auto;bottom:-.95rem}
+.tour-pick{display:flex;gap:.6rem;margin-top:.9rem}.tour-pick[hidden],.tour-acts[hidden],.tour-swap[hidden]{display:none}
+.tour-pick button{flex:1;width:auto;min-height:3rem;padding:0 .6rem .25rem;font-size:1.05rem}
 .tour-help{display:grid;place-items:center;width:2.75rem;padding:0 0 .25rem;font-size:1.2rem}
 @media (max-height:520px){.tour-bubble{width:min(26rem,calc(100vw - 1rem));padding:.6rem .8rem .7rem}.tour-guide{width:2.6rem}.tour-say{font-size:.92rem}.tour-acts{margin-top:.45rem}}
 @media (prefers-reduced-motion:reduce){.tour-ring,.tour-bubble{transition:none;animation:none}}

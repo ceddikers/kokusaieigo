@@ -9,7 +9,9 @@ const Tour=(()=>{
   const shown=el=>{if(!el||!el.isConnected)return null;const r=el.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(el).visibility!=='hidden'?r:null};
 
   // steps: [{at:selector or function or null, say:[en,ja], when:()=>bool (optional)}]. lang: ()=>0|1. words: {skip,back,next,done}
-  function run(steps,{lang,words,done}={}){
+  // setLang(L): the tour's own language (a student may want the guide in Japanese and the game in English); with ask:true the
+  // tour first asks which one, before its first step. Without setLang there is no choice and no switch in the bubble.
+  function run(steps,{lang,words,done,setLang,ask}={}){
     stop(false);
     steps=steps.filter(s=>!s.when||s.when());
     steps=steps.filter(s=>!s.at||shown($(s.at))); // a step whose thing is not on this screen (a teacher's view, a narrow layout) is left out
@@ -20,10 +22,15 @@ const Tour=(()=>{
     for(const b of[skip,back,next])b.type='button';
     guide.className='tour-guide';guide.setAttribute('aria-hidden','true');
     try{heroPaint(guide,{...LOOK_START,pet:'mochi'},{},'pet')}catch(e){guide.remove()}
-    const bubble=make('div','card tour-bubble',make('div','tour-top',guide,text),make('div','tour-acts',skip,count,back,next));
+    const swap=make('button','plain tour-swap'),ja=make('button','main tour-ja','日本語'),en=make('button','plain tour-en','English');
+    for(const b of[swap,ja,en])b.type='button';ja.lang='ja';en.lang='en';
+    const pick=make('div','tour-pick',ja,en),acts=make('div','tour-acts',skip,count,back,next);
+    const bubble=make('div','card tour-bubble',setLang?swap:'',make('div','tour-top',guide,text),pick,acts);
     bubble.setAttribute('role','dialog');bubble.setAttribute('aria-modal','true');bubble.setAttribute('aria-live','polite');
     box.append(ring,bubble);document.body.append(box);
-    on={steps,i:0,done,lang:lang||(()=>0),words,box,ring,bubble,text,count,skip,back,next,last:''};
+    on={steps,i:0,done,lang:lang||(()=>0),words,box,ring,bubble,text,count,skip,back,next,swap,pick,acts,ja,asking:!!(ask&&setLang),last:''};
+    const choose=L=>{setLang(L);on.asking=false;show(true);if(typeof Sound!=='undefined')Sound.play('tick')};
+    ja.onclick=()=>choose(1);en.onclick=()=>choose(0);swap.onclick=()=>{setLang(1-on.lang());show(false)};
     skip.onclick=()=>stop(true);back.onclick=()=>go(-1);next.onclick=()=>go(1);
     box.addEventListener('keydown',key);
     // taps outside the bubble do nothing, so a stray tap can't skip ahead or press a game button underneath
@@ -33,10 +40,11 @@ const Tour=(()=>{
   }
   function key(e){
     if(e.key==='Escape'){e.preventDefault();stop(true)}
+    else if(on.asking&&e.key!=='Tab')return;
     else if(e.key==='ArrowRight'){e.preventDefault();go(1)}
     else if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}
     else if(e.key==='Tab'){ // keep the keyboard inside the bubble
-      const b=[...on.bubble.querySelectorAll('button:not([hidden])')],i=b.indexOf(document.activeElement);
+      const b=[...on.bubble.querySelectorAll('button')].filter(x=>x.offsetParent),i=b.indexOf(document.activeElement);
       e.preventDefault();b[(i+(e.shiftKey?-1:1)+b.length)%b.length].focus()}
   }
   function go(d){
@@ -47,11 +55,17 @@ const Tour=(()=>{
   }
   function words(){const L=on.lang(),w=on.words||{};const p=k=>(w[k]||{skip:['Skip','スキップ'],back:['Back','もどる'],next:['Next','つぎへ'],done:['Got it!','わかった！'],locked:['(It opens after today’s quiz.)','（今日のクイズのあとで使えるよ。）']}[k])[L];return{L,p}}
   function show(focus){
+    on.pick.hidden=!on.asking;on.acts.hidden=on.swap.hidden=on.asking;
+    if(on.asking){ // the first question, in both languages: which language should Mochi speak?
+      on.text.textContent='Which language do you want for the guide?\n案内は何語がいい？';on.say=on.text.textContent;
+      on.bubble.setAttribute('aria-label',on.say);on.lang0=on.lang();on.last='';on.ring.className='tour-ring none';
+      place();if(focus)on.ja.focus({preventScroll:true});return}
     const{L,p}=words(),s=on.steps[on.i],lastOne=on.i===on.steps.length-1;
     const t0=$(s.at),shut=s.lock&&t0&&(t0.disabled||t0.classList.contains('locked')||!!t0.querySelector('.locked'));
     on.text.textContent=s.say[L]+(shut?' '+p('locked'):'');on.say=on.text.textContent;on.count.textContent=(on.i+1)+' / '+on.steps.length;
     on.skip.textContent=p('skip');on.back.textContent=p('back');on.next.textContent=p(lastOne?'done':'next');
     on.skip.hidden=lastOne;on.back.hidden=on.i===0;
+    on.swap.textContent=L?'English':'日本語';on.swap.lang=L?'en':'ja';on.swap.setAttribute('aria-label',L?'Guide in English':'案内を日本語で');
     on.bubble.setAttribute('aria-label',s.say[L]);on.last='';
     on.lang0=L;const t=t0;if(t&&t.scrollIntoView)try{t.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}
     on.bubble.classList.remove('tour-in');void on.bubble.offsetWidth;on.bubble.classList.add('tour-in');
@@ -60,7 +74,7 @@ const Tour=(()=>{
   // put the spotlight on the step's thing and the bubble beside it: below if it fits, else above, else over the bottom
   function place(){
     const s=on.steps[on.i],L=on.lang();if(on.lang0!==L){on.lang0=L;show(false)} // the language changed underneath
-    const r=s.at?shown($(s.at)):null,vw=innerWidth,vh=innerHeight,pad=6,gap=12;
+    const r=s.at&&!on.asking?shown($(s.at)):null,vw=innerWidth,vh=innerHeight,pad=6,gap=12;
     const key=r?[r.left,r.top,r.width,r.height].map(Math.round).join()+vw+'x'+vh:'none'+vw+'x'+vh;if(key===on.last)return;on.last=key;
     const b=on.bubble,bw=b.offsetWidth,bh=b.offsetHeight;
     if(!r){on.ring.className='tour-ring none';b.style.left=Math.round((vw-bw)/2)+'px';b.style.top=Math.round(Math.max(8,(vh-bh)/2))+'px';b.dataset.side='';return}
@@ -101,7 +115,7 @@ const TOURS={
     {lock:1,at:'.home .sqgo:not(.shopgo)',say:['The Square: meet classmates, play games together and decorate your own room.','広場：クラスメートに会ったり、一緒にゲームしたり、自分の部屋をかざったりできるよ。']},
     {lock:1,at:'.home .tiles',say:['The leaderboard, your word book, and My look to change your hero any time.','ランキング、単語帳、それにいつでも見た目を変えられるマイルックだよ。']},
     {at:'.home .mailbtn',say:['Messages from your teacher arrive here.','先生からのメッセージはここに届くよ。']},
-    {at:'header .tools',say:['Switch the sound and the language (English or Japanese) here. Tap ? any time to see this again. Have fun!','ここで音と言葉（英語・日本語）を切り替えられるよ。?をタップすると、いつでもこの案内が見られるよ。楽しんでね！']},
+    {at:'header .tools',say:['Switch the sound and the game’s language (English or Japanese) here. Tap ? any time to see this guide again. Have fun!','ここで音と、ゲームの言葉（英語・日本語）を切り替えられるよ。英語で遊ぶと、もっと英語に強くなれるかも！?をタップすると、いつでもこの案内が見られるよ。楽しんでね！']},
   ],
   // the village square, the first time in a room
   square:[

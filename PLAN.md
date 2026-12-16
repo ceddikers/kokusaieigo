@@ -443,4 +443,5 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   in English or Japanese. Tours: making the character, the home screen, practice, and the village square (the first visit).
   Each shows once per student (`eigo.tour.N`); students who had already played before this are only shown new screens.
   The **?** button in the header replays the tour of the screen you are on. Parts that open later say so. Escape or Skip
-  closes it; arrow keys move between steps. Checked on phones (360–390 wide, both ways round), iPhone SE, iPad Mini, laptop.
+  closes it; arrow keys move between steps. Before the first tour Mochi asks "日本語 or English?" for the guide (kept as
+  `lang` in `eigo.tour.N`, separate from the game's language); a small button on the bubble switches it any time. Checked on phones (360–390 wide, both ways round), iPhone SE, iPad Mini, laptop.
