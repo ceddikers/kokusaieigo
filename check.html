@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eigo Tango: connection check</title>
+<style>
+body{margin:0;padding:1rem;font:16px/1.5 system-ui,-apple-system,"Hiragino Sans",sans-serif;background:#16204a;color:#fff}
+main{max-width:40rem;margin:0 auto}
+h1{font-size:1.3rem;margin:.2rem 0 .3rem}
+p{margin:.3rem 0 .8rem;color:#c8d4f5}
+ul{list-style:none;padding:0;margin:0}
+li{display:table;width:100%;margin:.35rem 0;padding:.55rem .7rem;box-sizing:border-box;background:#22306a;border-radius:.5rem}
+li b{display:block}li small{color:#b4c2ec}
+.mark{display:table-cell;width:2rem;font-size:1.3rem;vertical-align:top}
+.ok .mark{color:#7dffa8}.bad .mark{color:#ff7a8a}.wait .mark{color:#ffd23f}
+#sum{margin:1rem 0;padding:.8rem;border-radius:.5rem;background:#2b3a7a;font-weight:700}
+textarea{width:100%;height:9rem;box-sizing:border-box;font:13px monospace;background:#0e1636;color:#fff;border:1px solid #3b4a8a;border-radius:.4rem}
+button{font:inherit;font-weight:700;padding:.5rem 1rem;border:0;border-radius:.5rem;background:#ffd23f;color:#16204a;margin:.4rem .4rem 0 0}
+a{color:#7fd8ff}
+</style>
+</head>
+<body>
+<main>
+<h1>Eigo Tango: connection check / 接続チェック</h1>
+<p>This page checks whether this device and network can reach everything the game needs. It takes up to 20 seconds.<br>
+この端末とネットワークで、ゲームに必要なものにつながるか調べます（最大20秒）。</p>
+<ul id="list"></ul>
+<div id="sum">Checking… / 調べています…</div>
+<p>To send to your teacher or IT staff, copy this: / 先生やIT担当の人に送るときは、これをコピーしてください：</p>
+<textarea id="out" readonly></textarea>
+<button id="copy" type="button">Copy / コピー</button><button id="again" type="button">Check again / もう一度</button>
+<p><a href="./">Open the game / ゲームを開く</a></p>
+</main>
+<script>
+// Written in old-style JavaScript on purpose: it must run even on devices too old for the game itself.
+(function(){
+  var SHEET='https://script.google.com/macros/s/AKfycbx7vmaFE4PGFEh5qJPVbhI5YlshWpaVglnU7uE06JhIFA7BdNCf5-wZUhMv2b1u0k0Y7Q/exec';
+  var DB='eigo-tango-2de69-default-rtdb';
+  var DBHOST=DB+'.asia-southeast1.firebasedatabase.app';
+  var LIMIT=15000;
+  var list=document.getElementById('list'),sum=document.getElementById('sum'),out=document.getElementById('out');
+  var checks=[],done=0;
+
+  function row(name,ja,need){
+    var li=document.createElement('li'),m=document.createElement('span'),t=document.createElement('span'),b=document.createElement('b'),s=document.createElement('small');
+    m.className='mark';m.appendChild(document.createTextNode('…'));b.appendChild(document.createTextNode(name+' / '+ja));
+    s.appendChild(document.createTextNode('Checking… / 調べています…'));t.appendChild(b);t.appendChild(s);li.appendChild(m);li.appendChild(t);li.className='wait';list.appendChild(li);
+    var c={name:name,need:need,ok:null,note:''};checks.push(c);
+    c.set=function(ok,note){c.ok=ok;c.note=note;li.className=ok?'ok':'bad';m.firstChild.nodeValue=ok?'✓':'✗';s.firstChild.nodeValue=note;done++;finish()};
+    return c;
+  }
+  function timer(f){var over=false,t=setTimeout(function(){if(!over){over=true;f(false,'no answer in 15 seconds (blocked or very slow) / 15秒以内に応答なし（ブロックまたは非常に遅い）')}},LIMIT);
+    return function(ok,note){if(over)return;over=true;clearTimeout(t);f(ok,note)}}
+  // reach(): did the address answer at all? (no-cors: the answer itself is not readable, only that it came)
+  function reach(url,f){
+    var end=timer(f),t0=new Date().getTime(),ms=function(){return ' ('+(new Date().getTime()-t0)+' ms)'};
+    if(window.fetch){fetch(url,{mode:'no-cors',cache:'no-store'}).then(function(){end(true,'reached / つながった'+ms())},function(){end(false,'blocked or failed / ブロックまたは失敗'+ms())})}
+    else{var x=new XMLHttpRequest();x.open('GET',url);x.onload=function(){end(true,'reached / つながった'+ms())};x.onerror=function(){end(false,'blocked or failed / ブロックまたは失敗'+ms())};x.send()}
+  }
+  function get(url,f){var x=new XMLHttpRequest();x.open('GET',url+(url.indexOf('?')<0?'?':'&')+'t='+new Date().getTime());x.onload=function(){f(x.status>=200&&x.status<300?x.responseText:null,x.status)};x.onerror=function(){f(null,0)};x.send()}
+
+  function run(){
+    list.innerHTML='';checks=[];done=0;sum.firstChild.nodeValue='Checking… / 調べています…';out.value='';
+
+    // 1. the device: storage and modern JavaScript
+    var st=row('Saving on this device','端末への保存',true);
+    try{localStorage.setItem('eigo.check','1');localStorage.removeItem('eigo.check');st.set(true,'works / 使える')}
+    catch(e){st.set(false,'blocked (private mode or settings): progress cannot be kept / 使えない（プライベートモードなど）：記録が残りません')}
+    var js=row('Browser new enough','ブラウザのバージョン',true);
+    var bad='';
+    var tests={'arrow functions':'var f=()=>1','classes':'class A{}','let/const':'let a=1;const b=2','spread':'var a=[...[1]],o={...{}}','optional chaining':'var a=null;a?.b','?? operator':'var a=null??1','async/await':'async function f(){await 1}','for…of':'for(const x of[1]){}'};
+    for(var k in tests){try{new Function(tests[k])}catch(e){bad+=(bad?', ':'')+k}}
+    if(!window.Promise||!window.fetch||!window.AbortController)bad+=(bad?', ':'')+'fetch/Promise/AbortController';
+    js.set(!bad,bad?'too old, missing: '+bad+' — update the browser or use another device / 古すぎます。ブラウザを更新するか別の端末を使ってください':'OK / 問題なし');
+
+    // 2. the game's own files on github.io: every script the game page loads
+    var gh=row('Game files (github.io)','ゲームのファイル（github.io）',true);
+    get('index.html',function(html,code){
+      if(html===null){gh.set(false,'could not load index.html (status '+code+'): github.io is blocked / index.htmlが読めません：github.ioがブロックされています');return}
+      var re=/<(?:script[^>]*src|link[^>]*href)="([^"]+\.(?:js|css))"/g,m,files=['css/square.css'],left,missing=[],t0=new Date().getTime();
+      while((m=re.exec(html)))files.push(m[1]);
+      left=files.length;
+      var end=timer(function(ok,note){gh.set(ok,note)});
+      for(var i=0;i<files.length;i++)(function(f){get(f,function(txt,code){if(txt===null)missing.push(f+' ('+code+')');if(--left===0){
+        var ms=new Date().getTime()-t0;
+        if(missing.length)end(false,missing.length+' of '+files.length+' files blocked: '+missing.slice(0,5).join(', ')+(missing.length>5?'…':'')+' / '+files.length+'個中'+missing.length+'個のファイルがブロック');
+        else end(true,'all '+files.length+' files loaded in '+(ms/1000).toFixed(1)+' s / '+files.length+'個すべて読み込めました'+(ms>8000?' — slow network / 通信が遅いです':''))}})})(files[i]);
+    });
+
+    // 3. the Google Sheet (sign-in, saving, leaderboard): a harmless request that changes nothing
+    var sh=row('Google Sheet (sign-in and saving)','Googleシート（ログインと保存）',true);
+    var end=timer(function(ok,note){sh.set(ok,note)}),t0=new Date().getTime();
+    try{var x=new XMLHttpRequest();x.open('POST',SHEET);x.setRequestHeader('Content-Type','text/plain;charset=utf-8');
+      x.onload=function(){var j=null;try{j=JSON.parse(x.responseText)}catch(e){}
+        var ms=' ('+(new Date().getTime()-t0)+' ms)';
+        if(j&&typeof j.ok==='boolean')end(true,'reached / つながった'+ms);
+        else end(false,'answered, but not the Sheet (status '+x.status+'): a filter or sign-in page is in the way / シート以外の応答：フィルターが間に入っています'+ms)};
+      x.onerror=function(){end(false,'blocked: script.google.com or script.googleusercontent.com / ブロック：script.google.com または script.googleusercontent.com')};
+      x.send(JSON.stringify({act:'check'}))}catch(e){end(false,'could not send / 送れません')}
+
+    // 4. the village square (Firebase): only the square needs these
+    var fs=row('Village square: program','広場：プログラム',false);reach('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',fs.set);
+    var fa=row('Village square: sign-in','広場：ログイン',false);reach('https://identitytoolkit.googleapis.com/',fa.set);
+    var fd=row('Village square: live connection','広場：リアルタイム接続',false);
+    var endd=timer(function(ok,note){fd.set(ok,note)});
+    try{var ws=new WebSocket('wss://'+DBHOST+'/.ws?v=5&ns='+DB);ws.onopen=function(){ws.close();endd(true,'reached / つながった')};ws.onerror=function(){endd(false,'blocked: '+DBHOST+' / ブロック')}}
+    catch(e){endd(false,'not supported / 未対応')}
+  }
+
+  function finish(){
+    if(done<checks.length)return;
+    var badNeed=[],badSq=[],i,c,lines=['Eigo Tango connection check — '+new Date().toString(),'Address: '+location.href,'Browser: '+navigator.userAgent,''];
+    for(i=0;i<checks.length;i++){c=checks[i];lines.push((c.ok?'OK   ':'FAIL ')+c.name+': '+c.note);if(!c.ok)(c.need?badNeed:badSq).push(c.name)}
+    lines.push('','If something is blocked, please allow: ceddikers.github.io, script.google.com, script.googleusercontent.com, www.gstatic.com, identitytoolkit.googleapis.com, securetoken.googleapis.com, '+DBHOST);
+    out.value=lines.join('\n');
+    sum.firstChild.nodeValue=badNeed.length?'✗ The game cannot work here: '+badNeed.join(', ')+'. Show the text below to your teacher or IT staff. / このままではゲームが動きません。下の文を先生やIT担当の人に見せてください。'
+      :badSq.length?'✓ The game works here, but the village square does not ('+badSq.join(', ')+'). / ゲームは動きますが、広場は使えません。'
+      :'✓ Everything works on this device and network. / この端末とネットワークで、すべて使えます。';
+  }
+
+  document.getElementById('copy').onclick=function(){out.select();try{document.execCommand('copy')}catch(e){}};
+  document.getElementById('again').onclick=run;
+  run();
+})();
+</script>
+</body>
+</html>

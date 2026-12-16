@@ -429,3 +429,7 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   9 pets (`js/pets/c.js`, `d.js`). **Super rare** pieces (`rare:1` in `js/unlocks.js`) cost 4–10 times more and shimmer:
   galaxy suit, aurora gown, ice crystal armour, sakura hakama, neon streetwear, golden emperor, ice diadem, aurora wings,
   rainbow blade, unicorn and nine-tailed fox. The shop marks them with a gold star and a shine.
+- **Connection check (12/16):** `check.html` (…/kokusaieigo/check.html) tests, on the student's own device and network: saving on
+  the device, whether the browser is new enough, every game file on github.io, the Google Sheet (a request that changes
+  nothing), and the square's Firebase addresses. It gives a plain verdict and text to copy for IT, with the addresses to allow.
+  Written in old-style JavaScript so it runs even where the game cannot.
