@@ -449,3 +449,13 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   explains question kinds, word stars, level and streaks, stages and bosses, special moves, upgrades, and then opens the
   Passives list itself (small passives, big moves, helpers) and shuts it at the end. Practice's clock waits while a tour is open.
   On phones under 440px practice's Home button shows only its arrow, so Passives and the ? fit beside each other. Checked on phones (360–390 wide, both ways round), iPhone SE, iPad Mini, laptop.
+- **Ease of use (12/16, `js/prefs.js`):** the header's sound button is now **⚙ Settings**: sound, text size (normal, large,
+  extra large: reading text grows by `zoom`, less on screens under 700px tall; answer buttons get a bigger font, since their
+  words shrink to fit), the practice clock (normal, slower = twice the time, none) and reading the word aloud after each answer.
+  Kept on the device as `eigo.prefs`. An easier clock quietly pays less gold per monster (`CLOCK_PAY`: 85% slower, 70% none);
+  the game does not say so, and stars and the leaderboard are not affected.
+  **🔊** reads a word with the device's own voice (`Say`, no downloads): on practice's meaning questions, on the answer after a
+  miss, in the quiz review and in the word book — never during the quiz, where it would give the answer away.
+  **Practise my mistakes:** "Practise them" in the quiz review and "Practise these N words" in the word book's Missed tab open
+  practice with only those words; a gold label in the fight says so, and tapping it goes back to all the words.
+  Right and wrong answers are marked ✓ and ✗ as well as by colour.

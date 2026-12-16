@@ -118,7 +118,7 @@ const TOURS={
     {lock:1,at:'.home .sqgo:not(.shopgo)',say:['The Square: meet classmates, play games together and decorate your own room.','広場：クラスメートに会ったり、一緒にゲームしたり、自分の部屋をかざったりできるよ。']},
     {lock:1,at:'.home .tiles',say:['The leaderboard, your word book, and My look to change your hero any time.','ランキング、単語帳、それにいつでも見た目を変えられるマイルックだよ。']},
     {at:'.home .mailbtn',say:['Messages from your teacher arrive here.','先生からのメッセージはここに届くよ。']},
-    {at:'header .tools',say:['Switch the sound and the game’s language (English or Japanese) here. Tap ? any time to see this guide again. Have fun!','ここで音と、ゲームの言葉（英語・日本語）を切り替えられるよ。英語で遊ぶと、もっと英語に強くなれるかも！?をタップすると、いつでもこの案内が見られるよ。楽しんでね！']},
+    {at:'header .tools',say:['⚙ has the sound, bigger text, the practice clock and reading words aloud. The next button switches the game’s language (English or Japanese). Tap ? any time to see this guide again. Have fun!','⚙では音、文字の大きさ、れんしゅうの時計、単語の読み上げを変えられるよ。となりのボタンでゲームの言葉（英語・日本語）を切り替えられるよ。英語で遊ぶと、もっと英語に強くなれるかも！?をタップすると、いつでもこの案内が見られるよ。楽しんでね！']},
   ],
   // the village square, the first time in a room
   square:[

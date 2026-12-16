@@ -50,11 +50,30 @@
   const helpBtn=()=>{const b=button('lang tour-help','?',()=>tour(true));b.setAttribute('aria-label',t('tourHelp'));b.title=t('tourHelp');return b};
   function draw(how){
     document.documentElement.lang=lang?'ja':'en';document.title=t('title');
-    const body=view(),title=view===titleView,bar=el('header','',title?el('span',''):Scene.logo('small-logo',['EIGO TANGO']),el('div','tools',tourFor()&&helpBtn(),mute(),Object.assign(button('lang',t('lang'),switchLang),{lang:lang?'en':'ja'})));
+    const body=view(),title=view===titleView,bar=el('header','',title?el('span',''):Scene.logo('small-logo',['EIGO TANGO']),el('div','tools',tourFor()&&helpBtn(),prefsBtn(),Object.assign(button('lang',t('lang'),switchLang),{lang:lang?'en':'ja'})));
     root.replaceChildren(bar,el('main',typeof how==='string'?how:'',body));
     const f=root.querySelector('[data-focus]');if(f)f.focus({preventScroll:true});
   }
-  const mute=()=>{const b=button('lang mute','',()=>{Sound.toggle();look()}),look=()=>{const on=Sound.isOn();b.replaceChildren(icon(on?'sound':'quiet'));b.setAttribute('aria-label',t(on?'soundOn':'soundOff'));b.title=t(on?'soundOn':'soundOff')};look();return b};
+  // ---- settings (js/prefs.js): sound, text size, the practice clock, reading words aloud. A panel over the page.
+  const prefsBtn=()=>{const b=button('lang gear',icon('gear'),openPrefs);b.setAttribute('aria-label',t('prefs'));b.title=t('prefs');return b};
+  function openPrefs(){
+    if(document.querySelector('.prefs'))return;Tour.stop(false);
+    const back=document.activeElement,box=el('div','prefs'),card=el('section','card prefs-card');card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label',t('prefs'));
+    const row=(title,opts,now,pick,note)=>{const g=el('div','groups');g.setAttribute('role','group');g.setAttribute('aria-label',title);
+      const put=v=>g.replaceChildren(...opts.map(([k,label,cls])=>{const b=button('group'+(k===v?' on':'')+(cls?' '+cls:''),el('span','',label),()=>{pick(k);put(k);Sound.play('tick')});b.setAttribute('aria-pressed',k===v);return b}));
+      put(now);return el('div','pref',el('h2','',title),g,note&&el('p','soft small',note))};
+    const P=Prefs.get(),done=()=>{box.remove();removeEventListener('keydown',key,true);dispatchEvent(new Event('resize'));if(back&&back.isConnected)back.focus({preventScroll:true})}; // resize: lists and questions fit themselves again
+    const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();done()}else if(e.key==='Tab'){const b=[...card.querySelectorAll('button')].filter(x=>x.offsetParent),i=b.indexOf(document.activeElement);e.preventDefault();b[(i+(e.shiftKey?-1:1)+b.length)%b.length].focus()}};
+    card.append(el('h1','',icon('gear'),t('prefs')),
+      row(t('prefSound'),[[true,t('prefOn')],[false,t('prefOff')]],Sound.isOn(),v=>{if(Sound.isOn()!==v)Sound.toggle()}),
+      row(t('prefSize'),[0,1,2].map(k=>[k,t('size'+k),'size'+k]),P.size,v=>Prefs.set({size:v})),
+      row(t('prefClock'),[['on',t('clockOn')],['slow',t('clockSlow')],['off',t('clockOff')]],P.clock,v=>Prefs.set({clock:v}),t('clockNote')),
+      Say.ok?row(t('prefAuto'),[[true,t('prefOn')],[false,t('prefOff')]],P.auto,v=>Prefs.set({auto:v})):el('p','soft small',t('prefNoVoice')),
+      button('main',t('prefDone'),done));
+    if(Say.ok)card.querySelectorAll('.pref')[3].append(button('plain try',[icon('sound'),el('span','',t('prefTry'))],()=>Say.word('Happy New Year')));
+    box.addEventListener('pointerdown',e=>{if(e.target===box)done()});
+    box.append(card);document.body.append(box);addEventListener('keydown',key,true);card.querySelector('.group.on').focus({preventScroll:true});
+  }
   // changing language halfway through a question keeps what was typed or picked
   function switchLang(){
     const typed=root.querySelector('input'),on=root.querySelector('.choice.on');
@@ -265,7 +284,9 @@
 
   // practice keeps to the next quiz's words (see QuizCore.practiceRange)
   const rangeText=r=>r[0]+'–'+r[1],quizFirst=(date,q)=>!teacher()&&date>=C.FIRST&&date<=C.LAST&&!(q&&(q.done||q.fin));
-  const practise=()=>{const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return show(home);const[a,b]=C.practiceRange(date,Store.quiz(num,date));Practice.open(num,myLook(),progress().quizzes,WORDS.filter(w=>w.n>=a&&w.n<=b));show(practice)};
+  // only: a list of word numbers to practise instead of the next quiz's words (the words a student got wrong)
+  const practise=only=>{const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return show(home);const[a,b]=C.practiceRange(date,Store.quiz(num,date)),mine=Array.isArray(only)&&only.length?new Set(only):null;
+    Practice.open(num,myLook(),progress().quizzes,mine?WORDS.filter(w=>mine.has(w.n)):WORDS.filter(w=>w.n>=a&&w.n<=b),mine?mine.size:0);show(practice)};
   // ---- the village square: meeting others live through Firebase (js/live.js). Its files load the first time it is opened.
   // Only the nickname, look, mastered words and stage go out, never the student number. Gold is practice gold; nickname and room
   // are kept in the practice save (sq), so they follow the student to other devices.
@@ -296,7 +317,7 @@
       done:r=>{Square.open(box,{me:me(),people:[],lang,room:r,home:room,live:Live.cloud('square-'+ROOMS[r].key),words:pool,leave:rooms});squareTour(n)}});
     document.body.append(box);root.hidden=true;pick();
   }
-  const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home)});
+  const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home),all:()=>practise()});
   // the words met in practice: the last 50, the most missed and the mastered ones, in pages that fit the screen
   function book(tab='recent'){
     const s=PracticeCore.load(Store.get('prac.'+num)),all=new Map();
@@ -308,11 +329,13 @@
       tabs.replaceChildren(...Object.keys(lists).map(k=>{const b=button('group'+(k===tab?' on':''),[el('span','',t('bk_'+k)),el('small','',lists[k].length)],()=>{tab=k;draw()});b.setAttribute('aria-pressed',k===tab);return b}));
       const l=lists[tab];
       list.replaceChildren(...(l.length?l.map(x=>{const w=word.get(x.n),en=el('b','w',w.w);en.lang='en';const ja=el('span','m',PracticeCore.brief(w));ja.lang='ja';
-        return el('li','',en,ja,el('span','st',tab==='missed'?t('missedN',{n:x.miss}):'★'.repeat(x.stars)+'☆'.repeat(3-x.stars)))}):[el('li','empty',t('bookEmpty'))]));
+        return el('li','',en,Say.button(w.w,t('hear',{x:w.w})),ja,el('span','st',tab==='missed'?t('missedN',{n:x.miss}):'★'.repeat(x.stars)+'☆'.repeat(3-x.stars)))}):[el('li','empty',t('bookEmpty'))]));
+      redo.hidden=tab!=='missed'||!l.length;redo.lastChild.textContent=t('practiseMine',{n:l.length});
       pages.split();
     }
+    const redo=button('plain redo',[icon('atk'),el('span','')],()=>practise(lists.missed.map(x=>x.n)));
     draw();
-    return el('div','board book',spot('WORDS',heroCanvas(myLook(),'big-hero')),el('section','card',el('h1','',t('book')),el('p','soft',t('bookNote')),tabs,list,turn),button('exit',t('exit'),()=>show(home)));
+    return el('div','board book',spot('WORDS',heroCanvas(myLook(),'big-hero')),el('section','card',el('h1','',t('book')),el('p','soft',t('bookNote')),tabs,redo,list,turn),button('exit',t('exit'),()=>show(home)));
   }
   // who has the game open: a small button on the home picture, and a list in pages
   function onlineChip(){
@@ -529,9 +552,10 @@
         el('p','score',t('score',{s:q.score})),q.pay&&paid(q.pay,date),sentLine),
       miss.length>0&&el('section','card review',pop('h2','slab-title',t('missed')),el('div','misses',miss.map(([c,a],k)=>{
         const w=word.get(c.n),s=c.k==='blank'&&sent.get(c.n);
-        return el('div',k?'miss':'miss at',el('h3','',w.w),el('p','yours',t('yours',{a:c.k==='type'?a||t('none'):word.get(a).w})),meanings(w),
+        return el('div',k?'miss':'miss at',Object.assign(el('h3','',w.w),{lang:'en'}),Say.button(w.w,t('hear',{x:w.w})),el('p','yours',t('yours',{a:c.k==='type'?a||t('none'):word.get(a).w})),meanings(w),
           s&&el('p','en small',s.en.replace('____',w.w)),s&&el('p','ja small',s.ja));
-      })),miss.length>1&&button('plain pager',[el('span','',t('nextWord')),el('small','','1 / '+miss.length)],e=>{const l=[...root.querySelectorAll('.miss')],k=(l.findIndex(x=>x.classList.contains('at'))+1)%l.length;l.forEach((x,i)=>x.classList.toggle('at',i===k));e.currentTarget.lastChild.textContent=(k+1)+' / '+l.length})),button('main',t('practice'),practise),button('plain',t('home'),()=>show(home)));
+      })),el('div','review-acts',miss.length>1&&button('plain pager',[el('span','',t('nextWord')),el('small','','1 / '+miss.length)],e=>{const l=[...root.querySelectorAll('.miss')],k=(l.findIndex(x=>x.classList.contains('at'))+1)%l.length;l.forEach((x,i)=>x.classList.toggle('at',i===k));e.currentTarget.lastChild.textContent=(k+1)+' / '+l.length}),
+        button('plain redo',[icon('atk'),el('span','',t('practiseThem'))],()=>practise(miss.map(([c])=>c.n))))),button('main',t('practice'),practise),button('plain',t('home'),()=>show(home)));
   }
 
   Scene.page();

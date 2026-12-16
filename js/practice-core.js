@@ -78,8 +78,10 @@ const PracticeCore=(()=>{
   }
   const ready=(s,k)=>s.level>=SKILLS[k].level&&s.charge[k]>=SKILLS[k].need;
   // a monster ran off: gold, and the next stage after every 5, as long as a word was answered right in this one
-  function won(s,kind,boss){
-    const g=goldFor(s)*(boss?bossGold:1);s.gold+=g;if(s.double>0)s.double--;s.beat[kind]=(s.beat[kind]||0)+1;let up=false;
+  // keep: the share of the gold kept (an easier clock in the settings pays a little less; the game does not say so)
+  const CLOCK_PAY={on:1,slow:.85,off:.7};
+  function won(s,kind,boss,keep=1){
+    const g=Math.max(1,Math.round(goldFor(s)*(boss?bossGold:1)*keep));s.gold+=g;if(s.double>0)s.double--;s.beat[kind]=(s.beat[kind]||0)+1;let up=false;
     if(s.grind)return{gold:g,up}; // training: the stage stays until the student asks for the boss
     s.kills=Math.min(s.kills+1,PER_STAGE);if((boss||s.kills>=PER_STAGE)&&s.fed){s.kills=0;s.fed=false;s.stage++;up=true}return{gold:g,up};
   }
@@ -137,6 +139,6 @@ const PracticeCore=(()=>{
   }
   const PS=typeof PASSIVES!=='undefined'?PASSIVES:require('./passives.js').PASSIVES;
   const QC=typeof QuizCore!=='undefined'?QuizCore:require('./quiz-core.js');
-  return{QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,wordHit,plainHit,frostHit,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};
+  return{CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,wordHit,plainHit,frostHit,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};
 })();
 if(typeof module!=='undefined')module.exports=PracticeCore;

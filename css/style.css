@@ -43,7 +43,7 @@ main>*{min-height:0;min-width:0}
 .main:disabled{--f:var(--f-grey);color:#a9b5da;text-shadow:none;cursor:default}
 .plain{--f:var(--f-navy)}
 .lang,.opener,.exit{--f:var(--f-navy);min-height:2.75rem;padding:0 .9rem .25rem;font-size:.98rem}
-.mute{display:grid;place-items:center;width:2.75rem;padding:0 0 .25rem}
+.mute,.gear{display:grid;place-items:center;width:2.75rem;padding:0 0 .25rem}
 
 /* boxes to type in: a dark slot that lights up */
 .number,.answer{width:100%;min-height:3.5rem;border:solid transparent;border-width:calc(var(--px)*2);border-image:var(--f-slot) 16 fill/calc(var(--px)*2) stretch;border-radius:0;padding:0 .6rem;background:none;color:#fff;caret-color:var(--gold);font-size:1.6rem;font-weight:800;text-align:center;outline:0!important}
@@ -461,3 +461,40 @@ main>*{min-height:0;min-width:0}
 @media (max-width:440px){.practice .exit{width:2.9rem;padding:0;font-size:0}.practice .exit:after{left:1.15rem}.practice .opener{left:4.05rem}}
 @media (max-height:520px){.tour-bubble{width:min(26rem,calc(100vw - 1rem));padding:.6rem .8rem .7rem}.tour-guide{width:2.6rem}.tour-say{font-size:.92rem}.tour-acts{margin-top:.45rem}}
 @media (prefers-reduced-motion:reduce){.tour-ring,.tour-bubble{transition:none;animation:none}}
+
+/* ---- settings (⚙, js/prefs.js) */
+.prefs{position:fixed;inset:0;z-index:1001;display:grid;place-items:center;padding:.6rem;background:rgba(5,9,30,.72);overflow:auto}
+.prefs-card{width:min(26rem,100%);display:grid;gap:.8rem;color:#fff;max-height:calc(var(--vh,100dvh) - 1.2rem);overflow:auto}
+.prefs-card h1{display:flex;align-items:center;gap:.5rem;font-size:1.4rem}.prefs-card h1 .icon{width:1.5rem;height:1.5rem}
+.pref h2{font-size:1rem;color:var(--gold);margin:0 0 .35rem}.pref .groups{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.pref .group{min-height:2.9rem}.pref .small{margin:.35rem 0 0;font-size:.85rem}
+.pref .group.size1 span{font-size:1.05rem}.pref .group.size2 span{font-size:1.15rem}
+.pref .try{display:flex;align-items:center;justify-content:center;gap:.45rem;width:100%;margin-top:.45rem;min-height:2.75rem;padding:0 .6rem .25rem}.pref .try .icon{width:1.2rem;height:1.2rem}
+.prefs-card>.main{min-height:3.1rem}
+.land .prefs-card{width:min(46rem,100%);grid-template-columns:1fr 1fr;column-gap:1.4rem;align-items:start}.land .prefs-card>h1,.land .prefs-card>.main{grid-column:1/3}.land .prefs-card>h1{margin:0}.squat .prefs-card{gap:.5rem;padding:.8rem 1rem}.squat .pref .group{min-height:2.5rem}.squat .pref .try{min-height:2.4rem;margin-top:.3rem}
+/* 🔊: hear a word, read by the device's own voice */
+.hear{flex:none;display:inline-grid;place-items:center;width:2.4rem;height:2.4rem;padding:0;border:0;border-radius:50%;background:#24449a;box-shadow:0 0 0 .13rem #62a8e0;vertical-align:middle;cursor:pointer;touch-action:manipulation}
+.hear .icon{width:1.25rem;height:1.25rem}.hear:active{transform:translateY(.1rem)}.hear.saying{animation:say-pop .5s ease-out}.hear[hidden]{display:none}
+@keyframes say-pop{40%{box-shadow:0 0 0 .3rem var(--cyan)}}
+.word-line{display:flex;align-items:center;justify-content:center;gap:.6rem}
+.told .hear{width:2.1rem;height:2.1rem}
+.miss .hear{margin-right:.6rem;width:2.1rem;height:2.1rem;vertical-align:.2rem}
+.words-list .hear{width:2rem;height:2rem}.words-list .hear .icon{width:1.05rem;height:1.05rem}
+/* practise the words got wrong */
+.redo{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.9rem;padding:0 .8rem .3rem}.redo .icon{width:1.2rem;height:1.2rem}.redo[hidden]{display:none}
+.review-acts{display:flex;gap:.45rem}.review-acts>*{flex:1;min-width:0}.review-acts .pager{flex:1.3}.review .redo{font-size:.95rem;padding:0 .5rem .3rem}
+.focus{position:absolute;z-index:3;left:.45rem;bottom:.45rem;display:flex;align-items:center;gap:.45rem;max-width:calc(100% - 6rem);padding:.25rem .6rem;border:0;border-radius:.4rem;background:rgba(14,22,60,.85);box-shadow:0 0 0 .13rem var(--gold);color:#fff;font-size:.85rem;font-weight:800;text-align:left;cursor:pointer}
+.focus span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.focus b{color:var(--gold)}
+/* right and wrong are marked with ✓ and ✗ too, not only by colour */
+.choice.good:after,.choice.bad:after{position:absolute;right:.55rem;top:50%;transform:translateY(-58%);font-size:1.25em;font-weight:900;line-height:1}
+.choice.good:after{content:"✓";color:#0b6b3a}.choice.bad:after{content:"✗";color:#ff8fa3}
+.choice.good,.choice.bad{padding-right:1.9rem}
+.answer.good+.main:before{filter:none}.typed:has(.answer.good):after{content:"✓";position:absolute;right:.9rem;top:.55rem;color:#7dffa8;font-size:1.6rem;font-weight:900;pointer-events:none}.typed{position:relative}
+.mine:before,.yours:before,.late:before{content:"✗ ";text-decoration:none;display:inline-block;margin-right:.2em;color:var(--bad)}
+.answer-word:before{content:"✓ ";color:#0b6b3a}
+/* text size (⚙): the words to read grow, the game around them stays as it is. Lists split into more pages by themselves */
+.ts1{--tz:1.12}.ts2{--tz:1.25}@media (max-height:700px){.ts1{--tz:1.07}.ts2{--tz:1.14}}
+:is(.ts1,.ts2) :is(.quiz .say,.quiz .meanings,.slots,.practice .prompt,.misses,.mails .text,.tour-say,.result .score){zoom:var(--tz)}
+.ts1 .quiz .choice{font-size:1.3rem}.ts2 .quiz .choice{font-size:1.4rem}
+.ts1 .answer{font-size:1.4rem}.ts2 .answer{font-size:1.6rem}
+.ts1 .practice .choice[lang=en]{font-size:1.25rem}.ts2 .practice .choice[lang=en]{font-size:1.38rem}.ts1 .words-list li{zoom:1.08}.ts2 .words-list li{zoom:1.15}
+@media (prefers-reduced-motion:reduce){.hear.saying{animation:none}}

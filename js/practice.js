@@ -9,9 +9,10 @@ const Practice=(()=>{
   const named=k=>TEXT['mon_'+k]||['Boss','ボス'];
   let P=null; // the fight goes on in here while the student changes language or looks at another screen
 
-  function open(num,look,quizzes,pool){
+  function open(num,look,quizzes,pool,focus){
     if(!P||P.num!==num)P={num,s:R.load(Store.get('prac.'+num)),streak:0,recent:[],q:null,phase:'ask',timed:false,t:0,ev:[],due:[],queue:[],nums:[],mon:null,spawnAt:4,free:0,auto:0,life:0,news:[],busy:0,scene:0,fifth:false,show:null,wipe:0,rest:false};
-    P.look=look;P.quizzes=quizzes;P.pool=pool&&pool.length?pool:WORDS;if(!P.life)P.life=R.maxHp(P.s);
+    P.look=look;P.quizzes=quizzes;P.pool=pool&&pool.length?pool:WORDS;P.focus=focus||0; // focus: how many words, when practising only the student's mistakes
+    if(!P.life)P.life=R.maxHp(P.s);
     if(P.phase==='ask'&&P.timed&&P.q)P.streak=0; // walking away from a running clock ends the streak
     P.timed=false;P.deadline=0;
   }
@@ -38,7 +39,7 @@ const Practice=(()=>{
   function beaten(m){
     if(m.boss&&!P.s.fed)m.hp=Math.max(1,m.hp);
     if(P.mon!==m||m.hp>0||m.hold>P.t)return;
-    const n=m.boss?18:Math.min(12,4+Math.floor(P.s.stage/5)),kind=m.kind,got=earning(()=>R.won(P.s,kind,m.boss));P.mon=null;say('mon','escape');P.ev.push([P.t+1,'gold',n]);P.spawnAt=P.t+(MONSTERS[kind].gone||LEFT[kind])+(m.boss?10:0);if(m.boss)P.news.push(['bossGone',{x:named(kind)}]);
+    const n=m.boss?18:Math.min(12,4+Math.floor(P.s.stage/5)),kind=m.kind,got=earning(()=>R.won(P.s,kind,m.boss,R.CLOCK_PAY[Prefs.get().clock]||1));P.mon=null;say('mon','escape');P.ev.push([P.t+1,'gold',n]);P.spawnAt=P.t+(MONSTERS[kind].gone||LEFT[kind])+(m.boss?10:0);if(m.boss)P.news.push(['bossGone',{x:named(kind)}]);
     later(still?1:24,()=>Sound.play('gold'));if(m.boss)Sound.play('win');P.nums.push([P.t+26,'+'+got.gold,HERO_AT+33,2]);if(got.up)P.news.push(['stageUp',{n:P.s.stage}]);if(got.up&&(P.s.stage-1)%R.AREA_LEN===0)P.news.push(['newArea',{x:TEXT['area_'+area()]}]);save();
   }
   // which passive this hit sets off: one just bought, a big move (rolled on every hit), or a small one
@@ -89,7 +90,7 @@ const Practice=(()=>{
 
   // ---- the screen
   function view(ui){
-    const{el,button,t,lang,meanings,pop,leave}=ui,s=P.s;
+    const{el,button,t,lang,meanings,pop,leave,all}=ui,s=P.s;
     const canvas=el('canvas','');canvas.width=ST_W;canvas.height=ST_H;canvas.setAttribute('aria-hidden','true');
     const pen=canvas.getContext('2d'),img=pen.createImageData(ST_W,ST_H),px=new Uint32Array(img.data.buffer),seen={};
     const num=h=>seen[h]||(seen[h]=(255<<24|parseInt(h.slice(5),16)<<16|parseInt(h.slice(3,5),16)<<8|parseInt(h.slice(1,3),16))>>>0);
@@ -98,7 +99,9 @@ const Practice=(()=>{
     const life=bar('life'),foe=bar('foe'),rage=bar('rage'),xp=bar('xp'),clock=bar('clock'),level=el('b',''),foeName=el('b',''),stage=el('b','stage'),streak=el('div','streak'),purse=el('b','purse',icon('gold'),el('span','')),toast=el('div','toast');toast.setAttribute('role','status');
     const again=button('again',[icon('crown'),el('span','',t('fightBoss'))],()=>{if(P.s.grind&&R.retry(s)){save();swap();side()}});
     const luck=el('div','luck',icon('star'),el('span','')),odds=x=>(x*100).toFixed(2)+'%';let odd=0; // the chance of a big move on the next hit
-    const arena=el('section','arena',canvas,mark,el('div','hud me',level,life,xp,luck),el('div','hud them',foeName,foe,rage),stage,streak,purse,again,toast,el('div','sweep'));
+    // practising only the words got wrong: a label that says so, and goes back to all the words when tapped
+    const focus=P.focus&&all?button('focus',[el('span','',t('focusN',{n:P.focus})),el('b','','✕')],all):null;if(focus){focus.setAttribute('aria-label',t('focusN',{n:P.focus})+'. '+t('allWords'));focus.title=t('allWords')}
+    const arena=el('section','arena',canvas,mark,focus,el('div','hud me',level,life,xp,luck),el('div','hud them',foeName,foe,rage),stage,streak,purse,again,toast,el('div','sweep'));
     // keys: where the game's keyboard goes for a typed word, over the skills and shop, so the question card keeps its size
     const ask=el('section','card ask'),skills=el('div','skills'),shop=el('div','shop'),keys=el('div','pkeys');
 
@@ -141,13 +144,14 @@ const Practice=(()=>{
     let fitted=false;const fit=()=>{const p=ask.querySelector('.prompt');if(p&&p.clientHeight!==fitted&&fitBox(p))fitted=p.clientHeight},refit=()=>{if(ask.isConnected)fitted=false;else removeEventListener('resize',refit)};addEventListener('resize',refit);
     const clear=()=>{clearTimeout(P.wait)};
     function next(){
-      clear();const n=R.pick(s,P.pool||WORDS,P.recent,Math.random);P.recent=P.recent.concat(n).slice(-8);P.q=R.question(s,n,WORDS,SENTENCES,Math.random);P.phase='ask';P.hint=null;P.q.time=R.seconds(s,P.q);P.ice=P.timed&&R.frozen(s);if(P.ice)Sound.play('sparkle');
-      P.deadline=0;if(P.timed&&!P.ice){const ms=P.q.time*1000;if(shelf.hidden)P.deadline=Date.now()+ms+scene();else held=ms}draw();
+      clear();const pool=P.pool||WORDS,keep=Math.min(8,pool.length-1),n=R.pick(s,pool,keep>0?P.recent.slice(-keep):[],Math.random);P.recent=P.recent.concat(n).slice(-8);P.q=R.question(s,n,WORDS,SENTENCES,Math.random);P.phase='ask';P.hint=null;
+      const mode=Prefs.get().clock;P.q.time=R.seconds(s,P.q)*(mode==='slow'?2:1);P.noClock=mode==='off'; // the ⚙ settings: twice the time, or noneP.ice=P.timed&&R.frozen(s);if(P.ice)Sound.play('sparkle');
+      P.deadline=0;if(P.timed&&!P.ice&&!P.noClock){const ms=P.q.time*1000;if(shelf.hidden)P.deadline=Date.now()+ms+scene();else held=ms}draw();
     }
     function done(given){
       if(P.phase!=='ask'||!shelf.hidden)return;const q=P.q,ok=q.k==='type'?QuizCore.typedRight(word.get(q.n),given||''):given===q.n,late=given===null;
       P.miss=ok?0:(P.miss||0)+1;P.phase=ok?'right':'wrong';Sound.play(ok?'right':late?'late':'wrong',P.streak+1);P.given=given;const kept=!ok&&P.streak>1&&R.useGuard(s);P.streak=ok?P.streak+1:kept?P.streak:0;if(kept)P.news.push(['streakSaved',{n:P.streak}]);if(ok&&P.streak%PASSIVES.fire.every===0)P.fifth=true;P.deadline=0;P.timed=!late;
-      const out=earning(()=>R.answer(s,q,ok,P.streak,Date.now()));save();
+      const out=earning(()=>R.answer(s,q,ok,P.streak,Date.now()));save();if(Prefs.get().auto)Say.word(word.get(q.n).w);
       if(out.levels){P.life=R.maxHp(s);P.news.push(['levelUp',{n:s.level}])}for(const k of out.skills)P.news.push(['newSkill',{x:TEXT['skill_'+k]}]);
       if(ok){const hit=R.wordHit(s,P.streak),w=P.queue.find(x=>x[0]==='word');P.life=Math.min(R.maxHp(s),P.life+R.maxHp(s)*.04);w?w[1]+=hit:P.queue.push(['word',hit]);P.wait=setTimeout(()=>{if(ask.isConnected)next()},650)}
       else P.owed=true;
@@ -161,7 +165,7 @@ const Practice=(()=>{
       tip.style.visibility=!over&&(P.miss||0)>=2?'':'hidden';tip.disabled=!!P.hint;
       kids.push(el('div','ask-top',clock,el('div','line',el('h1','',t('ask_'+q.k)),tip,star)));
       const body=el('div',''),reply=el('div','reply');
-      if(q.k==='ej')body.append(Object.assign(el('p','word-big',w.w),{lang:'en'}));
+      if(q.k==='ej')body.append(el('div','word-line',Object.assign(el('p','word-big',w.w),{lang:'en'}),Say.button(w.w,t('hear',{x:w.w}))));
       else if(S){const[a,b]=S.en.split('____'),e=el('p','en',a,el('span','blank',over?w.w:' '),b),j=el('p','ja',S.ja);e.lang='en';j.lang='ja';body.append(e,j)}
       else body.append(meanings(w));
       kids.push(el('div','prompt',body),reply);
@@ -182,7 +186,7 @@ const Practice=(()=>{
       if(P.phase==='wrong'){
         // the answer takes the place of the choices, so the card never changes size
         const b=button('main',t('next'),next),mine=P.given===null?t('timeUp'):P.given===''?'':q.k==='type'?P.given:q.k==='ej'?R.brief(word.get(P.given)):word.get(P.given).w;b.dataset.focus='';
-        reply.replaceChildren(el('div','told',el('p','',mine&&el('span',P.given===null?'late':'mine',mine),el('b','answer-word',q.k==='ej'?R.brief(w):w.w)),b));
+        reply.replaceChildren(el('div','told',el('p','',mine&&el('span',P.given===null?'late':'mine',mine),el('b','answer-word',q.k==='ej'?R.brief(w):w.w),Say.button(w.w,t('hear',{x:w.w}))),b));
       }
       ask.classList.toggle('ok',P.phase==='right');ask.classList.toggle('no',P.phase==='wrong');if(q.k!=='type'||over)keys.replaceChildren();if(ask.parentNode)ask.parentNode.classList.toggle('keyed',!!keys.firstChild);ask.replaceChildren(...kids);if(P.hint&&!over&&q.k!=='type')hinted();const f=ask.querySelector('[data-focus]');if(f&&ask.isConnected)f.focus({preventScroll:true});
       fitted=false;fit()
@@ -196,7 +200,7 @@ const Practice=(()=>{
       const m=P.mon;size(life.fill,P.life/R.maxHp(s));size(foe.fill,m?m.hp/m.max:0);put(foeName,m?named(m.kind)[lang]:'');foe.style.visibility=m?'':'hidden';rage.hidden=!m||!m.boss;if(m&&m.boss)size(rage.fill,P.owed?1:m.charge/R.BOSS_WAIT);P.rest=!shelf.hidden||P.phase==='wrong';
       if(P.wipe!==wiped){wiped=P.wipe;arena.classList.remove('swept');void arena.offsetWidth;arena.classList.add('swept')}
       if(typeof Tour!=='undefined'&&Tour.active()){P.rest=true;if(P.deadline){P.paused=P.paused||Math.max(1,P.deadline-Date.now());P.deadline=Date.now()+P.paused}}else P.paused=0; // the clock waits while Mochi explains
-      const left=P.deadline?(P.deadline-Date.now())/(P.q.time*1000):1;size(clock.fill,left);clock.classList.toggle('run',!!P.deadline);clock.classList.toggle('ice',P.phase==='ask'&&!!P.ice);clock.classList.toggle('low',!!P.deadline&&left<.3);
+      clock.style.visibility=P.noClock?'hidden':'';const left=P.deadline?(P.deadline-Date.now())/(P.q.time*1000):1;size(clock.fill,left);clock.classList.toggle('run',!!P.deadline);clock.classList.toggle('ice',P.phase==='ask'&&!!P.ice);clock.classList.toggle('low',!!P.deadline&&left<.3);
       if(P.deadline&&left<=0)done(null);
       if(P.news.length&&P.t>shown){const[k,v]=P.news.shift();Sound.play({levelUp:'level',stageUp:'stage',newArea:'win',newGear:'gear',newSkill:'gear',bossLost:'lost',rest:'lost'}[k]);toast.textContent=t(k,Object.fromEntries(Object.entries(v).map(([a,b])=>[a,Array.isArray(b)?b[lang]:b])));toast.classList.remove('in');void toast.offsetWidth;toast.classList.add('in');shown=P.t+44}
       side();

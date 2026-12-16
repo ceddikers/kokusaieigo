@@ -9,6 +9,7 @@ const ICONS={
   crown:['............','............','.o...oo...o.','oYo.oYYo.oyo','oYyooYyooyyo','oYyyYyyyyyyo','oYyyyyyyyyyo','oYyRyyiyyRyo','oYyyyyyyyyyo','.oooooooooo.','.oYyyyyyyyo.','.oooooooooo.'],
   star:['.....oo.....','....oYYo....','....oYyo....','oooooYyooooo','oYYYYwyyyyyo','.oYwwyyyyyo.','..oYyyyyyo..','..oYyyyyyo..','.oYyyooyyyo.','.oyyo..oyyo.','.ooo....ooo.','............'],
   sound:['............','.....ww.....','....www..w..','...wwww...w.','.wwwwww.w..w','.wwwwww..w.w','.wwwwww..w.w','.wwwwww.w..w','...wwww...w.','....www..w..','.....ww.....','............'],
+  gear:['.....ww.....','..w.wwww.w..','.wwwwwwwwww.','..wwwSSwww..','.wwwS..Swww.','wwwS....Swww','wwwS....Swww','.wwwS..Swww.','..wwwSSwww..','.wwwwwwwwww.','..w.wwww.w..','.....ww.....'],
   quiet:['............','.....ww.....','....www.....','...wwww.....','.wwwwwwR...R','.wwwwww.R.R.','.wwwwww..R..','.wwwwww.R.R.','...wwwwR...R','....www.....','.....ww.....','............'],
   clock:['...oooooo...','..oYYYYYYo..','.oYwwwwwwYo.','oYwwwbwwwwYo','oYwwwbwwwwYo','oYwwwbwwwwYo','oYwwwbbbwwYo','oYwwwwwwwwYo','oYwwwwwwwwYo','.oYwwwwwwYo.','..oYYYYYYo..','...oooooo...'],
   shield:['............','.iiiiiiiiii.','.iwwwwsssSi.','.iwSSSsssSi.','.iwSSSsssSi.','.iwSSSsssSi.','.iwSSSsssSi.','..iwSSssSi..','..iwSSssSi..','...iwSsSi...','....iwSi....','.....ii.....'],
