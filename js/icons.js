@@ -19,6 +19,7 @@ const ICONS={
   hp:['............','..rrr..rrr..','.rppRrrRRRr.','rpwpRRRRRRRr','rppRRRRRRRRr','rRRRRRRRRRRr','.rRRRRRRRRr.','..rRRRRRRr..','...rRRRRr...','....rRRr....','.....rr.....','............'],
   blizzard:['..sSwwwwSs..','.s.....SwwS.','..SwwwSs..s.','.....sSwwS..','..sww....S..','...sSwwwS...','.......ss...','..i..sws....','.iwi..s.....','.iwwi.......','..iwi.......','...i........'],
   fort:['............','......www...','...wwwwwwww.','..wwwwwwwwwN','.NSSSsSSSSsN','.NSSSsSSSSsN','NssssssssssN','NSSsSSSSsSsN','NSSsSSSSsSsN','NssssssssssN','.NNNNNNNNNN.','............'],
+  spd:['.......oooo.','......oYYyo.','.....oYYyo..','ww..oYYyo...','...oYYyooooo','.woYYYYYYyo.','..ooooYYyo..','ww...oYyo...','....oYyo....','...oYyo.....','..oyo.......','..oo........'],
   word:['.NNNNNNNNNN.','NSSSSNNSSSSN','NSSSNSSNSSSN','NSSSNSSNSSSN','NSSSNNNNSSSN','NSSSNSSNSSSN','NSwSNSSNSSSN','NSSSSSSSSSsN','.NNNNsSNNNN.','....NsN.....','....NN......','............'],
   gold:['....oooo....','..ooYYYYoo..','.oYYwwYYYYo.','.oYwyyyyYyo.','oYYwyooyyyyo','oYYyyooyyyyo','oYYyyooyyyyo','oYYyyooyyyyo','.oYyyyyyyyo.','.oyyyyyyyyo.','..ooyyyyoo..','....oooo....'],
   frost:['.....ii.....','..i.iwwi.i..','..ii.ww.ii..','...iiwwii...','.i..iwwi..i.','iwwwwwwwwwwi','iwwwwwwwwwwi','.i..iwwi..i.','...iiwwii...','..ii.ww.ii..','..i.iwwi.i..','.....ii.....'],

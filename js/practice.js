@@ -31,7 +31,7 @@ const Practice=(()=>{
   function swap(){P.wipe++;P.mon=null;P.owed=false;P.queue=[];P.due=[];P.free=P.t+10;P.scene=P.busy=0;P.spawnAt=P.t+(still?1:16);later(still?0:8,()=>{P.ev=[];P.nums=[]})}
   function strike(move,dmg){
     const many=Stage.SKILLS[move]&&Stage.SKILLS[move].hits;if(many)return storm(move,dmg,many);
-    const land={attack:5,word:10,frost:20}[move];say('hero',move);P.free=P.t+(move==='attack'?20:Stage.SKILLS[move].len);P.auto=P.free+8;
+    const land={attack:5,word:10,frost:20}[move];say('hero',move);P.free=P.t+(move==='attack'?Math.min(20,R.swing(P.s)):Stage.SKILLS[move].len);P.auto=move==='attack'?P.t+R.swing(P.s):P.free+8; /* attack speed: a fast swing cuts the last one short */
     later(land,()=>{const m=P.mon;if(!m)return;m.hp-=dmg;Sound.play({attack:'tick',word:'hit',frost:'frost'}[move]);P.nums.push([P.t,dmg,MON_AT-4,move==='attack'?0:1]);
       const k=move!=='frost'&&passive(move==='word');if(k)setOff(k,dmg,m);if(k&&PASSIVES[k].big)save();
       if(m.hp>0||m.hold>P.t)say('mon',move==='frost'?'stun':'hurt');else beaten(m)});
@@ -67,7 +67,7 @@ const Practice=(()=>{
   function monsterStrikes(){
     const m=P.mon,hits=MONSTERS[m.kind].hits,moves=hits&&Object.keys(hits),move=m.boss?moves[m.turn++%moves.length]:'attack',land=m.boss?hits[move]:MONSTERS[m.kind].land||HIT[m.kind];P.owed=false;m.charge=0;if(P.fort>0)P.ev.push([P.t,'mon',move,land]);else say('mon',move); /* a blocked attack stops at the snow fort */P.free=P.t+land+1;
     later(land,()=>{if(P.fort>0){P.fort--;P.fortAt=P.t;Sound.play('tick');shout(P.fort?'blocked':'fortGone');P.free=P.t+10;P.auto=P.free+6;return} // the snow fort takes the hit
-      const d=m.boss?R.bossHit(P.s.stage):R.monsterHit(P.s.stage);P.life-=d;Sound.play(m.boss?'boom':'thud');say('hero','hurt');P.free=P.t+(m.boss?Math.max(14,moveTime[m.kind][move]-land):14);P.auto=P.free+6;P.nums.push([P.t,d,HERO_AT+33,3]);
+      const d=R.hitBy(P.s,m.boss);P.life-=d;Sound.play(m.boss?'boom':'thud');say('hero','hurt');P.free=P.t+(m.boss?Math.max(14,moveTime[m.kind][move]-land):14);P.auto=P.free+6;P.nums.push([P.t,d,HERO_AT+33,3]);
       if(P.life<=0){R.knocked(P.s,m.boss);P.life=R.maxHp(P.s);if(m.boss){P.news=[['bossLost',{}]];save();later(still?0:16,swap);P.free=P.t+30;return}P.news.push(['rest',{n:P.s.stage}]);if(P.mon)P.mon.hp=P.mon.max=R.monsterHp(P.s.stage);save()}});
   }
   function step(){
@@ -122,7 +122,7 @@ const Practice=(()=>{
       const mini=el('i','mini',icon(k),el('b',''));return{k,b,f,small,mini}});
     const menu=button('skill menu',[el('span','minis',...power.map(p=>p.mini)),el('span','lab',el('span','',t('skills')),el('small',''))],()=>panel===box?closePanel():openPanel(box));
     const box=el('section','shelf skillbox');box.hidden=true;skills.append(menu);
-    const goods=['atk','hp','gold','word'].map(k=>{const a=el('span',''),c=el('small',''),b=button('buy '+k,[icon(k),el('span','lab',a,c)],()=>{const was=R.maxHp(s);if(R.buy(s,k)){Sound.play('buy');if(k==='hp')P.life+=R.maxHp(s)-was;save();side()}});return{k,b,a,c}});
+    const goods=['atk','spd','gold','word'].map(k=>{const a=el('span',''),c=el('small',''),b=button('buy '+k,[icon(k),el('span','lab',a,c)],()=>{if(R.buy(s,k)){Sound.play('buy');save();side()}});return{k,b,a,c}});
     shop.append(...goods.map(g=>g.b));
     // the passives: a list that takes the question's place while it is open
     const shelf=el('section','shelf'),list=el('div','passives'),opener=button('opener',[icon('star'),el('span','',t('passives'))],()=>panel===shelf?closePanel():openPanel(shelf));shelf.hidden=true;let held=0,rows=null,helpers=[];const turn=el('div',''),pages=pageFit(list,turn);
@@ -155,7 +155,7 @@ const Practice=(()=>{
         put(small,!open?t('atLevel',{n:S.level}):go?t('use_'+k):k==='fort'&&P.fort>0?t('fortUp',{n:P.fort}):R.ready(s,k)?t('healthFull'):s.charge[k]+' / '+S.need);
         mini.hidden=!open;mini.classList.toggle('on',go);size(mini.lastChild,open?s.charge[k]/S.need:0);if(open)opened++;if(go)ready++}
       menu.classList.toggle('full',ready>0);menu.disabled=!opened;put(menu.querySelector('.lab small'),!opened?t('atLevel',{n:R.SKILLS.frost.level}):ready?t('readyN',{n:ready}):t('charging'));
-      for(const{k,b,a,c}of goods){const n=R.cost(s,k);b.disabled=s.gold<n;put(a,k==='word'?t('up_word')+' ×'+R.answerX({up:{word:s.up.word+1}}):t('up_'+k)+' '+(s.up[k]+1));put(c,short(n));b.setAttribute('aria-label',(k==='word'?t('up_word')+' ×'+R.answerX({up:{word:s.up.word+1}}):t('up_'+k)+' '+(s.up[k]+1))+', '+t('price',{n:short(n)}))}
+      for(const{k,b,a,c}of goods){const n=R.cost(s,k),top=n===Infinity,name=k==='word'?t('up_word')+' ×'+R.answerX({up:{word:s.up.word+1}}):t('up_'+k)+' '+(top?t('max'):s.up[k]+1);b.disabled=s.gold<n;put(a,name);put(c,top?'':short(n));b.setAttribute('aria-label',top?name:name+', '+t('price',{n:short(n)}))}
       opener.classList.toggle('can',Object.keys(PASSIVES).some(k=>s.gold>=R.passCost(s,k))||Object.keys(R.HELP).some(k=>!R.helpFull(s,k)&&s.gold>=R.helpCost(s,k)));
       if(!shelf.hidden)for(const{k,lv,now,price,b}of helpers){const l=s.help[k]||0,H=R.HELP[k],full=R.helpFull(s,k),c=R.helpCost(s,k),say=x=>t('gives_'+k,{n:H.n(x)});b.disabled=full||s.gold<c;put(price,full?t('most'):short(c));b.setAttribute('aria-label',t('help_'+k)+', '+(full?t('most'):t('price',{n:short(c)})));put(lv,l?t('level',{n:l}):'');put(now,!l?say(1):full?say(l):say(l)+' →\u00a0'+H.n(l+1))}
       if(rows&&!shelf.hidden){for(const{k,A,lv,now,luck,price,what,b}of rows){const l=s.pass[k]||0,c=R.passCost(s,k);put(luck,luckOf(A,k,l));b.disabled=s.gold<c;put(price,short(c));put(what,t(l?'lvUp':'learn'));

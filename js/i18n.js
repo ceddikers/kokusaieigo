@@ -73,7 +73,7 @@ const TEXT={
  boardTest:['Test version: only you are shown.','テスト版：自分だけが表示されます。'],boardSoon:['The class leaderboard is not open yet.','クラスのランキングはまだ始まっていません。'],
  boardOff:["Can't load the leaderboard. Please try again later.",'ランキングを読み込めません。あとでもう一度試してください。'],boardKept:['Offline: showing the last saved leaderboard','オフライン：前回のランキングを表示しています'],
  level:['Level {n}','レベル{n}'],stage:['Stage {n}','ステージ{n}'],streak:['{n} in a row!','{n}問連続！'],purse:['{n} gold','{n}ゴールド'],price:['{n} gold','{n}ゴールド'],
- up_atk:['Attack','攻撃'],up_hp:['Health','体力'],up_gold:['Gold','ゴールド'],up_word:['Answer','正解'],
+ up_atk:['Attack','攻撃'],up_spd:['Speed','速さ'],max:['MAX','MAX'],up_gold:['Gold','ゴールド'],up_word:['Answer','正解'],
  skill_frost:['Frost breaker','フロスト斬り'],skill_cocoa:['Hot cocoa','ホットココア'],skill_bell:['Golden bell','黄金のベル'],skill_blizzard:['Blizzard','ブリザード'],skill_fort:['Snow fort','かまくら'],
  skills:['Skills','必殺技'],skillsHow:['Right answers fill them up. Tap one when it glows.','正解するとたまります。光ったらタップ！'],
  does_frost:['One huge hit.','強烈な一撃。'],does_cocoa:['Heals half your health.','体力を半分回復。'],does_bell:['Double gold from the next 5 monsters.','次の5ひきのゴールドが2倍。'],

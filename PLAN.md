@@ -539,3 +539,9 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   from 12/22 to 1/10. In the simulation, 20 minutes a day at 80% right reaches stage 11 on day 1, 54 on day 7, 79 on day 14 and about
   95 by 1/10 (area 3 starts at 101); 10 minutes a day at 60% right finishes area 1 (stage 56). A student who never buys upgrades is
   stuck at the stage 10 boss, so gold has to be spent. The balance tools now play 20 days.
+- **Speed instead of Health, and tougher bosses (12/18):** the Health upgrade is now **Speed**: free hits come faster, from every
+  1.4 s down to every 0.5 s at the top level (20). Health no longer needs upgrading: a monster's hit takes 8% of your health and a
+  boss's 20%, whatever your level. Old saves get the gold they spent on Health back. A boss has the health of 8 of its stage's
+  monsters at stage 10, 12 at stage 50 and 16 at stage 90, so every boss is a real fight: about 2 tries for a student who plays
+  20 minutes a day, 3–6 tries with some training for one who plays 10. By 1/10 they reach about stage 98 and 58. A student who never
+  buys upgrades stays stuck at stage 9–19.
