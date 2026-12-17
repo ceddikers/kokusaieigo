@@ -17,6 +17,9 @@ const ICONS={
   shield:['............','.iiiiiiiiii.','.iwwwwsssSi.','.iwSSSsssSi.','.iwSSSsssSi.','.iwSSSsssSi.','.iwSSSsssSi.','..iwSSssSi..','..iwSSssSi..','...iwSsSi...','....iwSi....','.....ii.....'],
   atk:['.........www','........wSSw','.......wSSsw','......wSSsw.','.....wSSsw..','.y..wSSsw...','.yy.SSsw....','..yySsw.....','...yyw......','..bbyy......','.bb..yy.....','bb..........'],
   hp:['............','..rrr..rrr..','.rppRrrRRRr.','rpwpRRRRRRRr','rppRRRRRRRRr','rRRRRRRRRRRr','.rRRRRRRRRr.','..rRRRRRRr..','...rRRRRr...','....rRRr....','.....rr.....','............'],
+  blizzard:['..sSwwwwSs..','.s.....SwwS.','..SwwwSs..s.','.....sSwwS..','..sww....S..','...sSwwwS...','.......ss...','..i..sws....','.iwi..s.....','.iwwi.......','..iwi.......','...i........'],
+  fort:['............','......www...','...wwwwwwww.','..wwwwwwwwwN','.NSSSsSSSSsN','.NSSSsSSSSsN','NssssssssssN','NSSsSSSSsSsN','NSSsSSSSsSsN','NssssssssssN','.NNNNNNNNNN.','............'],
+  word:['.NNNNNNNNNN.','NSSSSNNSSSSN','NSSSNSSNSSSN','NSSSNSSNSSSN','NSSSNNNNSSSN','NSSSNSSNSSSN','NSwSNSSNSSSN','NSSSSSSSSSsN','.NNNNsSNNNN.','....NsN.....','....NN......','............'],
   gold:['....oooo....','..ooYYYYoo..','.oYYwwYYYYo.','.oYwyyyyYyo.','oYYwyooyyyyo','oYYyyooyyyyo','oYYyyooyyyyo','oYYyyooyyyyo','.oYyyyyyyyo.','.oyyyyyyyyo.','..ooyyyyoo..','....oooo....'],
   frost:['.....ii.....','..i.iwwi.i..','..ii.ww.ii..','...iiwwii...','.i..iwwi..i.','iwwwwwwwwwwi','iwwwwwwwwwwi','.i..iwwi..i.','...iiwwii...','..ii.ww.ii..','..i.iwwi.i..','.....ii.....'],
   cocoa:['...w..w.....','..w..w......','...w..w.....','............','.cwcwwcwc...','.rccccccrrr.','.rRRRRRRr.r.','.rRRwwRRr.r.','.rRRwwRRrrr.','.rRRRRRRr...','..rRRRRr....','...rrrr.....'],
@@ -33,7 +36,7 @@ const ICONS={
 const ICON_C={N:'#1b2550',w:'#ffffff',S:'#d6ecff',s:'#86b4e6',y:'#ffb52e',Y:'#ffe27a',b:'#c0763a',o:'#8a4f12',r:'#8e1e3c',R:'#f0476a',p:'#ff9fb0',i:'#7fdcff',c:'#b9825a'};
 function icon(name){
   const c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=12;c.className='icon';c.setAttribute('aria-hidden','true');
-  ICONS[name].forEach((r,y)=>[...r].forEach((k,x)=>{if(k!=='.'){g.fillStyle=ICON_C[k];g.fillRect(x,y,1,1)}}));return c;
+  (ICONS[name]||ICONS.star).forEach((r,y)=>[...r].forEach((k,x)=>{if(k!=='.'){g.fillStyle=ICON_C[k];g.fillRect(x,y,1,1)}}));return c;
 }
 // shrinks what is inside a box, a little at a time, until it fits
 const wordLabel=w=>{const l=document.createElement('span');l.className='lab word';l.textContent=w;l.style.setProperty('--n',Math.max(...w.split(/[ -]/).map(x=>x.length)));if(w.length>9)l.className+=' long';return l};

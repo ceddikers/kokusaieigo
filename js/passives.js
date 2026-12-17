@@ -129,8 +129,9 @@ const PASSIVES=(()=>{
       for(const pass of[0,1,2])for(const[x,y,r]of dots){const R=pass?r-(pass-1)*1.1:r+1;if(R<=0)continue;for(let j=-Math.ceil(R);j<=R;j++)for(let i=-Math.ceil(R);i<=R;i++)if(i*i+j*j<=R*R+.3)T.p(Math.round(x+i),Math.round(y+j),pass===0?c[0]:pass===1?(r>1.6?c[2]:c[1]):c[3])}}
     T.glint(T.p,k-5,Math.round(x1),Math.round(y1),5,c);T.bits(T.p,k-5,x1,y1,10,c,{sp:2.4,up:1.4,life:9,seed:Math.round(x1)})}
   const SRC={echo:{c:ICE,d:3},rain:{c:ICE,d:6,to:T=>[T.mx,21]},thunder:{c:VIO,d:6,to:T=>[T.mx,22]},cat:{c:GOLD,d:6,to:()=>[90,94]},sakura:{c:PINK,d:6,to:T=>[T.mx-4,T.ST_G-26]}};
-  for(const[k,o]of Object.entries(SRC)){const A=PASSIVES[k],fx=A.fx;
-    Object.assign(A,{hero:CALL,col:o.c,delay:o.d,len:A.len+o.d,thumb:[A.thumb[0]+o.d,A.thumb[1],A.thumb[2]],fx(T,q){cause(T,q,o.c,o.to&&o.to(T));if(q>=o.d)fx.call(A,T,q-o.d)}})}
+  // passiveCause(A,{c:colours,d:delay,to:T=>[x,y]}): gives a small passive the raised sword and the comet. Other files use it too.
+  const wrap=(A,o)=>{const fx=A.fx;return Object.assign(A,{hero:CALL,col:o.c,delay:o.d,len:A.len+o.d,thumb:[A.thumb[0]+o.d,A.thumb[1],A.thumb[2]],fx(T,q){cause(T,q,o.c,o.to&&o.to(T));if(q>=o.d)fx.call(A,T,q-o.d)}})};
+  globalThis.passiveCause=wrap;for(const[k,o]of Object.entries(SRC))wrap(PASSIVES[k],o);
   PASSIVES.fire.col=GOLD;
 })();
 
@@ -143,7 +144,7 @@ Object.assign(PASSIVES,(()=>{
   const _dim={},dim=(c,a,to)=>{const key=a+to;const m=_dim[key]||(_dim[key]={});return m[c]||(m[c]='#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*(1-a)+parseInt(to.slice(i,i+2),16)*a).toString(16).padStart(2,'0')).join(''))};
   const night=(T,u,most=.72,to='#070a24')=>{const a=Math.round(clamp(u)*5)/5*most;if(a>0)for(const row of T.g)for(let x=0;x<T.ST_W;x++)row[x]=dim(row[x],a,to)};
   const span=(k,a,b,len,o)=>Math.min(clamp(k/a),clamp((len-k)/b)); // in over a, out over b
-  const TREES=new Set(['#4d6ea6','#12263f','#1b3a52']);
+  const TREES=new Set(['#4d6ea6','#12263f','#1b3a52','#1f2a3a','#2c3d48']); // the far pines: the forest's and the shrine's
   // what stands in front of something far away: the trees and the snow
   const front=T=>{const m=new Set();for(let y=56;y<T.ST_H;y++)for(let x=0;x<T.ST_W;x++)if(y>=T.ST_G-3||TREES.has(T.g[y][x]))m.add(y*T.ST_W+x);return m};
   const scan=(x0,y0,x1,y1,f)=>{const o=new Map();for(let y=Math.max(-2,Math.floor(y0));y<=Math.min(113,y1);y++)for(let x=Math.max(-2,Math.floor(x0));x<=Math.min(201,x1);x++){const c=f(x,y);if(c)o.set((y+8)*512+x+8,c)}return o};
@@ -278,14 +279,17 @@ Object.assign(PASSIVES,(()=>{
       T.star(p,k-92,T.mx,T.ST_G-30,34,['#22a39a','#63e0c0','#d8fff0','#ffffff'],.3);T.ring(p,k-92,T.mx,T.ST_G+3,12,104,ICE,.28,13);T.ring(p,k-96,T.mx,T.ST_G+3,12,76,['#7d5fe0','#b9a2ff','#f0e8ff','#ffffff'],.28,11);T.bits(p,k-92,T.mx,T.ST_G-20,54,ICE,{sp:6.5,up:4,life:20,seed:90});
       if(k>96)for(let i=0;i<18;i++)T.glint(p,(k-96-i*1.3)%14,20+R(i,91)*165,14+R(i,92)*64,2,i%2?ICE:PINK)}};
 
-  // base = the chance on every hit, step = how much each right answer adds to it until the move goes off
+  // the tools above, for the big moves in other files (js/big-more.js...)
+  globalThis.BIG_KIT={R,rad,clamp,out,io,ICE,GOLD,SNOW,PINK,dim,night,span,TREES,front,scan,each,ink,inside,poly,line,shaft};
+  // base = the chance on every hit, step = how much each right answer adds to it until the move goes off.
+  // power is a share of a right answer's hit (30 = 3000%)
   const P=(o,r)=>Object.assign(o,{big:1,grow:1.5},r);
   return{
-    flash:P(flash,{base:0.0015,step:0.0007,thumb:[62,110,48],fall:70,name:['Flash cut','一閃'],price:25e3,power:l=>6+.8*l}),
-    giant:P(giant,{base:0.001,step:0.0004,thumb:[40,66,12],fall:88,name:['Giant cat paw','巨大ネコパンチ'],price:80e3,power:l=>9+1.2*l}),
-    star:P(starSword,{base:0.0007,step:0.0003,thumb:[60,118,6],fall:76,name:['Star sword','星座の剣'],price:3e5,power:l=>13+1.8*l}),
-    dragon:P(drake,{base:0.0004,step:0.0002,thumb:[62,84,10],fall:112,name:['Aurora dragon','オーロラ龍'],price:1e6,power:l=>20+2.5*l}),
+    flash:P(flash,{base:0.0015,step:0.0007,thumb:[62,110,48],fall:70,name:['Flash cut','一閃'],price:25e3,power:l=>30+4*l}),
+    giant:P(giant,{base:0.001,step:0.0004,thumb:[40,66,12],fall:88,name:['Giant cat paw','巨大ネコパンチ'],price:80e3,power:l=>45+6*l}),
+    star:P(starSword,{base:0.0007,step:0.0003,thumb:[60,118,6],fall:76,name:['Star sword','星座の剣'],price:3e5,power:l=>65+9*l}),
+    dragon:P(drake,{base:0.0004,step:0.0002,thumb:[62,84,10],fall:112,name:['Aurora dragon','オーロラ龍'],price:1e6,power:l=>100+12.5*l}),
   };
 })());
 const passiveTier=l=>l>=15?3:l>=5?2:1;
-if(typeof module!=='undefined')module.exports=Object.assign(globalThis,{PASSIVES,passiveTier});
+if(typeof module!=='undefined'){module.exports=Object.assign(globalThis,{PASSIVES,passiveTier});for(const f of['passives-more','big-more','big-more2'])require('./'+f+'.js')}

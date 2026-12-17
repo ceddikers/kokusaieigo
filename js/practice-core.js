@@ -2,8 +2,8 @@
 // Practice mode's rules, with no page code, so tools/test-practice.js can check them.
 const PracticeCore=(()=>{
   const PER_STAGE=5,MAX_STARS=3,TIME={pick:15,type:20};
-  const SKILLS={frost:{level:3,need:6},cocoa:{level:5,need:8},bell:{level:8,need:12}}; // unlock level, right answers to charge
-  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,hp:0,gold:0},charge:{frost:0,cocoa:0,bell:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false,help:{},guard:0,seen:[],at:0,sq:{},paid:[],own:[],spent:0}); // words[n]: [stars, when, times missed]; seen: the last 50 words asked, newest last
+  const SKILLS={frost:{level:3,need:6},cocoa:{level:5,need:8},bell:{level:8,need:12},blizzard:{level:12,need:10},fort:{level:16,need:10}}; // unlock level, right answers to charge
+  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,hp:0,gold:0,word:0},charge:{frost:0,cocoa:0,bell:0,blizzard:0,fort:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false,help:{},guard:0,seen:[],at:0,sq:{},paid:[],own:[],spent:0}); // words[n]: [stars, when, times missed]; seen: the last 50 words asked, newest last
   // old or damaged saves fall back to a fresh value for anything missing
   function load(s){const f=fresh();if(!s||typeof s!=='object')return f;for(const k of Object.keys(f))if(s[k]!=null&&typeof s[k]===typeof f[k])f[k]=Array.isArray(f[k])?(Array.isArray(s[k])?s[k]:f[k]):typeof f[k]==='object'?{...f[k],...s[k]}:s[k];return f}
   // two devices, one student: the one with more questions answered leads, and for every word the newer stars count
@@ -15,7 +15,7 @@ const PracticeCore=(()=>{
     if((other.sq.at||0)>(out.sq.at||0))out.sq=other.sq; // the village square: the newer nickname and room
     out.told=[...new Set([...out.told,...other.told])];out.paid=[...new Set([...out.paid,...other.paid])].slice(-30);out.own=[...new Set([...out.own,...other.own])];if(other.spent>out.spent){out.gold=Math.max(0,out.gold-(other.spent-out.spent));out.spent=other.spent} /* gold spent in a shop on the other device stays spent */out.best=Math.max(out.best,other.best);return out;
   }
-  const monsterHp=n=>Math.round(60*Math.pow(1.17,n-1));
+  const monsterHp=n=>Math.round(90*Math.pow(1.17,n-1)); // a few right answers each (tools/test-practice.js)
   const monsterGold=n=>Math.ceil(6*Math.pow(1.125,n-1));
   const monsterHit=n=>Math.round(20*Math.pow(1.055,n-1));
   // every 10th stage is one boss. It strikes on a timer, and sooner after a wrong answer.
@@ -34,10 +34,13 @@ const PracticeCore=(()=>{
   const attack=s=>Math.round((5+(s.level-1)*.8)*Math.pow(1.14,s.up.atk)*10)/10;
   const maxHp=s=>Math.round((100+(s.level-1)*3)*Math.pow(1.12,s.up.hp));
   const goldFor=s=>Math.ceil(monsterGold(s.stage)*(1+.15*s.up.gold)*(s.double>0?2:1));
-  const cost=(s,k)=>Math.round({atk:20,hp:18,gold:30}[k]*Math.pow({atk:1.24,hp:1.24,gold:1.32}[k],s.up[k]));
+  const cost=(s,k)=>Math.round({atk:20,hp:18,gold:30,word:40}[k]*Math.pow({atk:1.24,hp:1.24,gold:1.32,word:1.3}[k],s.up[k]));
   const mult=streak=>1+Math.min(streak,20)*.1;
   const need=level=>4+level*2;
-  const wordHit=(s,streak)=>Math.round(attack(s)*10*mult(streak)),plainHit=s=>Math.max(1,Math.round(attack(s))),frostHit=(s,streak)=>wordHit(s,streak)*3;
+  // a right answer hits for answerX times the attack (x2, and more with the Answer upgrade), times the streak bonus.
+  // So a monster takes a few right answers, never just one. The skills are worth several answers.
+  const answerX=s=>2+.25*(s.up.word||0);
+  const wordHit=(s,streak)=>Math.round(attack(s)*answerX(s)*mult(streak)),plainHit=s=>Math.max(1,Math.round(attack(s))),frostHit=(s,streak)=>wordHit(s,streak)*6,blizzardHit=(s,streak)=>wordHit(s,streak)*9,FORT=3;
   function buy(s,k){const c=cost(s,k);if(s.gold<c)return false;s.gold-=c;s.up[k]++;return true}
 
   // ---- passives (js/passives.js): bought with gold, they go off by themselves. Levels have no end.
@@ -140,6 +143,6 @@ const PracticeCore=(()=>{
   }
   const PS=typeof PASSIVES!=='undefined'?PASSIVES:require('./passives.js').PASSIVES;
   const QC=typeof QuizCore!=='undefined'?QuizCore:require('./quiz-core.js');
-  return{CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,wordHit,plainHit,frostHit,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};
+  return{CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};
 })();
 if(typeof module!=='undefined')module.exports=PracticeCore;

@@ -171,11 +171,13 @@ const Stage=(()=>{
     // the pet stays put beside the character, drawn in front so wings and back pieces never hide it: it hops along with an attack and cheers at a win
     if(!show.hide&&look.pet&&typeof PETS!=='undefined'&&PETS[look.pet]){const mv=he&&he[2]==='attack'&&hk<12?'hop':he&&he[2]==='victory'&&hk<20?'cheer':'idle',q=petPixels(look.pet,mv,mv==='idle'?t:hk),top=ST_G+2-(PET_H-1);
       shadow(HERO_AT+12,7);q.forEach((r,y)=>r.forEach((c,x)=>p(HERO_AT+x,top+y,c)))}
+    // a skill that stays up for a while (the snow fort): show.fort = how many hits it still blocks, show.fortAt = when it last blocked one
+    for(const k in SKILLS)if(SKILLS[k].stay&&show[k]!=null)SKILLS[k].stay(p,t,show[k],show[k+'At'],{hp,hx,hy,mon:MON_AT,he});
     const b=hp.body||[0,0],hd=hp.hand||[20,25],hand={x:hx+HERO_X+b[0]+hd[0],y:hy+HERO_Y+b[1]+hd[1],a:(hp.blade==null?-45:hp.blade)*Math.PI/180};
     for(const e of ev){const k=t-e[0];if(k<0)continue;const s=e[1]==='hero'&&SKILLS[e[2]];if(s&&k<=s.len+30)s.fx(p,k,MON_AT,e===he?hand:null);
       if(e[1]==='hero'&&e[2]==='attack'){star(p,k-5,MON_AT-18,ST_G-20,8,FX_C.gold);bits(p,k-5,MON_AT-16,ST_G-20,8,FX_C.gold,{sp:2,life:8})}
       if(e[1]==='pass'&&PASSIVES[e[2]]&&k<=PASSIVES[e[2]].len)PASSIVES[e[2]].fx({...tools,p,g,look,at,mx:MON_AT,tier:e[3]||1,hand},k);
-      if(e[1]==='mon')monFx(p,mon,e[2],k);if(e[1]==='gold')gold(p,k,e[2])}
+      if(e[1]==='mon'&&!(e[3]&&k>=e[3]))monFx(p,mon,e[2],k); /* e[3]: the attack was blocked when it landed, so its effect stops there */if(e[1]==='gold')gold(p,k,e[2])}
     if((M.boss||M.fx)&&me&&mp!=='gone'&&mk>=total(M.moves[mv]))monFx(p,mon,'idle',t); // the idle effects play between moves (steam, zzz, glints)
     for(let i=0;i<26;i++){const v=.35+fxRand(i,12)*.5,y=(fxRand(i,11)*ST_H+t*v)%ST_H;p(fxRand(i,10)*ST_W+Math.sin(t/14+i)*4,y,v>.6?'#ffffff':'#b9cdf0')}
     if(me&&M.shake&&M.shake[mv]){const k=mk-M.shake[mv];if(k>=0&&k<8){const d=[4,-3,3,-2,2,-1,1,0][k];return[...Array(ST_H)].map((_,y)=>g[Math.max(0,Math.min(ST_H-1,y+d))])}}

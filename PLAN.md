@@ -521,3 +521,17 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - **The Passives list explains itself:** one line on how they work (a right answer makes them 2.5 times as likely), the chance for
   every passive (not only big moves), the power as a share ("Damage 70% → 80% of your hit"), Learn or Level up on the button, and a
   play button on each picture that shows it in the fight above, for show only.
+
+## 12/17: harder fights, a skills menu, two new skills and seven new passives
+
+- **No more one-hit monsters:** a right answer hits for 2× the attack (it was 10×), times the streak bonus. A new fourth upgrade,
+  **Answer**, adds ×0.25 a level. Monsters have 1.5× the health, so a new one takes about three right answers. Big moves were
+  rescaled (×5) so they hit as hard as before. In the 14-day simulation (tools/test-practice.js, tools/boss-balance.js) the first day
+  is slower (stage 13–18 instead of 28–33), the first boss takes 2–3 tries, and by day 14 students are about where they were.
+- **Skills menu:** one Skills button with a small icon and charge bar for each skill; it opens a list (in the question's place, the
+  clock waits) that says what each does. Using one closes it.
+- **New skills:** Blizzard (level 12, 10 right answers: a storm of five hits, 9 answers' worth) and Snow fort (level 16, 10 right
+  answers: a wall that blocks the next 3 attacks, cracks with each, then crumbles). Frost breaker is now 6 answers' worth.
+- **New passives:** Paper cranes, Mochi rabbit (heals) and Snowman buddy (small); Daruma drop, Lion dance, Avalanche and First sunrise
+  (big). Their art is in js/passives-more.js, js/big-more.js, js/big-more2.js; the skills' in js/skills-more.js. The passives list
+  is sorted by price.
