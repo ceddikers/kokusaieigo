@@ -519,3 +519,20 @@ h1,h2,h3,p,.tag,.sent,.score{text-wrap:balance}:lang(ja) :is(h1,h2,h3,p,.tag,.se
 .menu .makeup{--f:var(--f-gold);color:#3d2a00;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:.6rem;text-align:left;padding:.55rem .9rem .7rem}
 .menu .makeup .icon{grid-row:span 2;width:1.6rem;height:1.6rem}
 .menu .makeup small{grid-column:2;font-size:.82em;font-weight:700;opacity:.85}
+/* a passive's name, in its own colour, as it goes off: in from the left, a short hold, then away, in whole steps */
+.proc{position:absolute;z-index:2;left:3%;bottom:4%;padding:.15rem .7rem .2rem;font-size:.95rem;font-weight:900;color:var(--c,#57c1f0);text-shadow:.1rem .1rem 0 #000;background:var(--ink);box-shadow:0 0 0 .16rem var(--d,#2a7fc4),inset 0 -.25rem 0 var(--d,#2a7fc4),0 0 0 .32rem var(--ink);visibility:hidden;pointer-events:none;white-space:nowrap}
+
+.proc.big{left:50%;bottom:auto;top:30%;font-size:1.3rem;padding:.25rem 1.1rem .3rem}
+.proc.in{animation:proc 1.6s steps(1) both}
+.proc.big.in{animation:procBig 2.4s steps(1) both}
+@keyframes proc{0%{visibility:visible;transform:translateX(-60%)}5%{transform:translateX(-25%)}10%,80%{visibility:visible;transform:none}86%{transform:translateY(.2rem);opacity:.75}92%{opacity:.5}100%{visibility:hidden}}
+@keyframes procBig{0%{visibility:visible;transform:translate(-50%,0) scale(1.4)}4%{transform:translate(-50%,0) scale(1.15)}8%,84%{visibility:visible;transform:translate(-50%,0)}90%{transform:translate(-50%,0);opacity:.75}95%{opacity:.5}100%{visibility:hidden;transform:translate(-50%,0)}}
+/* the passives list: the picture plays the passive in the fight; Learn or Level up above the price */
+.passive .see{position:relative;padding:0;background:none;border:0;cursor:pointer;line-height:0}
+.passive .see .play{position:absolute;right:-.3rem;bottom:-.3rem;line-height:0;background:var(--ink);box-shadow:0 0 0 .13rem #62a8e0}
+.passive .see .play .icon{width:1.1rem;height:1.1rem}
+.passive .see:active .thumb{transform:translateY(.15rem)}
+.passive .buy{flex-direction:column;gap:.05rem;padding-top:.15rem}
+.passive .buy .cost{display:flex;align-items:center;gap:.35rem}
+.passive .buy .what{font-size:.72rem;line-height:1.1;font-weight:800}
+.passive .chance{color:var(--gold)}

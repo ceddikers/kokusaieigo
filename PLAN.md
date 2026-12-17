@@ -509,3 +509,15 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - **Stress test (`tools/stress.js`):** the whole vacation for every student at once, then 20,000 broken messages. It found that each quiz
   start and finish read the whole Daily tab; now only three columns are read.
 
+
+## 12/17: passives that belong to the fight
+
+- **A visible cause:** a small passive no longer just appears. The student raises the sword, a comet in the passive's colour flies from
+  the blade to where it starts (the sky for icicles and thunder, the snow for the lucky cat, the monster for cherry blossom), and the
+  passive begins where it lands. Its hits come that much later (`delay` in `js/passives.js`).
+- **Its name on screen:** as any passive goes off, its name shows in its own colour, small at the bottom left; a big move's name shows
+  large in the middle.
+- **Cherry blossom heals where you can see it:** the petals wrap the student from feet to head, and a big heart rises over them.
+- **The Passives list explains itself:** one line on how they work (a right answer makes them 2.5 times as likely), the chance for
+  every passive (not only big moves), the power as a share ("Damage 70% → 80% of your hit"), Learn or Level up on the button, and a
+  play button on each picture that shows it in the fight above, for show only.

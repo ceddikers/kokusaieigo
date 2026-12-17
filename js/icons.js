@@ -8,6 +8,7 @@ const ICONS={
   bag:['....oooo....','...o....o...','...o....o...','.oooooooooo.','.oRRRRRRRpo.','.oRRRRRRRpo.','.oRRYYYRRpo.','.oRRYyYRRpo.','.oRRYYYRRpo.','.oRRRRRRRpo.','.oRRRRRRRRo.','.oooooooooo.'],
   lock:['....oooo....','...osssso...','..oso..oso..','..oso..oso..','..oso..oso..','.oooooooooo.','.oYYYYYYYyo.','.oYYYooYYyo.','.oYYYooYYyo.','.oYYYooYYyo.','.oyyyyyyyyo.','.oooooooooo.'],
   crown:['............','............','.o...oo...o.','oYo.oYYo.oyo','oYyooYyooyyo','oYyyYyyyyyyo','oYyyyyyyyyyo','oYyRyyiyyRyo','oYyyyyyyyyyo','.oooooooooo.','.oYyyyyyyyo.','.oooooooooo.'],
+  play:['............','..oo........','..oYoo......','..oYwYoo....','..oYwwwYoo..','..oYwwwwwYo.','..oYwwwwyyo.','..oYwwwyoo..','..oYwyoo....','..oyoo......','..oo........','............'],
   star:['.....oo.....','....oYYo....','....oYyo....','oooooYyooooo','oYYYYwyyyyyo','.oYwwyyyyyo.','..oYyyyyyo..','..oYyyyyyo..','.oYyyooyyyo.','.oyyo..oyyo.','.ooo....ooo.','............'],
   sound:['............','.....ww.....','....www..w..','...wwww...w.','.wwwwww.w..w','.wwwwww..w.w','.wwwwww..w.w','.wwwwww.w..w','...wwww...w.','....www..w..','.....ww.....','............'],
   gear:['.....ww.....','..w.wwww.w..','.wwwwwwwwww.','..wwwSSwww..','.wwwS..Swww.','wwwS....Swww','wwwS....Swww','.wwwS..Swww.','..wwwSSwww..','.wwwwwwwwww.','..w.wwww.w..','.....ww.....'],

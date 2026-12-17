@@ -75,6 +75,11 @@ const PASSIVES=(()=>{
         const ox=hx+Math.cos(turn)*r*(1+fin*.5),oy=hy+8-R(i,45)*30+Math.sin(turn)*r*.3-fin*16,x=T.mx-4+(ox-T.mx+4)*go,y=T.ST_G-22+(oy-T.ST_G+22)*go-Math.sin(go*3.14)*(14+R(i,46)*22);
         if(fin>.5&&k%2)continue;petal(T.p,Math.round(x),Math.round(y),turn*1.5+i,i%5===0?['#b8467c','#e0709c','#f7a5c4','#ffd9e6']:PINK)}
       for(const t of T.tier>1?[16,22,28]:[16])T.ring(T.p,k-t,hx,T.ST_G+1,6,34,PINK,.3,11);
+      // the petals wrap the student once as they arrive, feet to head (the front half only, so they go round behind): the heal you can see
+      for(let i=0;i<8+T.tier*4;i++){const b=k-15-i*.7;if(b<0||b>16)continue;const a=b*.6+i*.8,x=hx+Math.cos(a)*(14-b*.3),y=T.ST_G-3-b*3.1;if(Math.sin(a)<-.2||b>12&&k%2)continue;petal(T.p,Math.round(x),Math.round(y),a*2+i,i%3?PINK:['#b8467c','#e0709c','#f7a5c4','#ffd9e6'])}
+      // and one big heart over the head, drawn at twice the size, with a glint
+      {const u=k-26;if(u>=0&&u<22&&!(u>16&&u%2)){const H=T.HEART,X=Math.round(hx-H[0].length)-1,Y=T.ST_G-64-Math.min(u,4);
+        H.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='.')return;for(const[d,e]of[[0,0],[1,0],[0,1],[1,1]])T.p(X+i*2+d,Y+j*2+e,T.HK[c])}));T.glint(T.p,u-2,X+11,Y+2,4,PINK)}}
       for(const[d,t,e]of[[-16,18,0],[12,22,4],[-3,27,-6]].slice(0,T.tier)){const u=k-t;if(u>=0&&u<16&&!(u>12&&u%2))T.draw(T.p,T.HEART,T.HK,Math.round(hx+d+Math.sin(u/2.6)*1.6)-3,Math.round(T.ST_G-36+e-u*1.2))}}};
 
   // 6. Fireworks: every fifth right answer in a row. A rocket climbs from the student, blooms, and its sparks rain on the monster
@@ -102,6 +107,31 @@ const PASSIVES=(()=>{
     thunder:P(thunder,{thumb:[15,118,14],name:['Thunder cloud','雷雲'],kind:'damage',price:800,grow:1.5,chance:c(.02,.003),power:l=>2.5+.4*l}),
     fire:P(fire,{thumb:[20,110,6],name:['Fireworks','打ち上げ花火'],kind:'streak',price:1500,grow:1.5,every:5,power:l=>1+.2*l}),
   };
+})();
+
+// Every small passive starts from the student, so it never just appears: the sword goes up, a flash in the passive's
+// colour leaves the blade and streaks to where the passive begins (the sky, the snow, the monster), and only then does
+// it start. delay = how long that takes, in 1/20 s; the passive's own hits come that much later. Fireworks already
+// start from the student, as a rocket.
+(()=>{
+  const R=fxRand,clamp=u=>Math.max(0,Math.min(1,u)),ICE=['#2a7fc4','#57c1f0','#a6e8ff','#ffffff'],VIO=['#4a2a8a','#8a5cf0','#ffe27a','#ffffff'],
+    PINK=['#b8467c','#f08fb5','#ffc6da','#fff3f8'],GOLD=['#b5651d','#ffb52e','#ffe27a','#ffffff'];
+  // the student gathers, throws the sword up, holds it there while the passive starts, then settles
+  const CALL=[[{body:[0,1],hand:[19,25],blade:-25,cape:2,face:'shout'},2],[{body:[0,-1],hand:[24,15],blade:-72,face:'shout',cape:-2,farHand:[23,20]},2],
+    [{body:[0,-2],hand:[25,14],blade:-76,face:'shout',cape:-3,farHand:[22,21],near:[0,-1],far:[0,-1]},8],[{hand:[24,17],blade:-70,face:'happy',farHand:[22,22]},5],[{hand:[23,22],blade:-55},3]];
+  const tip=T=>{const h=T.hand;return h?[h.x+Math.cos(h.a)*15,h.y+Math.sin(h.a)*15]:[T.HERO_AT+46,T.ST_G-44]};
+  function cause(T,k,c,to){
+    const[x0,y0]=tip(T);T.glint(T.p,k-1,Math.round(x0),Math.round(y0),4,c);
+    if(!to)return;const[x1,y1]=to,L=Math.hypot(x1-x0,y1-y0),n=Math.ceil(L);
+    // the streak: a comet from the blade to the start of the passive in 3 steps. A round head, a tail that thins behind
+    // it, a dark outline like a sprite's: all outlines first, then the colour, then the hot middle, so it reads as one shape
+    if(k>=2&&k<5){const head=clamp((k-1)/3),tail=clamp(head-.45),dots=[];for(let i=Math.floor(tail*n);i<=head*n;i++){const u=i/n,v=(u-tail)/Math.max(.01,head-tail);dots.push([x0+(x1-x0)*u,y0+(y1-y0)*u,.4+2.1*v*v])}
+      for(const pass of[0,1,2])for(const[x,y,r]of dots){const R=pass?r-(pass-1)*1.1:r+1;if(R<=0)continue;for(let j=-Math.ceil(R);j<=R;j++)for(let i=-Math.ceil(R);i<=R;i++)if(i*i+j*j<=R*R+.3)T.p(Math.round(x+i),Math.round(y+j),pass===0?c[0]:pass===1?(r>1.6?c[2]:c[1]):c[3])}}
+    T.glint(T.p,k-5,Math.round(x1),Math.round(y1),5,c);T.bits(T.p,k-5,x1,y1,10,c,{sp:2.4,up:1.4,life:9,seed:Math.round(x1)})}
+  const SRC={echo:{c:ICE,d:3},rain:{c:ICE,d:6,to:T=>[T.mx,21]},thunder:{c:VIO,d:6,to:T=>[T.mx,22]},cat:{c:GOLD,d:6,to:()=>[90,94]},sakura:{c:PINK,d:6,to:T=>[T.mx-4,T.ST_G-26]}};
+  for(const[k,o]of Object.entries(SRC)){const A=PASSIVES[k],fx=A.fx;
+    Object.assign(A,{hero:CALL,col:o.c,delay:o.d,len:A.len+o.d,thumb:[A.thumb[0]+o.d,A.thumb[1],A.thumb[2]],fx(T,q){cause(T,q,o.c,o.to&&o.to(T));if(q>=o.d)fx.call(A,T,q-o.d)}})}
+  PASSIVES.fire.col=GOLD;
 })();
 
 // The big moves: expensive passives, each a small scene. The stage goes dark, one huge thing happens, then it goes quiet.

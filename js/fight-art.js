@@ -156,7 +156,7 @@ const Stage=(()=>{
     const g=land(show.area||1).map(r=>r.slice()),p=pen(g),ev=show.events,M=MONSTERS[mon];
     const last=w=>{let b=null;for(const e of ev)if(e[1]===w&&e[0]<=t)b=e;return b};
     const he=last('hero'),me=last('mon');let hp=null,hk=0,sk=null,mp=null,mk=0,mv=null;
-    if(he){hk=t-he[0];sk=SKILLS[he[2]];hp=at(sk?sk.hero:HERO_MOVES[he[2]],hk)}const big=ev.filter(e=>e[1]==='pass'&&PASSIVES[e[2]].hero&&e[0]<=t&&t-e[0]<PASSIVES[e[2]].len).pop();if(big){const q=at(PASSIVES[big[2]].hero,t-big[0]);if(q)hp=q}
+    if(he){hk=t-he[0];sk=SKILLS[he[2]];hp=at(sk?sk.hero:HERO_MOVES[he[2]],hk)}const big=ev.filter(e=>e[1]==='pass'&&PASSIVES[e[2]].hero&&e[0]<=t&&t-e[0]<PASSIVES[e[2]].len&&!(he&&he[0]>e[0])).pop();if(big){const q=at(PASSIVES[big[2]].hero,t-big[0]);if(q)hp=q}
     hp=hp||loop(HERO_MOVES.idle,t);
     if(me){mk=t-me[0];mv=me[2];mp=at(M.moves[mv],mk);if(!mp&&mv==='escape')mp='gone'}else if(show.wait&&(show.events.length||show.empty))mp='gone';mp=mp||loop(M.moves.idle,t);
     const mx=MON_AT+(mp.dx||0),shadow=(x,w)=>{for(let i=-w;i<=w;i++)for(let j=0;j<3;j++)if((i/w)**2+((j-1)/1.6)**2<1)p(x+i,ST_G+j,'#9db4dc')};
@@ -174,7 +174,7 @@ const Stage=(()=>{
     const b=hp.body||[0,0],hd=hp.hand||[20,25],hand={x:hx+HERO_X+b[0]+hd[0],y:hy+HERO_Y+b[1]+hd[1],a:(hp.blade==null?-45:hp.blade)*Math.PI/180};
     for(const e of ev){const k=t-e[0];if(k<0)continue;const s=e[1]==='hero'&&SKILLS[e[2]];if(s&&k<=s.len+30)s.fx(p,k,MON_AT,e===he?hand:null);
       if(e[1]==='hero'&&e[2]==='attack'){star(p,k-5,MON_AT-18,ST_G-20,8,FX_C.gold);bits(p,k-5,MON_AT-16,ST_G-20,8,FX_C.gold,{sp:2,life:8})}
-      if(e[1]==='pass'&&PASSIVES[e[2]]&&k<=PASSIVES[e[2]].len)PASSIVES[e[2]].fx({...tools,p,g,look,at,mx:MON_AT,tier:e[3]||1},k);
+      if(e[1]==='pass'&&PASSIVES[e[2]]&&k<=PASSIVES[e[2]].len)PASSIVES[e[2]].fx({...tools,p,g,look,at,mx:MON_AT,tier:e[3]||1,hand},k);
       if(e[1]==='mon')monFx(p,mon,e[2],k);if(e[1]==='gold')gold(p,k,e[2])}
     if((M.boss||M.fx)&&me&&mp!=='gone'&&mk>=total(M.moves[mv]))monFx(p,mon,'idle',t); // the idle effects play between moves (steam, zzz, glints)
     for(let i=0;i<26;i++){const v=.35+fxRand(i,12)*.5,y=(fxRand(i,11)*ST_H+t*v)%ST_H;p(fxRand(i,10)*ST_W+Math.sin(t/14+i)*4,y,v>.6?'#ffffff':'#b9cdf0')}
