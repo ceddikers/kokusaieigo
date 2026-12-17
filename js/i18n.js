@@ -109,7 +109,7 @@ const TEXT={
  pick:['Choose the word for the blank','空所に入る単語を選んでください'],
  keys:['Keyboard: 1–4 to choose, Enter for next','キーボード：1～4で選択、Enterで次へ'],
  next:['Next','次へ'],finish:['Finish','終了する'],
- skip:["I don't know",'わからない'],
+ skip:["I don't know",'わからない'],prevQ:['← Back','← 戻る'],
  score:['You got {s} out of 15','15問中{s}問正解'],
  hardTitle:['Hardest words','間違いが多い単語'],hardAll:['All days','全日'],hardEveryone:['All','全員'],hardTakers:['{n} quizzes','{n}回分'],hardWrong:['{x} of {n} wrong','{n}回中{x}回不正解'],hardSaid:['Answers given: {a}','よくある答え：{a}'],hardNone:['No missed words yet.','まだ間違えた単語はありません。'],hardMore:['More words','次の単語'],
  shop:['Shop','ショップ'],shopBack:['Back','もどる'],shopDone:['Done','おわる'],shopBuy:['Buy: {n}','{n}で買う'],shopWear:['Wear it','着る'],shopEarn:['Earn it by studying','勉強して手に入れよう'],

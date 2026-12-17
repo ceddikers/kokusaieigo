@@ -521,8 +521,11 @@
       Store.saveQuiz(num,date,q); // locked from this moment, even if the page is closed
       if(SHEET_URL){
         show(waiting);
-        try{const r=await Store.post(msg,8000);if(r.taken){Store.saveQuiz(num,date,{elsewhere:true});return show(home)}
-          if(r.error==='early'){Store.saveQuiz(num,date,null);notice='earlyDate';return show(home)}} // the phone's date is ahead of Japan's
+        const me=num;
+        try{const r=await Store.post(msg,20000);if(r.taken){Store.saveQuiz(num,date,{elsewhere:true});return show(home)}
+          if(r.error==='early'){Store.saveQuiz(num,date,null);notice='earlyDate';return show(home)} // the phone's date is ahead of Japan's
+          if(r.error==='pin'){Store.saveQuiz(me,date,null);return num?show(home):undefined} // signed out (Store.onPin): the quiz starts fresh after signing in again
+          if(!r.ok)Store.queue({...msg,late:true})} // the Sheet was busy: carry on, and tell it again later
         catch(e){Store.queue({...msg,late:true})} // no signal: carry on, and tell the Sheet later
       }
       show(question,date);
@@ -535,7 +538,9 @@
   function question(date){
     const q=Store.quiz(num,date),i=q.ans.length;
     if(i>=q.qs.length)return result(date);
-    const cur=q.qs[i],last=i===q.qs.length-1,w=word.get(cur.n);
+    const cur=q.qs[i],last=i===q.qs.length-1,w=word.get(cur.n),was=(q.undo||[])[i];
+    // back: the last answer is taken off (and shown again on its question), as nothing is sent to the Sheet until the end
+    const back=i>0&&button('mini qback',t('prevQ'),()=>{const Q=Store.quiz(num,date);if(!Q||Q.done||Q.ans.length!==i)return show(question,date);(Q.undo=Q.undo||[])[i-1]=Q.ans.pop();Store.saveQuiz(num,date,Q);show(question,date)});
     const answer=a=>{
       if(Store.quiz(num,date).ans.length!==i)return show(question,date); // already answered in another tab
       q.ans.push(a);if(q.ans.length===q.qs.length)finish(date,q);
@@ -551,11 +556,11 @@
       for(const[k,v]of[['autocorrect','off'],['autocapitalize','none'],['lang','en'],['aria-label',t('typeIt')]])inp.setAttribute(k,v);
       inp.dataset.focus='';inp.placeholder=t('typeIt');
       const go=Object.assign(el('button','main',t(last?'finish':'next')),{type:'submit',disabled:true});
-      inp.oninput=()=>{go.disabled=!inp.value.trim()};
+      inp.oninput=()=>{go.disabled=!inp.value.trim()};if(was){inp.value=was;go.disabled=false}
       const slots=C.slots(w),count=t('letters',{n:C.letters(w)});
       const hint=el('p','slots',slots.map(c=>el('span',c==='_'?'gap':'',c===' '?' ':c==='_'?'':c)));
       hint.setAttribute('aria-label',slots.join('').replace(/_.*/,'')+'…, '+count);
-      const form=el('form','card typing',count10(),el('div','split',el('div','',el('h1','',t('typeIt')),meanings(w)),
+      const form=el('form','card typing',count10(),back,el('div','split',el('div','',el('h1','',t('typeIt')),meanings(w)),
         el('div','',hint,el('p','soft mid count',count),inp,go,Keys.make(inp,lang),button('plain',t('skip'),()=>answer('')))));
       form.onsubmit=e=>{e.preventDefault();if(inp.value.trim())answer(inp.value.trim())};
       return el('div','quiz',form,top);
@@ -568,7 +573,8 @@
       opts.forEach(o=>{const on=o===e.currentTarget;o.classList.toggle('on',on);o.setAttribute('aria-pressed',on)});
     }));
     const en=el('p','en',a,gap,b);en.lang='en';const ja=el('p','ja',s.ja);ja.lang='ja';
-    return el('div','quiz',el('div','card',count10(),el('div','split',el('div','say',el('h1','',t('pick')),en,ja),el('div','',el('div','choices',opts),go))),top);
+    if(was!=null){const k=cur.c.indexOf(was);if(k>=0)setTimeout(()=>opts[k].click())} // the answer given before going back
+    return el('div','quiz',el('div','card',count10(),back,el('div','split',el('div','say',el('h1','',t('pick')),en,ja),el('div','',el('div','choices',opts),go))),top);
   }
   // sends what is waiting, and updates the line on the results page once it has gone
   const send=()=>Store.flush().then(()=>{const p=root.querySelector('.sent');if(p&&p.dataset.id&&!Store.waiting(p.dataset.id))p.textContent=t('saved')});

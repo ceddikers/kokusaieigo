@@ -570,3 +570,6 @@ h1,h2,h3,p,.tag,.sent,.score{text-wrap:balance}:lang(ja) :is(h1,h2,h3,p,.tag,.se
 .day.far{display:none}
 .ribbon.all .day.far,.land .day.far{display:flex}
 .land .dayhead .more{display:none}
+
+/* the quiz's back button: top right of the question card, across from the question number */
+.quiz .qback{position:absolute;top:-.8rem;right:1.2rem;z-index:2;padding:.15rem .7rem;font-size:.85rem;min-height:0}
