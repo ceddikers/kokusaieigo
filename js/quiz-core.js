@@ -1,11 +1,12 @@
 'use strict';
 // The daily quiz's rules, with no page code, so tools/test.js can check them.
 const QuizCore=(()=>{
-  const FIRST='2026-12-25',LAST='2027-01-07';
-  // the words of each quiz day, in order from 12/25: words 1001-1400 in six parts, then in hundreds twice
-  const RANGES=[[1001,1061],[1062,1130],[1131,1197],[1198,1257],[1258,1330],[1331,1400],[1001,1100],[1101,1200],[1201,1300],[1301,1400],[1001,1100],[1101,1200],[1201,1300],[1301,1400]];
+  const FIRST='2026-12-22',LAST='2027-01-10';
+  // the words of each quiz day, in order from 12/22: all 1000 words, 401-1400, in the book's twenty parts (one a day)
+  const RANGES=[[401,443],[444,490],[491,537],[538,583],[584,626],[627,670],[671,710],[711,755],[756,799],[800,842],
+    [843,881],[882,923],[924,966],[967,1000],[1001,1061],[1062,1130],[1131,1197],[1198,1257],[1258,1330],[1331,1400]];
   const QUIZ=15,TYPED=8; // questions in a quiz, and how many of them are typed (the rest fill a blank)
-  const days=[];for(let t=Date.UTC(2026,11,25);t<=Date.UTC(2027,0,7);t+=864e5)days.push(new Date(t).toISOString().slice(0,10));
+  const days=[];for(let t=Date.UTC(2026,11,22);t<=Date.UTC(2027,0,10);t+=864e5)days.push(new Date(t).toISOString().slice(0,10));
   // quiz days done in a row, counting back from date (date itself counts if done)
   const streak=(date,done)=>{let n=0;for(let i=days.indexOf(date);i>=0&&done(days[i]);i--)n++;return n};
   // repeatable random numbers from a text seed
@@ -30,10 +31,10 @@ const QuizCore=(()=>{
     const pick=shuffle(words.filter(w=>w.n>=a&&w.n<=b&&sent.has(w.n)),r).slice(0,QUIZ);
     return pick.slice(0,TYPED).map(w=>({k:'type',n:w.n})).concat(pick.slice(TYPED).map(w=>({k:'blank',n:w.n,c:shuffle([w.n,...sent.get(w.n).x],r)})));
   }
-  // practice is on the next quiz's words: before 12/25 the first day's, and once today's quiz is done the next day's
+  // practice is on the next quiz's words: before 12/22 the first day's, and once today's quiz is done the next day's
   function practiceRange(date,quiz){
-    let i=date<FIRST?0:days.indexOf(date);if(i<0)return[1001,1400];
-    if(quiz&&(quiz.done||quiz.fin))i++;return RANGES[i]||[1001,1400];
+    let i=date<FIRST?0:days.indexOf(date);if(i<0)return[401,1400];
+    if(quiz&&(quiz.done||quiz.fin))i++;return RANGES[i]||[401,1400];
   }
   // Capitals, extra spaces, hyphens and full-width letters are forgiven. Spelling is not.
   const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s\-‐-―−ー_]+/g,'');

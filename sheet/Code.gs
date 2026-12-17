@@ -39,7 +39,7 @@ function addRow(s, row, num) {
 
 function quizDays() {
   var out = [];
-  for (var t = Date.UTC(2026, 11, 25); t <= Date.UTC(2027, 0, 7); t += 864e5) out.push(new Date(t).toISOString().slice(0, 10));
+  for (var t = Date.UTC(2026, 11, 22); t <= Date.UTC(2027, 0, 10); t += 864e5) out.push(new Date(t).toISOString().slice(0, 10));
   return out;
 }
 function students() {
@@ -75,7 +75,7 @@ function setup() {
   progress();
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 13 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 14 }); }
 
 function doPost(e) {
   var m;

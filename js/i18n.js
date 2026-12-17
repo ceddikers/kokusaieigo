@@ -52,7 +52,7 @@ const TEXT={
  warn:["Once you start, you can't start again today. There is no time limit.",'一度始めると、今日はやり直せません。制限時間はありません。'],
  go:['Start now','始める'],back:['Not yet','まだ'],
  wait:['One moment…','少し待ってください…'],
- before:['The first quiz is on December 25.','最初の小テストは12月25日です。'],
+ before:['The first quiz is on December 22.','最初の小テストは12月22日です。'],
  after:['The daily quizzes are finished. Well done!','毎日の小テストは終わりました。おつかれさまでした！'],
  doneToday:['Done! {s} out of 15. Practice is open for the next words: {r}.','終わりました！15問中{s}問正解。次の単語 {r} の練習ができます。'],
  elsewhere:["Today's quiz was already started on another device with this number.",'この番号では、今日の小テストがすでに別の端末で始められています。'],

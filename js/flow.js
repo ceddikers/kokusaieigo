@@ -87,7 +87,7 @@ const Flow=(()=>{
   function walk(root){
     if(still)return;
     const h=root.querySelector('.walker'),p=h&&h.parentNode;if(!p)return;
-    const d=p.clientWidth/10;
+    const d=p.clientWidth/p.querySelectorAll('i').length; // one stone's width apart
     if(parseFloat(h.style.left)>0)play(h,[{transform:`translateX(${-d}px)`},{transform:`translate(${-d/2}px,-26px)`},{transform:'none'}],300,{easing:'ease-in-out'});
   }
   return{leave,walk};

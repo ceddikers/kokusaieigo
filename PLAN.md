@@ -1,6 +1,6 @@
 # Eigo Tango review game: build plan
 
-Winter vacation homework for words 401–1400. Goes live **2026-12-25**. Written 2026-12-14, updated the same day
+Winter vacation homework for words 401–1400. Goes live **2026-12-22**. Written 2026-12-14, updated the same day
 with your answers.
 
 **Progress (12/14):** word data cleaned; daily quiz page working in English and Japanese, on phones, tablets and
@@ -36,11 +36,11 @@ The page is in English, with a button that switches every instruction to Japanes
 
 ## 3. The daily quiz
 
-**Quiz days:** every day from Friday 12/25 to Thursday 1/7, weekends included. That is 14 days. The quiz on 1/1
-is optional: it is there to take, but the `Summary` tab marks that day as optional, not missing.
+**Quiz days (changed 2026-12-17):** every day from Tuesday 12/22 to Sunday 1/10, weekends included. That is 20 days,
+one for each part of the book's word plan. 1/1 is a normal day.
 Practice never closes, during the vacation or after it.
 
-- **10 words a day:** 5 typed, 5 fill-in-the-blank.
+- **15 questions a day:** 8 typed, 7 fill-in-the-blank.
 - **Typed half:** the Japanese meaning is shown and they type the English word.
   - Capital letters, extra spaces and full-width letters are forgiven. Spelling is not.
   - The first letter and the number of letters are shown. Without this, many meanings fit two words
@@ -48,19 +48,20 @@ Practice never closes, during the vacation or after it.
   - Phone autocorrect and word suggestions are switched off for the box.
 - **Blank half:** an English sentence with a blank, the Japanese translation beside it, and 4 words from the list
   to choose from. The 3 wrong choices are the same part of speech and close in meaning where possible.
-- **Which words (set 2026-12-15):** words 1001-1400 only. Each quiz day has its own words: 12/25 1001-1061, 12/26 1062-1130,
-  12/27 1131-1197, 12/28 1198-1257, 12/29 1258-1330, 12/30 1331-1400, then in hundreds twice (12/31 1001-1100 ...
-  1/7 1301-1400). The quiz is 15 of that day's words (8 typed, 7 fill-in), a different pick for each student. 1/1 is a
-  normal day. Practice is on the next quiz's words: before 12/25 the 12/25 words, and finishing a quiz opens the next
-  day's. Teachers (0001 Bill, 0002 Ando, 0003 Ikemoto) take the quiz from their teacher page at any time.
-  A word could come up twice for one student on different days, but with 140 words drawn from 1,000 that is uncommon.
+- **Which words (set 2026-12-17):** all 1,000 words, 401-1400, in the book's twenty parts, one part a day:
+  12/22 401-443, 12/23 444-490, 12/24 491-537, 12/25 538-583, 12/26 584-626, 12/27 627-670, 12/28 671-710,
+  12/29 711-755, 12/30 756-799, 12/31 800-842, 1/1 843-881, 1/2 882-923, 1/3 924-966, 1/4 967-1000,
+  1/5 1001-1061, 1/6 1062-1130, 1/7 1131-1197, 1/8 1198-1257, 1/9 1258-1330, 1/10 1331-1400.
+  The quiz is 15 of that day's words (8 typed, 7 fill-in), a different pick for each student. Each day's words are
+  new, so no word comes up twice. Practice is on the next quiz's words: before 12/22 the 12/22 words, and finishing
+  a quiz opens the next day's. Teachers (0001 Bill, 0002 Ando, 0003 Ikemoto) take the quiz from their teacher page at any time.
 - **Once a day:**
   - The day changes at midnight on the student's own device clock.
   - The quiz is locked the moment it is **started**, so closing the page halfway does not give a fresh try.
   - The lock is kept on the device and in the Sheet, so a second phone does not give a second try.
   - Every attempt is logged with a time, so anything odd shows up in the Sheet.
 - **After the quiz:** score, the right answers for anything missed, then the door to practice opens.
-- After 1/7 there is no quiz, and practice is open straight away.
+- After 1/10 there is no quiz, and practice is open straight away (on all 1,000 words).
 
 ## 4. The sentences (the biggest job)
 
@@ -243,7 +244,7 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   logs the time of every attempt, but it can't tell who was holding the phone.
 - **Each student has their own words each day,** so classmates can't share answers.
 - The word list would be readable by anyone with the link. It is already public on the site it came from.
-- Fourteen quiz days cover 140 of the 1,000 words. Practice is what covers the rest.
+- Twenty quiz days ask 300 of the 1,000 words (15 from each day's part). Practice is what covers the rest.
 - **The character creator and boss animations are a lot of art for an 11-day build.** If time gets tight, the
   cut order is: fewer unlockable outfits first, then fewer ordinary monsters, then second moves on early bosses.
   The quiz, the Sheet and the sentences are never cut.
@@ -257,11 +258,11 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 | 12/18–21 | Practice mode: streak and timer, upgrades, skills, area 1 monsters and bosses with their moves. | Play it, say what feels off |
 | 12/22 | Leaderboard, summary tab, saving across devices, Japanese text. | Check the Japanese |
 | 12/23 | Tests on real phones with test numbers. Boss difficulty tuned. Fixes. | Try it on your phone |
-| 12/24 | Put it on GitHub Pages. Clear test data. Final link. | Share the link on 12/25 |
+| 12/21 | Put it on GitHub Pages. Clear test data. Final link. | Share the link on 12/22 |
 
 ## 14. Decided
 
-- Quiz every day, 12/25 to 1/7, weekends included. 1/1 is optional. Practice never ends.
+- Quiz every day, 12/22 to 1/10, weekends included. Practice never ends.
 - One body type for the character.
 - Number only, no PIN.
 - Leaderboard shows student numbers.
@@ -350,7 +351,7 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   - Not before 12/25. Decided: the leaderboard keeps student numbers, so nicknames are for fun, not for hiding who is who.
 
 ## 12/15 evening: quiz first, hints, keyboard, test students
-- **Quiz first (your wish):** on quiz days (12/25–1/7), until today's quiz is done, Practice, the Square, Ranking, Words and My look are
+- **Quiz first (your wish):** on quiz days (12/22–1/10), until today's quiz is done, Practice, the Square, Ranking, Words and My look are
   greyed and locked with a padlock; a line says "Take today's quiz first." Messages still open. Teachers are never locked.
 - **Hint:** after two misses in a row, a small Hint button shows (practice and the square games). Choices: two wrong ones are crossed out.
   Typed words: two more letters show. Its place is kept when hidden, so nothing moves.

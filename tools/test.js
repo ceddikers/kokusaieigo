@@ -3,7 +3,8 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),A=require('assert')
 const C=require('../js/quiz-core.js'),W=require('../js/words.js'),S=require('../js/sentences.js');
 const by=n=>W[n-401];let n=0;const ok=(name,f)=>{f();n++;console.log('ok  '+name)};
 ok('1000 words, 401-1400, in order',()=>{A.equal(W.length,1000);W.forEach((w,i)=>A.equal(w.n,401+i))});
-ok('14 quiz days',()=>{A.equal(C.days.length,14);A.equal(C.days[0],C.FIRST);A.equal(C.days[13],C.LAST)});
+ok('20 quiz days, 12/22 to 1/10, one book part each, covering 401-1400 once',()=>{A.equal(C.days.length,20);A.equal(C.RANGES.length,20);A.equal(C.days[0],'2026-12-22');A.equal(C.days[0],C.FIRST);A.equal(C.days[19],C.LAST);A.equal(C.LAST,'2027-01-10');
+  C.RANGES.forEach(([a,b],i)=>{A(b-a+1>=15,i);A.equal(a,i?C.RANGES[i-1][1]+1:401)});A.equal(C.RANGES[19][1],1400)});
 ok('student numbers',()=>{
   const g=[];for(let i=0;i<10000;i++){const s=String(i).padStart(4,'0');if(C.validNumber(s))g.push(s)}
   A.equal(g.length,123);A(!g.includes('1225')&&!g.includes('1331')&&!g.includes('1337')&&g.includes('1224'));A(g.includes('0001')&&g.includes('0003')&&!g.includes('0004')&&!g.includes('0000')&&C.isTest('0002')&&!C.isTest('1101')&&g.includes('1101')&&g.includes('1340')&&!g.includes('1100')&&g.includes('1141')&&g.includes('1341')&&!g.includes('1142')&&C.isTry('1241')&&!C.isTry('1140')&&!C.isTest('1141'))});
@@ -38,7 +39,7 @@ const{G,tabs,cache}=require('./fake-sheet.js')();
 const send=m=>G.doPost({postData:{contents:JSON.stringify(m)}});
 const st=(num,id,x={})=>({act:'start',num,id,date:'2026-12-26',hour:9,at:'2026-12-26T00:00:00Z',...x});
 const fi=(num,id,good)=>({...st(num,id),act:'finish',items:Array.from({length:15},(_,i)=>({w:'debate',ok:i<good,a:'=1+1'}))});
-const cell=num=>tabs.Summary.c.find(r=>r[0]===num)[2];
+const cell=num=>tabs.Summary.c.find(r=>r[0]===num)[C.days.indexOf('2026-12-26')+1]; // the 12/26 column
 G.setup();G.setup();
 ok('sheet: start, then finish, fills one row and the summary',()=>{
   A(send(st('1101','attempt-aaaa')).ok);A.equal(cell(1101),'started');
