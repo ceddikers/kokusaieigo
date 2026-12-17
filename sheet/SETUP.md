@@ -15,7 +15,17 @@ A school account may not offer "Anyone". If so, use a personal Google account fo
 If `Code.gs` changes later: paste the new one in, then **Deploy → Manage deployments → pencil → New version**.
 That keeps the same link.
 
-Check it worked: open the web app link in a browser. It shows `"version":16`.
+Check it worked: open the web app link in a browser. It shows `"version":17`.
+
+Colours and the Dashboard: running **setup** (again) colours the tabs and makes the Dashboard. It never touches results, and it is
+safe to run any time, also after sorting a tab. To redo only the colours and the Dashboard, run **decorate**.
+- Summary: 12–15 right in greens (15 darkest), 11–0 in reds that grow darker as the score drops, grey for a missed day, yellow for
+  started but not finished, today's date in blue. Row 1 is each day's average; after the days, each student's Done, Average,
+  Passed (12+) and Missed.
+- Daily: the same score colours, right answers in green, wrong ones in red, second tries in orange.
+- Progress tabs: words mastered in greens, stage in blues.
+- Dashboard (the first tab): today at a glance, each day class by class with the pass rate, a chart of each class's average,
+  a chart of the pass rate, and the top ten of each year by words mastered.
 
 Teachers: 0001 Bill, 0002 Ando, 0003 Ikemoto, 0004 Fong, 0005 Iwasaki, 0006 Jonathan. 0007 and 0008 are kept for teachers still
 to come and can't sign in. To open one, write the name in `TEACHER_NAMES` here and in `TEACHERS` in `js/quiz-core.js`.

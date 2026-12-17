@@ -71,23 +71,145 @@ function setup() {
   var s = ss.getSheetByName('Summary') || ss.insertSheet('Summary');
   var days = quizDays(), nums = students();
   s.getRange(1, 1, 2, days.length + 1).setValues([
-    [''].concat(days.map(function () { return ''; })),
+    ['Average'].concat(days.map(function () { return ''; })),
     ['Student'].concat(days.map(function (x) { var p = x.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }))
   ]).setFontWeight('bold');
   s.getRange(2, 2, 1, days.length).setNumberFormat('m/d');
-  s.getRange(3, 1, nums.length, 1).setValues(nums.map(function (n) { return [n]; }));
+  // the numbers only go in once: after that the tab may have been sorted, and writing them again would put scores beside the wrong student
+  if (s.getLastRow() < 3 || s.getRange(3, 1).getValues()[0][0] === '') s.getRange(3, 1, nums.length, 1).setValues(nums.map(function (n) { return [n]; }));
   s.setFrozenRows(2);
   s.setFrozenColumns(1);
-  var grid = s.getRange(3, 2, nums.length, days.length);
-  s.setConditionalFormatRules([
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(B3="",B$2<TODAY())').setBackground('#f4c7c3').setRanges([grid]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=B3="started"').setBackground('#fce8b2').setRanges([grid]).build()
-  ]);
   progress();
   progress(SECOND_TAB);
+  decorate();
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 16 }); }
+// ---- colours, totals and the Dashboard. Run by setup(); safe to run again on its own (it only redoes the colours,
+// formulas and charts, never results). Formulas only go where the script never writes: row 1 and the columns after the days.
+// Scores: 12-15 pass, in greens from light to dark; 11-0 in reds that grow darker as the score drops.
+var PASS = 12;
+var GREENS = { 12: '#d4efc9', 13: '#9bd88d', 14: '#57b85e', 15: '#1e7d34' };
+function scoreColour(n) { // [background, text]
+  if (n >= PASS) return [GREENS[n], n === 15 ? '#ffffff' : '#0b3d17'];
+  var t = (PASS - 1 - n) / (PASS - 1), a = [249, 211, 207], b = [127, 29, 29]; // 11 light pink … 0 deep red
+  var hex = '#' + a.map(function (x, i) { return ('0' + Math.round(x + (b[i] - x) * t).toString(16)).slice(-2); }).join('');
+  return [hex, n <= 4 ? '#ffffff' : '#5c0d0d'];
+}
+function scoreRules(range) {
+  var out = [];
+  for (var n = 15; n >= 0; n--) {
+    var c = scoreColour(n);
+    out.push(SpreadsheetApp.newConditionalFormatRule().whenNumberEqualTo(n).setBackground(c[0]).setFontColor(c[1]).setRanges([range]).build());
+  }
+  return out;
+}
+// a colour scale: low value → low colour, (mid) → mid colour, high value → high colour
+function scale(range, low, high, mid) {
+  var N = SpreadsheetApp.InterpolationType.NUMBER, r = SpreadsheetApp.newConditionalFormatRule().setRanges([range])
+    .setGradientMinpointWithValue(low[1], N, String(low[0])).setGradientMaxpointWithValue(high[1], N, String(high[0]));
+  if (mid) r.setGradientMidpointWithValue(mid[1], N, String(mid[0]));
+  return r.build();
+}
+function col(n) { var s = ''; for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; }
+function decorate() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), days = quizDays(), D = days.length, nums = students(), N = nums.length;
+  var last = col(D + 1), redGreen = function (r) { return scale(r, [0, '#e67c73'], [15, '#57bb8a'], [11.5, '#ffe599']); };
+
+  // Summary: score colours, grey for a missed day, yellow for started; each day's average in row 1;
+  // for each student, after the days: days done, average, days passed (12+), days missed
+  var s = ss.getSheetByName('Summary'), grid = s.getRange(3, 2, N, D), top = s.getRange(1, 2, 1, D), T = D + 2;
+  top.setFormulaR1C1('=IFERROR(ROUND(AVERAGE(R3C:R' + (N + 2) + 'C),1),"")').setFontWeight('bold').setHorizontalAlignment('center');
+  s.getRange(1, 1).setValue('Average').setFontWeight('bold');
+  s.getRange(2, T, 1, 4).setValues([['Done', 'Average', 'Passed', 'Missed']]).setFontWeight('bold');
+  var days$ = 'R[0]C2:R[0]C' + (D + 1);
+  s.getRange(3, T, N, 1).setFormulaR1C1('=COUNT(' + days$ + ')');
+  s.getRange(3, T + 1, N, 1).setFormulaR1C1('=IFERROR(ROUND(AVERAGE(' + days$ + '),1),"")');
+  s.getRange(3, T + 2, N, 1).setFormulaR1C1('=COUNTIF(' + days$ + ',">=' + PASS + '")');
+  s.getRange(3, T + 3, N, 1).setFormulaR1C1('=COUNTIFS(' + days$ + ',"",R2C2:R2C' + (D + 1) + ',"<"&TODAY())');
+  s.getRange(1, 1, N + 2, T + 3).setHorizontalAlignment('center');
+  s.setColumnWidths(2, D, 46);
+  s.setConditionalFormatRules([
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(B3="",B$2<TODAY())').setBackground('#d9d9d9').setRanges([grid]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=B3="started"').setBackground('#fce8b2').setFontColor('#7a5900').setRanges([grid]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=B$2=TODAY()').setBackground('#e8f0fe').setRanges([s.getRange(2, 2, 1, D)]).build()
+  ].concat(scoreRules(grid), [
+    redGreen(top), redGreen(s.getRange(3, T + 1, N, 1)),
+    scale(s.getRange(3, T + 2, N, 1), [0, '#ffffff'], [D, '#57bb8a']),
+    scale(s.getRange(3, T + 3, N, 1), [0, '#ffffff'], [5, '#e67c73'])
+  ]));
+  s.setTabColor('#57bb8a');
+
+  // Daily: the same score colours, right answers in green and wrong ones in red, second tries in orange
+  var d = ss.getSheetByName('Daily'), qs = d.getRange('I2:W'), rows = d.getRange('A2:H');
+  d.setConditionalFormatRules(scoreRules(d.getRange('D2:D')).concat([
+    SpreadsheetApp.newConditionalFormatRule().whenTextEndsWith('○').setFontColor('#1e7d34').setRanges([qs]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenTextContains('×').setFontColor('#b3261e').setBackground('#fdecea').setRanges([qs]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=ISNUMBER(SEARCH("SECOND TRY",$H2))').setBackground('#fbd3a5').setRanges([rows]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('started').setBackground('#fce8b2').setRanges([d.getRange('E2:E')]).build()
+  ]));
+  d.setTabColor('#4a86e8');
+
+  // Progress (both years): words mastered in greens, stage in blues
+  [progressTab(), progressTab(SECOND_TAB)].forEach(function (p) {
+    p.setConditionalFormatRules([
+      scale(p.getRange('B2:B'), [0, '#ffffff'], [200, '#57bb8a']),
+      scale(p.getRange('C2:C'), [1, '#ffffff'], [150, '#6fa8dc'])
+    ]);
+    p.setTabColor('#8e7cc3');
+  });
+
+  dashboard(ss, days, last);
+}
+
+// The Dashboard tab: today at a glance, each day class by class, two charts and the top ten of each year.
+function dashboard(ss, days, last) {
+  var b = ss.getSheetByName('Dashboard') || ss.insertSheet('Dashboard', 0), D = days.length, end = 3 + D;
+  b.getCharts().forEach(function (c) { b.removeChart(c); });
+  b.clear();
+  var today = 'INDEX(Summary!$B$3:$' + last + ',0,MATCH(TODAY(),Summary!$B$2:$' + last + '$2,0))';
+  b.getRange(1, 1).setValue('Eigo Tango').setFontSize(18).setFontWeight('bold');
+  b.getRange(2, 1).setFormula('=IFERROR("Today: "&COUNT(' + today + ')&" finished, "&COUNTIF(' + today + ',">=12")&" passed (12+), "&COUNTIF(' + today + ',"started")&" started but not finished","No quiz today")')
+    .setFontSize(12);
+  b.getRange(3, 1, 1, 8).setValues([['Day', 'Class 1', 'Class 2', 'Class 3', 'Everyone', 'Finished', 'Passed (12+)', 'Pass rate']]).setFontWeight('bold').setBackground('#1b2550').setFontColor('#ffffff');
+  var f = days.map(function (x, i) {
+    var c = col(i + 2), r = 'Summary!' + c + '$3:' + c, cls = function (k) {
+      var lo = 1000 + k * 100 + 1;
+      return '=IFERROR(ROUND(AVERAGEIFS(' + r + ',Summary!$A$3:$A,">=' + lo + '",Summary!$A$3:$A,"<=' + (lo + 39) + '"),1),"")';
+    };
+    return ['=Summary!' + c + '$2', cls(1), cls(2), cls(3), '=IFERROR(ROUND(AVERAGE(' + r + '),1),"")', '=COUNT(' + r + ')', '=COUNTIF(' + r + ',">=12")',
+      '=IF(F' + (i + 4) + '=0,"",G' + (i + 4) + '/F' + (i + 4) + ')'];
+  });
+  b.getRange(4, 1, D, 8).setFormulas(f).setHorizontalAlignment('center');
+  b.getRange(4, 1, D, 1).setNumberFormat('m/d');
+  b.getRange(4, 8, D, 1).setNumberFormat('0%');
+  var N = SpreadsheetApp.InterpolationType.NUMBER;
+  b.setConditionalFormatRules([
+    scale(b.getRange(4, 2, D, 4), [0, '#e67c73'], [15, '#57bb8a'], [11.5, '#ffe599']),
+    SpreadsheetApp.newConditionalFormatRule().setRanges([b.getRange(4, 8, D, 1)])
+      .setGradientMinpointWithValue('#ffffff', N, '0').setGradientMaxpointWithValue('#57bb8a', N, '1').build()
+  ]);
+  b.insertChart(b.newChart().setChartType(Charts.ChartType.LINE).addRange(b.getRange(3, 1, D + 1, 4)).setPosition(3, 10, 0, 0)
+    .setOption('title', 'Average score, class by class').setOption('vAxis', { minValue: 0, maxValue: 15 }).setOption('width', 560).setOption('height', 300)
+    .setOption('colors', ['#4a86e8', '#e06666', '#f6b26b']).setOption('pointSize', 5).build());
+  b.insertChart(b.newChart().setChartType(Charts.ChartType.COLUMN).addRange(b.getRange(3, 1, D + 1, 1)).addRange(b.getRange(3, 8, D + 1, 1)).setPosition(19, 10, 0, 0)
+    .setOption('title', 'Pass rate (12 or more right)').setOption('vAxis', { minValue: 0, maxValue: 1, format: 'percent' }).setOption('width', 560).setOption('height', 300)
+    .setOption('colors', ['#57bb8a']).setOption('legend', { position: 'none' }).build());
+
+  // the top ten of each year by words mastered (test students and teachers left out)
+  var top = function (tab, row, colN, title) {
+    var t = "'" + tab + "'!", keep = 'ISNUMBER(' + t + 'A2:A),IFERROR(MOD(' + t + 'A2:A,100),41)<>41,' + t + 'B2:B>0';
+    b.getRange(row, colN, 1, 3).setValues([[title, '', '']]).setFontWeight('bold');
+    b.getRange(row + 1, colN, 1, 3).setValues([['Student', 'Words', 'Stage']]).setFontWeight('bold').setBackground('#1b2550').setFontColor('#ffffff');
+    b.getRange(row + 2, colN).setFormula('=IFERROR(ARRAY_CONSTRAIN(SORT(FILTER({' + t + 'A2:A,' + t + 'B2:B,' + t + 'C2:C},' + keep + '),2,FALSE,3,FALSE),10,3),"No one yet")');
+  };
+  top('Progress', end + 2, 1, 'Most words mastered: Year 1');
+  top(SECOND_TAB, end + 2, 5, 'Most words mastered: Year 2');
+  b.setFrozenRows(3);
+  b.setColumnWidths(1, 8, 92);
+  b.setTabColor('#ffd23f');
+}
+
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 17 }); }
 
 function doPost(e) {
   var m;

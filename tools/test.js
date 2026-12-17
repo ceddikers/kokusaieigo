@@ -106,4 +106,11 @@ ok('second-years: their own tab, no quiz, their own messages, counted with their
   A.deepEqual(box('2101'),['Year 2 hello']);A(box('1102').includes('Year 1 quiz!')&&!box('1102').includes('Year 2 hello'));
   cache.clear();two({act:'peek',num:'2101',idle:0});send({act:'peek',num:'1102',idle:0});send({act:'peek',num:'1103',idle:0});
   A.equal(two({act:'peek',num:'2101',idle:0}).count,1);A.equal(send({act:'peek',num:'1102',idle:0}).count,2);A.equal(send({act:'peek',num:'0001',idle:0}).count,4)});
+ok('setup again: colours, totals and the Dashboard leave results, the leaderboard and the quiz check as they were',()=>{
+  const before=JSON.stringify(tabs.Summary.c.slice(2)),b1=JSON.stringify(send({act:'board',num:'0001'}));cache.clear();
+  G.setup();A.equal(JSON.stringify(tabs.Summary.c.slice(2)),before);A.equal(tabs.Summary.c[0][0],'Average');A(tabs.Dashboard);
+  cache.clear();A.equal(JSON.stringify(send({act:'board',num:'0001'})),b1);A(send({act:'today',num:'0001',date:'2026-12-26'}).ok);
+  G.decorate();A.equal(JSON.stringify(tabs.Summary.c.slice(2)),before); // and on its own, again
+  A.deepEqual([15,12,11,0].map(G.scoreColour),[['#1e7d34','#ffffff'],['#d4efc9','#0b3d17'],['#f9d3cf','#5c0d0d'],['#7f1d1d','#ffffff']]);
+  A.equal(G.col(1)+G.col(21)+G.col(27),'AUAA')});
 console.log(n+' checks passed');
