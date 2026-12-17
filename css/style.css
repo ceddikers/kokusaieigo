@@ -5,7 +5,9 @@
 *{box-sizing:border-box}
 :root{--ink:#070b22;--night:#141f55;--soft:#c3d2f6;--snow:#fff;--cyan:#62d3ff;--red:#e8305a;--gold:#ffd43f;--bad:#ff9aac;--px:.19rem}
 html{background:#0a0f2c;height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;height:100%;overflow:hidden;color:#fff;font:600 1.06rem/1.5 ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN","M PLUS Rounded 1c",system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body{margin:0;height:100%;overflow:hidden;color:#fff;font:600 1.06rem/1.5 "Eigo","Eigo JP",ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN","M PLUS Rounded 1c",system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  font-variant-numeric:tabular-nums;line-break:strict;font-synthesis:none} /* numbers keep their width as they count up; Japanese lines never start with a small ゃ or 、 */
+p{text-wrap:pretty}
 canvas{image-rendering:pixelated;display:block}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
@@ -145,13 +147,15 @@ main>*{min-height:0;min-width:0}
 .pick:before{content:"";position:absolute;inset:0;z-index:-1;border:solid transparent;border-width:calc(var(--px)*2);border-image:var(--f-slot) 16 fill/calc(var(--px)*2) stretch}
 .pick.on{color:var(--ink);font-weight:800}.pick.on:before{border-width:calc(var(--px)*3) calc(var(--px)*3) calc(var(--px)*4);border-image:var(--f-cyan) 24 24 32 fill/calc(var(--px)*3) calc(var(--px)*3) calc(var(--px)*4) stretch}
 @media (hover:hover){.pick:hover:enabled:before{filter:brightness(1.3)}}
-.pick .hero{flex:none;width:auto;height:3.1rem}.pick.locked{cursor:default;color:#b4c2ec;font-size:.76rem}.pick.locked .hero{filter:brightness(0) opacity(.55);height:2.5rem}
+.pick .hero{flex:0 1 auto;min-height:1.5rem;width:100%;height:3.1rem;object-fit:contain} /* gives up a little height when the name needs two lines */
+.pick{container-type:inline-size}.pick .name{max-width:100%;font-size:min(1em,calc((100cqw - .5rem)/var(--n,8)));word-break:keep-all;overflow-wrap:anywhere;line-break:strict}.pick.locked{cursor:default;color:#b4c2ec;font-size:.76rem}.pick.locked .hero{filter:brightness(0) opacity(.55);height:2.5rem}
 .pick.more{color:var(--cyan);font-weight:800;font-size:.9rem}.pick.more b{font-size:1.15rem;color:#fff}
 .swatch{width:2.5rem;height:2.1rem;box-shadow:inset 0 0 0 .19rem var(--ink),inset 0 -.5rem 0 .1rem rgba(0,0,0,.22)}
 .land .creator{grid-template:auto minmax(0,1fr) auto/minmax(0,.75fr) minmax(0,1fr);gap:.8rem 1.4rem;padding:1.4rem}
 .land .creator .spot{grid-area:1/1/4/2}.land .creator .big-hero{height:min(80%,21.75rem);bottom:12%}.land .creator .tabs{grid-area:1/2}.land .creator .grid{grid-area:2/2;height:auto;overflow:hidden;align-content:start}.land .creator .main{grid-area:3/2}.land .tab{font-size:1rem}
 .land:not(.squat) .grid{grid-auto-rows:6.6rem}.land:not(.squat) .pick{font-size:.95rem}.land:not(.squat) .pick .hero{height:4.1rem}
 .squat .creator{padding:.8rem 1rem .9rem;gap:.5rem 1rem;grid-template-columns:minmax(0,.6fr) minmax(0,1fr)}.squat .tab{min-height:2.4rem}.squat .creator .main{min-height:2.9rem;font-size:1.15rem}.squat .creator .band .word{display:none}
+.land .creator .grid{grid-auto-rows:minmax(0,5.3rem)}.land:not(.squat) .creator .grid{grid-auto-rows:minmax(0,6.6rem)} /* rows give up height rather than hide under the button */
 
 /* ---- ready? */
 .ready{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:.4rem}
@@ -170,7 +174,8 @@ main>*{min-height:0;min-width:0}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
 .choice{display:flex;align-items:center;gap:.5rem;min-height:4rem;padding:.2rem .6rem .6rem;font-size:1.18rem;text-align:left}
 .choice .lab{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.2;text-align:center;padding-right:.3rem}
-.choice:has(.word){container-type:inline-size}.choice .word{overflow-wrap:normal;padding:0;font-size:min(1em,calc((100cqw - 1.85rem)/var(--n)/.56))}.choice:has(.long){padding-left:.4rem;padding-right:.35rem;gap:.25rem}.choice:has(.long) .key{width:1.5rem}
+.choice:has(.word),.choice:has(.ja){container-type:inline-size}
+.choice .ja{word-break:keep-all;overflow-wrap:anywhere;line-break:strict;font-size:max(.8em,min(1em,calc((100cqw - 2.2rem)/var(--n))))}.choice .word{overflow-wrap:normal;padding:0;font-size:min(1em,calc((100cqw - 1.85rem)/var(--n)/.56))}.choice:has(.long){padding-left:.4rem;padding-right:.35rem;gap:.25rem}.choice:has(.long) .key{width:1.5rem}
 .key{flex:none;display:grid;place-items:center;width:1.65rem;height:1.65rem;font-size:1rem;font-weight:900;color:var(--ink);background:var(--k,#8ce4ff);box-shadow:inset 0 -.2rem 0 rgba(0,0,0,.22),0 0 0 .13rem var(--ink)}
 .k1{--k:#ffd43f}.k2{--k:#7be3a0}.k3{--k:#ffa3c4}
 .choice.on,.choice.good{--f:var(--f-cyan);color:var(--ink)}
@@ -209,6 +214,7 @@ main>*{min-height:0;min-width:0}
 .stars{display:flex;justify-content:center;align-items:flex-end;gap:.6rem;margin-bottom:.2rem}.stars canvas{width:3.25rem;height:2.75rem}.stars canvas:nth-child(2){width:4.06rem;height:3.44rem;margin-bottom:.3rem}
 .stars canvas.lit{animation:pop .45s backwards}.stars canvas:nth-child(1){animation-delay:.3s}.stars canvas:nth-child(2){animation-delay:.55s}.stars canvas:nth-child(3){animation-delay:.8s}
 .reward{margin:.5rem auto .3rem;display:grid;gap:.3rem;justify-items:center;font-size:.98rem;line-height:1.35}.reward p{display:flex;align-items:center;gap:.4rem;margin:0}.reward .icon{width:1.2rem;height:1.2rem;flex:none}.reward .gold-line b{color:var(--gold);font-size:1.15rem}
+.reward .gold-line{display:block;text-align:center;text-wrap:balance}.reward .gold-line .icon{display:inline-block;vertical-align:-.22em;margin-right:.35rem} /* the coin stays at the start of the words, even when they take two lines */
 .result .center .pop{font-size:1.75rem}.score{font-size:1.35rem;font-weight:900;color:var(--gold)}.sent{font-size:.95rem;line-height:1.4}
 .review{display:flex;flex-direction:column;gap:.4rem}.misses{flex:1;min-height:0;overflow-y:auto}.miss:not(.at){display:none}
 .miss h3{display:inline;font-size:1.35rem;margin-right:.8rem}.yours{display:inline;color:var(--bad);font-size:1rem}.miss .meanings li{font-size:1.1rem;padding:0}.miss .small{font-size:1.05rem;line-height:1.45;margin-top:.2rem}
@@ -219,6 +225,7 @@ main>*{min-height:0;min-width:0}
 .land .result:not(:has(.review))>.center{grid-area:1/2/3/4;align-self:center}.land .result:not(:has(.review))>.spot{grid-area:1/1/4/2}
 .land:not(.squat) .miss h3{font-size:1.75rem}.land:not(.squat) .miss .meanings li{font-size:1.25rem}.land:not(.squat) .miss .small{font-size:1.15rem}
 .squat .result>.spot{display:none}.squat .result>.center{grid-area:1/1/4/2;align-self:stretch;display:flex;flex-direction:column;justify-content:center}.squat .result>.review{padding:1rem 1.1rem}
+@media (max-height:440px){.land .result{gap:.5rem .9rem}.land .result>.center{font-size:.9em}} /* low landscape: the left column must not push the buttons off the bottom */
 
 /* ---- practice: the fight, the question, then abilities and upgrades */
 .practice{display:grid;grid-template:minmax(0,clamp(10.8rem,var(--page,100dvh) - 29.9rem,min(17rem,54vw))) minmax(0,1fr) auto auto/minmax(0,1fr);gap:.5rem}
@@ -322,14 +329,16 @@ main>*{min-height:0;min-width:0}
 /* ---- my words: the leaderboard's frame, one word a line */
 .book .groups{grid-template-columns:repeat(3,minmax(0,1fr))}
 .words-list{position:relative}.words-list>[hidden]{display:none}
-.words-list li{gap:.7rem;padding:0 .6rem}.words-list .w{flex:none;font-size:1.12rem;font-weight:800}
-.words-list .m{flex:1;min-width:0;font-size:.95rem;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.words-list li{gap:.7rem;padding:0 .6rem}.words-list .wm{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.18} /* the word, and its meaning under it with the whole row's width */
+.words-list .w{font-size:1.1rem;font-weight:800}
+.words-list .m{font-size:.9rem;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .words-list .st{flex:none;color:var(--gold);font-size:1rem;letter-spacing:.05em;white-space:nowrap}
 .book .spot .big-hero{height:min(100%,10.5rem)}.land .book .spot .big-hero{height:min(80%,21.75rem)}
 .tiles:has(>:nth-child(4)) .row{font-size:.95rem}.tiles:has(>:nth-child(4)){gap:.45rem}
 .board.book{grid-template-rows:minmax(0,7.5rem) minmax(0,1fr)}.land .board.book{grid-template-rows:minmax(0,1fr)}.book .spot .big-hero{height:min(100%,7.5rem)}
 
 .title .card .back{position:absolute;bottom:calc(100% + .3rem);right:.4rem;z-index:2;font-size:.95rem;padding:.35rem .8rem .5rem}
+@media (max-height:440px){.land .title .card .back{bottom:auto;top:0;right:calc(100% + .5rem)}} /* low landscape: the settings buttons sit above the card */
 .title .way{display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.8rem 1rem 1.05rem}.title .way b{font-size:1.6rem}.title .way small{font-size:1rem;font-weight:700;opacity:.92}
 
 .spot .online{position:absolute;top:.5rem;left:.5rem;z-index:3;display:flex;align-items:center;gap:.4rem;font-size:.9rem;padding:.3rem .7rem .45rem}
@@ -345,7 +354,7 @@ main>*{min-height:0;min-width:0}
 .teach .card .main small{display:block;font-size:.78rem;font-weight:700;opacity:.9;margin-top:.15rem}
 
 .spot .mailbtn{position:absolute;top:.5rem;right:.5rem;z-index:3;display:flex;align-items:center;gap:.35rem;padding:.3rem .65rem .45rem}.mailbtn .icon{width:1.4rem;height:1.4rem}
-.land .home .spot .mailbtn{right:auto;left:.5rem;top:3.2rem}
+.home .spot .mailbtn{right:auto;left:.5rem;top:3.2rem} /* under the playing count, away from Shop and Square, which grow up the right side on small screens */
 .mailbtn .count{min-width:1.35rem;padding:0 .35rem;border-radius:1rem;background:var(--red);font-size:.9rem;line-height:1.35rem;text-align:center}
 .mailbtn.new .icon{animation:ring 2.4s ease-in-out infinite;transform-origin:50% 10%}
 @keyframes ring{0%,62%,100%{rotate:0deg}68%{rotate:-14deg}76%{rotate:12deg}84%{rotate:-7deg}92%{rotate:4deg}}
@@ -415,7 +424,7 @@ main>*{min-height:0;min-width:0}
 .wear-shop .shop-gold .icon{width:1.2rem;height:1.2rem}
 .wear-shop .tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
 .shop-grid .pick{gap:0;font-size:.74rem;line-height:1.05}.shop-grid .pick .hero{height:2.7rem}
-.shop-grid .pick small{display:flex;align-items:center;gap:.15rem;font-size:.72rem;font-weight:800;white-space:nowrap}
+.shop-grid .pick small{flex:none;display:flex;align-items:center;gap:.15rem;font-size:.72rem;font-weight:800;white-space:nowrap}
 .shop-grid .pick small .icon{width:.8rem;height:.8rem}.shop-grid .cost{color:var(--gold,#ffd23f)}.shop-grid .pick.on .cost{color:#7a4a00}
 .shop-grid .have{color:#7dffa8}.shop-grid .pick.on .have{color:#0d6b35}.shop-grid .how{color:#b4c2ec;font-weight:700}
 .shop-grid .rare{background:radial-gradient(ellipse at 50% 35%,rgba(255,210,63,.28),transparent 70%)}
@@ -430,7 +439,10 @@ main>*{min-height:0;min-width:0}
 .land:not(.squat) .shop-grid .pick .hero{height:3.6rem}.land:not(.squat) .shop-grid .pick{font-size:.85rem}
 .wear-shop .shop-act .main{grid-area:auto}.shop-note{color:#dfe7ff;font-weight:700}
 .shop-grid .pick>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%}
-.wear-shop .tabs,.creator .tabs{grid-template-columns:repeat(6,minmax(0,1fr))}.creator .tab{font-size:.8rem}.land .creator .tab{font-size:.95rem}@media (max-width:380px){.creator .tab,.wear-shop .tab{font-size:.72rem;padding:0 0 .25rem}}.wear-shop .tab{font-size:.8rem}.land .wear-shop .tab{font-size:.95rem}
+/* six tabs in a row: the labels are sized from the row's width, so the longest ("Clothes", "Weapon") always fits */
+.wear-shop .tabs,.creator .tabs{grid-template-columns:repeat(6,minmax(0,1fr));container-type:inline-size}
+.creator .tab,.wear-shop .tab{padding:0 0 .25rem;font-size:min(.85rem,calc((100cqw / 6 - .9rem) / 3.9))}
+.land .creator .tab,.land .wear-shop .tab{font-size:min(.95rem,calc((100cqw / 6 - .9rem) / 3.9))}
 .grid.pet .pick .hero{height:2.6rem}.land:not(.squat) .grid.pet .pick .hero{height:3.4rem}
 
 /* the guided tours (js/tour.js): a spotlight on one thing, and Mochi's speech bubble beside it */

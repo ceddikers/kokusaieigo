@@ -140,6 +140,9 @@ const Practice=(()=>{
     }
 
     // ---- questions
+    // a Japanese meaning on an answer button: shrinks a little to stay on one line, and if it must wrap, only between
+    // its parts (after 、), never in the middle of a word. --n is the longest part's width in characters.
+    const jaLabel=text=>{const e=el('span','lab ja',text),n=Math.max(...text.split(/[、,]/).map(p=>[...p].reduce((a,c)=>a+(c.charCodeAt(0)<0x2000?.55:1),0)));e.style.setProperty('--n',Math.max(4,n).toFixed(2));return e};
     // the text is made to fit again whenever its room changes, as when a keyboard opens. fitted: the height it was made for
     let fitted=false;const fit=()=>{const p=ask.querySelector('.prompt');if(p&&p.clientHeight!==fitted&&fitBox(p))fitted=p.clientHeight},refit=()=>{if(ask.isConnected)fitted=false;else removeEventListener('resize',refit)};addEventListener('resize',refit);
     const clear=()=>{clearTimeout(P.wait)};
@@ -176,7 +179,7 @@ const Practice=(()=>{
         body.append(el('p','slots',QuizCore.slots(P.hint&&!over?{...w,h:Math.min(QuizCore.letters(w)-1,(w.h||1)+2)}:w).map(c=>el('span',c==='_'?'gap':'',c===' '?' ':c==='_'?'':c))));const pad=over?null:Keys.make(inp,lang),f=el('form','typed',inp,go,button('plain',t('skip'),()=>done('')));keys.replaceChildren(...(pad?[pad]:[]));
         f.onsubmit=e=>{e.preventDefault();if(inp.value.trim())done(inp.value.trim())};inp.classList.toggle('good',P.phase==='right');reply.append(f);if(!over)setTimeout(()=>inp.isConnected&&inp.focus({preventScroll:true}));
       }else{
-        const opts=q.c.map((n,i)=>{const b=button('choice k'+i+((q.k==='ej'&&R.brief(word.get(n)).length>7)?' tight':''),[el('span','key',i+1),q.k==='ej'?el('span','lab',R.brief(word.get(n))):wordLabel(word.get(n).w)],()=>done(n));b.lang=q.k==='ej'?'ja':'en';b.disabled=over;if(over&&n===q.n)b.classList.add('good');else if(over&&n===P.given)b.classList.add('bad');return b});
+        const opts=q.c.map((n,i)=>{const b=button('choice k'+i+((q.k==='ej'&&R.brief(word.get(n)).length>7)?' tight':''),[el('span','key',i+1),q.k==='ej'?jaLabel(R.brief(word.get(n))):wordLabel(word.get(n).w)],()=>done(n));b.lang=q.k==='ej'?'ja':'en';b.disabled=over;if(over&&n===q.n)b.classList.add('good');else if(over&&n===P.given)b.classList.add('bad');return b});
         reply.append(el('div','choices',opts));
       }
       function hinted(){
