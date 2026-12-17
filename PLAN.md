@@ -535,3 +535,7 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - **New passives:** Paper cranes, Mochi rabbit (heals) and Snowman buddy (small); Daruma drop, Lion dance, Avalanche and First sunrise
   (big). Their art is in js/passives-more.js, js/big-more.js, js/big-more2.js; the skills' in js/skills-more.js. The passives list
   is sorted by price.
+- **Paced for the whole vacation (12/18):** monsters and bosses now get 19% tougher a stage (was 17%), so progress lasts the 20 days
+  from 12/22 to 1/10. In the simulation, 20 minutes a day at 80% right reaches stage 11 on day 1, 54 on day 7, 79 on day 14 and about
+  95 by 1/10 (area 3 starts at 101); 10 minutes a day at 60% right finishes area 1 (stage 56). A student who never buys upgrades is
+  stuck at the stage 10 boss, so gold has to be spent. The balance tools now play 20 days.

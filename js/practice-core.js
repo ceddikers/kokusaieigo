@@ -15,7 +15,7 @@ const PracticeCore=(()=>{
     if((other.sq.at||0)>(out.sq.at||0))out.sq=other.sq; // the village square: the newer nickname and room
     out.told=[...new Set([...out.told,...other.told])];out.paid=[...new Set([...out.paid,...other.paid])].slice(-30);out.own=[...new Set([...out.own,...other.own])];if(other.spent>out.spent){out.gold=Math.max(0,out.gold-(other.spent-out.spent));out.spent=other.spent} /* gold spent in a shop on the other device stays spent */out.best=Math.max(out.best,other.best);return out;
   }
-  const monsterHp=n=>Math.round(90*Math.pow(1.17,n-1)); // a few right answers each (tools/test-practice.js)
+  const monsterHp=n=>Math.round(90*Math.pow(1.19,n-1)); // a few right answers each (tools/test-practice.js)
   const monsterGold=n=>Math.ceil(6*Math.pow(1.125,n-1));
   const monsterHit=n=>Math.round(20*Math.pow(1.055,n-1));
   // every 10th stage is one boss. It strikes on a timer, and sooner after a wrong answer.
@@ -30,7 +30,7 @@ const PracticeCore=(()=>{
   // who comes out at this stage: the area's boss every 10th stage, otherwise one of its six (the first three only, until its first boss)
   function foe(stage,kills,t,have){const A=AREAS[areaOf(stage,have)-1],at=(stage-1)%AREA_LEN+1;
     if(stage%BOSS_EVERY===0)return A.bosses[(at/BOSS_EVERY-1)%A.bosses.length];return A.kinds[(stage*3+kills*2+t)%(at>BOSS_EVERY?A.kinds.length:3)]} // wait: steps between its attacks, 20 a second
-  const bossHp=n=>Math.round(1470*Math.pow(1.122,n)),bossHit=n=>Math.round(21*Math.pow(1.083,n)),bossGold=10; // fitted with tools/boss-balance.js
+  const bossHp=n=>Math.round(1470*Math.pow(1.141,n)),bossHit=n=>Math.round(21*Math.pow(1.083,n)),bossGold=10; // fitted with tools/boss-balance.js
   const attack=s=>Math.round((5+(s.level-1)*.8)*Math.pow(1.14,s.up.atk)*10)/10;
   const maxHp=s=>Math.round((100+(s.level-1)*3)*Math.pow(1.12,s.up.hp));
   const goldFor=s=>Math.ceil(monsterGold(s.stage)*(1+.15*s.up.gold)*(s.double>0?2:1));

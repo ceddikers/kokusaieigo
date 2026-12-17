@@ -1,4 +1,4 @@
-// node tools/test-practice.js : checks practice mode's rules and plays 14 pretend days to see how fast it grows
+// node tools/test-practice.js : checks practice mode's rules and plays 20 pretend days to see how fast it grows
 const fs=require('fs'),path=require('path'),assert=require('assert'),P=require('../js/practice-core.js'),Q=require('../js/quiz-core.js');
 const read=(f,n)=>new Function(fs.readFileSync(path.join(__dirname,'../js',f),'utf8')+';return '+n)();
 const W=read('words.js','WORDS'),S=read('sentences.js','SENTENCES'),by=new Map(W.map(w=>[w.n,w]));let n=0;const ok=(name,f)=>{f();n++};
@@ -57,4 +57,4 @@ const play=(days,min,good)=>{const s=P.fresh();let streak=0,hp=0,life=P.maxHp(s)
 ok('a right answer hits for 2 times the attack, more with the Answer upgrade, and never beats a new monster alone; old saves get the new parts',()=>{const s=P.fresh();assert.equal(P.answerX(s),2);assert.equal(P.wordHit(s,0),Math.round(P.attack(s)*2*P.mult(0)));
   assert(P.wordHit(s,1)+4*P.plainHit(s)<P.monsterHp(1));s.gold=P.cost(s,'word');assert(P.buy(s,'word'));assert.equal(P.answerX(s),2.25);assert(P.cost(s,'word')>40);
   const o=P.load({up:{atk:3,hp:1,gold:2},charge:{frost:2}});assert.deepEqual(o.up,{atk:3,hp:1,gold:2,word:0});assert.deepEqual(o.charge,{frost:2,cocoa:0,bell:0,blizzard:0,fort:0});assert(P.blizzardHit(o,3)>P.frostHit(o,3))});
-console.log(n+' practice checks passed');for(const[m,g]of[[20,.8],[10,.6]]){const l=play(14,m,g);console.log(`${m} minutes a day, ${g*100}% right:`);[0,2,6,13].forEach(i=>console.log('  '+l[i]))}
+console.log(n+' practice checks passed');for(const[m,g]of[[20,.8],[10,.6]]){const l=play(20,m,g);console.log(`${m} minutes a day, ${g*100}% right:`);[0,2,6,13,19].forEach(i=>console.log('  '+l[i]))}

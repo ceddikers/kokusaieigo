@@ -1,4 +1,4 @@
-// node tools/boss-balance.js : 14 pretend days with bosses: how often each boss is lost to, and how long the training takes
+// node tools/boss-balance.js : 20 pretend days (the whole vacation) with bosses: how often each boss is lost to, and how long the training takes
 const fs=require('fs'),path=require('path'),P=require('../js/practice-core.js'),Q=require('../js/quiz-core.js');const{PASSIVES}=require('../js/passives.js');
 const W=new Function(fs.readFileSync(path.join(__dirname,'../js/words.js'),'utf8')+';return WORDS')();
 // one answer about every 5 seconds (100 steps): three free hits and, if it was right, a word hit. They try a boss again after `rest` answers.
@@ -14,5 +14,5 @@ function play(days,min,good,rest,seed){const r=Q.rng(seed),s=P.fresh(),out={},lo
       if(ok){hit(P.wordHit(s,streak),true);life=Math.min(P.maxHp(s),life+P.maxHp(s)*.04)}else struck();spend()}
     at+=86400e3-min*60e3;log.push(s.stage)}
   return{log,out}}
-for(const[m,g]of[[20,.9],[20,.8],[10,.6]]){const L=[1,2,3,4,5,6].map(i=>play(14,m,g,40,'b'+i));console.log(`\n${m} minutes a day, ${g*100}% right: stage`,[0,2,6,13].map(d=>`day ${d+1}: ${Math.round(L.reduce((a,l)=>a+l.log[d],0)/L.length)}`).join(', '));
+for(const[m,g]of[[20,.9],[20,.8],[10,.6]]){const L=[1,2,3,4,5,6].map(i=>play(20,m,g,40,'b'+i));console.log(`\n${m} minutes a day, ${g*100}% right: stage`,[0,2,6,13,19].map(d=>`day ${d+1}: ${Math.round(L.reduce((a,l)=>a+l.log[d],0)/L.length)}`).join(', '));
   for(let b=10;b<=100;b+=10){const o=L.map(l=>l.out[b]).filter(x=>x&&x.secs);if(o.length)console.log(`  boss ${b}: ${o.length} of ${L.length} beat it, tries ${o.map(x=>x.tries).join(' ')}, trained ${Math.round(o.reduce((a,x)=>a+x.train,0)/o.length/12)} min, first came with health ${Math.round(o.reduce((a,x)=>a+x.hp,0)/o.length)} and word hit ${Math.round(o.reduce((a,x)=>a+x.word,0)/o.length)} (boss ${P.bossHp(b)}, hits ${P.bossHit(b)}), winning fight ${Math.round(o.reduce((a,x)=>a+x.secs,0)/o.length)} s, health left ${Math.round(o.reduce((a,x)=>a+x.left,0)/o.length*100)}%`)}}
