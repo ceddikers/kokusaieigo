@@ -17,7 +17,7 @@ const PracticeCore=(()=>{
     if((other.sq.at||0)>(out.sq.at||0))out.sq=other.sq; // the village square: the newer nickname and room
     out.told=[...new Set([...out.told,...other.told])];out.paid=[...new Set([...out.paid,...other.paid])].slice(-30);out.own=[...new Set([...out.own,...other.own])];if(other.spent>out.spent){out.gold=Math.max(0,out.gold-(other.spent-out.spent));out.spent=other.spent} /* gold spent in a shop on the other device stays spent */out.best=Math.max(out.best,other.best);return out;
   }
-  const monsterHp=n=>Math.round(90*Math.pow(1.19,n-1)); // a few right answers each (tools/test-practice.js)
+  const monsterHp=n=>Math.round(90*Math.pow(1.16,n-1)); // a few right answers each (tools/test-practice.js)
   const monsterGold=n=>Math.ceil(6*Math.pow(1.125,n-1));
   const monsterHit=n=>Math.round(20*Math.pow(1.055,n-1));
   // every 10th stage is one boss. It strikes on a timer, and sooner after a wrong answer.
@@ -40,7 +40,8 @@ const PracticeCore=(()=>{
   // attack speed: steps (1/20 s) between free hits, from 28 down to 10 at the top level
   const SPD_MAX=20,swing=s=>Math.round(28-.9*Math.min(s.up.spd||0,SPD_MAX));
   const goldFor=s=>Math.ceil(monsterGold(s.stage)*(1+.15*s.up.gold)*(s.double>0?2:1));
-  const cost=(s,k)=>k==='spd'&&s.up.spd>=SPD_MAX?Infinity:Math.round({atk:20,spd:30,gold:30,word:40}[k]*Math.pow({atk:1.24,spd:1.3,gold:1.32,word:1.3}[k],s.up[k]||0));
+  const PRICE={atk:[20,1.34],spd:[30,1.4],gold:[30,1.42],word:[40,1.4]}; // each upgrade: first price, and how much more each level costs
+  const cost=(s,k)=>k==='spd'&&s.up.spd>=SPD_MAX?Infinity:Math.round(PRICE[k][0]*Math.pow(PRICE[k][1],s.up[k]||0));
   const mult=streak=>1+Math.min(streak,20)*.1;
   const need=level=>4+level*2;
   // a right answer hits for answerX times the attack (x2, and more with the Answer upgrade), times the streak bonus.
@@ -149,6 +150,6 @@ const PracticeCore=(()=>{
   }
   const PS=typeof PASSIVES!=='undefined'?PASSIVES:require('./passives.js').PASSIVES;
   const QC=typeof QuizCore!=='undefined'?QuizCore:require('./quiz-core.js');
-  return{hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};
+  return{PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};
 })();
 if(typeof module!=='undefined')module.exports=PracticeCore;

@@ -545,3 +545,7 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   monsters at stage 10, 12 at stage 50 and 16 at stage 90, so every boss is a real fight: about 2 tries for a student who plays
   20 minutes a day, 3–6 tries with some training for one who plays 10. By 1/10 they reach about stage 98 and 58. A student who never
   buys upgrades stays stuck at stage 9–19.
+- **Steeper upgrade prices (12/18):** each level of an upgrade now costs 34–42% more than the last (it was 24–32%), so students buy
+  fewer upgrades and each one counts: about 4 a day by day 14 instead of 6. To keep the vacation pace, monsters now get 16% tougher
+  a stage (not 19%). The simulation still ends the vacation at about stage 99 (20 min a day, 80% right) and 53–58 (10 min, 60%).
+  Prices are in one table, PRICE, in js/practice-core.js.
