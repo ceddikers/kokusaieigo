@@ -257,13 +257,14 @@
   }
   const big=(name,label,small,fn)=>button('main',[icon(name),el('span','words',label,el('small','',small)),chevrons()],fn),tile=(name,label,fn,small)=>button('row',[icon(name),el('span','',label),small&&el('small','',small)],fn);
   function home(cheer){
-    const{date}=now(),q=Store.quiz(num,date),pr=rangeText(C.practiceRange(date,q));let msg,go=null,seen=null;
-    if(date<C.FIRST)msg='before';
+    const{date}=now(),q=Store.quiz(num,date),pr=rangeText(rangeOf(num,date)),second=C.isSecond(num);let msg,go=null,seen=null;
+    if(second)msg='freePlay'; // second-years have no quiz: practice is the big button, and there are no quiz days to show
+    else if(date<C.FIRST)msg='before';
     else if(date>C.LAST)msg='after';
     else if(q&&q.elsewhere)msg=q.fin?'doneElse':'elsewhere';
     else if(q&&q.done){msg='doneToday';seen=tile('scroll',t('tileAnswers'),()=>show(result,date));seen.setAttribute('aria-label',t('review'))}
     else{msg='about';go=big('scroll',t(q?'cont':'start'),t('short'),()=>q?show(question,date):show(ready))}
-    const strip=el('div','days',C.days.map(d=>{
+    const strip=!second&&el('div','days',C.days.map(d=>{
       const r=Store.quiz(num,d),[,m,dd]=d.split('-');
       return el('div','day'+(d===date?' now':'')+(r&&(r.done||r.fin)?' done':'')+(d===C.FIRST||+dd===1?' month':''),el('span','',el('i','',+m+'/'),+dd),el('b','',r&&(r.done||r.fin)?[Scene.star(true,''),el('span','',r.done?r.score:'')]:r?'…':''));
     }));
@@ -271,7 +272,7 @@
     // on a quiz day everything else waits until today's quiz is done (not for teachers)
     const locked=quizFirst(date,q),shut=b=>{if(locked){b.disabled=true;b.classList.add('locked');const i=b.querySelector('.icon');if(i)i.replaceWith(icon('lock'));const sm=b.querySelector(':scope>small');if(sm)sm.remove()}return b};
     // the big button is what to do now: the quiz first, then practice
-    let soon=null;if(go){go.dataset.tour='quiz';soon=shut(tile('atk',t('practice'),practise,t('practiceRange',{r:pr})));soon.dataset.tour='practice'}else{go=big('atk',t('practice'),t('practiceWords',{r:pr}),practise);go.dataset.tour='practice'}
+    let soon=null;if(go){go.dataset.tour='quiz';soon=shut(tile('atk',t('practice'),practise,t('practiceRange',{r:pr})));soon.dataset.tour='practice'}else{go=big('atk',t('practice'),t(second?'practiceRange':'practiceWords',{r:pr}),practise);go.dataset.tour='practice'}
     const mark=(b,k)=>{b.dataset.tour=k;return b};
     return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),shut(button('sqgo shopgo',[icon('bag'),el('span','',t('shop'))],()=>show(shop))),shut(button('sqgo',[icon('home'),el('span','',t('squareGo'))],square))),badge(),
       el('div','menu',teacher()?button('mini teach',t('teachTools'),()=>show(teach)):locked&&msg==='about'?el('p','tag lock',t('quizFirst')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,
@@ -279,13 +280,15 @@
           mark(shut(tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()});show(board)})),'ranks'),
           mark(shut(tile('scroll',t('tileWords'),()=>show(book))),'words'),
           mark(shut(tile('shirt',t('tileDress'),()=>show(creator,myLook(),'style'))),'dress'))),
-      el('section','ribbon card',el('h2','',t('days')),strip));
+      strip&&el('section','ribbon card',el('h2','',t('days')),strip));
   }
 
   // practice keeps to the next quiz's words (see QuizCore.practiceRange)
-  const rangeText=r=>r[0]+'–'+r[1],quizFirst=(date,q)=>!teacher()&&date>=C.FIRST&&date<=C.LAST&&!(q&&(q.done||q.fin));
+  // (second-years, who have no quiz, practise QuizCore.SECOND_WORDS)
+  const rangeOf=(n,date)=>C.isSecond(n)?C.SECOND_WORDS:C.practiceRange(date,Store.quiz(n,date));
+  const rangeText=r=>r[0]+'–'+r[1],quizFirst=(date,q)=>!teacher()&&!C.isSecond(num)&&date>=C.FIRST&&date<=C.LAST&&!(q&&(q.done||q.fin));
   // only: a list of word numbers to practise instead of the next quiz's words (the words a student got wrong)
-  const practise=only=>{const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return show(home);const[a,b]=C.practiceRange(date,Store.quiz(num,date)),mine=Array.isArray(only)&&only.length?new Set(only):null;
+  const practise=only=>{const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return show(home);const[a,b]=rangeOf(num,date),mine=Array.isArray(only)&&only.length?new Set(only):null;
     Practice.open(num,myLook(),progress().quizzes,mine?WORDS.filter(w=>mine.has(w.n)):WORDS.filter(w=>w.n>=a&&w.n<=b),mine?mine.size:0);show(practice)};
   // ---- the village square: meeting others live through Firebase (js/live.js). Its files load the first time it is opened.
   // Only the nickname, look, mastered words and stage go out, never the student number. Gold is practice gold; nickname and room
@@ -306,7 +309,7 @@
     const room={data:{own:Array.isArray(first.own)?first.own.slice():[],use:HomeCore.tidy(first.use)},save(){keep({own:room.data.own.slice(),use:{...room.data.use}})},
       stage:()=>load().stage,purse:{gold:()=>load().gold,spend:x=>put(v=>{const c=Math.min(v.gold,x);v.gold-=c;v.spent+=c}),earn:x=>put(v=>{v.gold+=x})}};
     // the words of the student's next quiz, the same as practice
-    const[lo,hi]=C.practiceRange(now().date,Store.quiz(n,now().date)),pool=WORDS.filter(w=>w.n>=lo&&w.n<=hi);
+    const[lo,hi]=rangeOf(n,now().date),pool=WORDS.filter(w=>w.n>=lo&&w.n<=hi);
     const me=()=>{const v=load();return{id:'me',look:myLook(),nick:v.sq.nick,words:PracticeCore.mastered(v),stage:v.stage}};
     const out=()=>{if(!sqOpen)return;sqOpen=false;box.remove();root.hidden=false;sync(true,true);show(home)};
     // the key that makes a nickname this student's on every device (see Live.claim); made once and saved with practice
@@ -366,7 +369,7 @@
     b.setAttribute('aria-label',t('mailTitle')+(n?' ('+n+')':''));
     if(!SHEET_URL||!mails().length&&!teacher())b.hidden=true;return b;
   }
-  const toText=to=>to==='all'?t('toAllL'):/^c\d$/.test(to)?t('toClassL',{n:to[1]}):to===num?t('toYou'):t('toNum',{n:to});
+  const toText=to=>to==='all'?t('toAllL'):to==='g2'?t('toYear2L'):/^c\d$/.test(to)?t('toClassL',{n:to[1]}):to===num?t('toYou'):t('toNum',{n:to});
   const shortWhen=s=>{const m=String(s).match(/^\d{4}-(\d\d)-(\d\d) (\d\d:\d\d)/);return m?+m[1]+'/'+ +m[2]+' '+m[3]:''};
   function mailbox(note){
     const read=Store.get('read.'+num)||0,all=mails().slice().reverse();
@@ -434,7 +437,7 @@
   }
   function compose(st,error){
     const pick=(k,label)=>{const b=button('group'+(st.to===k?' on':''),label,()=>{st.to=k;show(compose,st)});b.setAttribute('aria-pressed',st.to===k);return b};
-    const to=el('div','groups to',pick('all',t('toAll')),pick('c1',t('toClass',{n:1})),pick('c2',t('toClass',{n:2})),pick('c3',t('toClass',{n:3})),pick('one',t('toOne')));
+    const to=el('div','groups to',pick('all',t('toAll')),pick('c1',t('toClass',{n:1})),pick('c2',t('toClass',{n:2})),pick('c3',t('toClass',{n:3})),pick('g2',t('toYear2')),pick('one',t('toOne')));
     const one=el('input','number one');Object.assign(one,{inputMode:'numeric',maxLength:4,autocomplete:'off',value:st.one,placeholder:'1101'});one.oninput=()=>{st.one=one.value};
     const box=el('textarea','msgtext');Object.assign(box,{maxLength:300,value:st.text,placeholder:t('mailText')});box.setAttribute('aria-label',t('mailText'));
     const count=el('small','count',st.text.length+' / 300');box.oninput=()=>{st.text=box.value;count.textContent=box.value.length+' / 300'};
@@ -472,7 +475,7 @@
     if(starting)return;starting=true;
     try{
       const{hour}=now(),fresh=again,date=fresh?nearDay(now().date):now().date;again=false;
-      if(Store.quiz(num,date)&&!fresh||date<C.FIRST||date>C.LAST)return show(home);
+      if(C.isSecond(num)||Store.quiz(num,date)&&!fresh||date<C.FIRST||date>C.LAST)return show(home);
       const id=num+'-'+date+'-'+Math.random().toString(36).slice(2,10);
       const q={id,hour,qs:C.makeQuiz(num,date,WORDS,SENTENCES),ans:[],started:new Date().toISOString()};
       const msg={act:'start',id,num,date,hour,at:q.started};

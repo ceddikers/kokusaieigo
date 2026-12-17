@@ -15,7 +15,7 @@ A school account may not offer "Anyone". If so, use a personal Google account fo
 If `Code.gs` changes later: paste the new one in, then **Deploy → Manage deployments → pencil → New version**.
 That keeps the same link.
 
-Check it worked: open the web app link in a browser. It shows `"version":14`.
+Check it worked: open the web app link in a browser. It shows `"version":15`.
 
 Messages: teachers' messages are kept in the Messages tab (made the first time one is sent). To hide one, type anything in its Removed column, or remove it from the game.
 
@@ -26,5 +26,9 @@ student numbers), and delete the whole `Progress` tab, which makes itself again.
 
 `Progress` has each student's words mastered, stage, level, questions answered and last time played. Sorting is fine.
 Leave the Look, Rev and Save columns alone: they are the student's saved game.
+
+`2年生 Progress` is the same for second-years (2101–2340), with their PINs in column K. Second-years play practice only,
+so they never appear in `Daily` or `Summary`. Running **setup** makes the tab; it also makes itself the first time a
+second-year signs in.
 
 In `Summary`, red means a missed day, yellow means started but not finished.

@@ -19,6 +19,10 @@ function isTest(n) { return /^000[123]$/.test(String(n)); }
 // marked 'test student', and they never show in Summary or on the leaderboard. No real student has these numbers.
 function isTry(n) { return /^1[123]41$/.test(String(n)); }
 function apart(n) { return isTest(n) || isTry(n); }
+// Second-years (2101-2140, 2201-2240, 2301-2340) play practice only: no daily quiz, so they are never in Daily or Summary.
+// Their saves and PINs are in their own tab, SECOND_TAB; their leaderboard only shows second-years.
+var SECOND_TAB = '2年生 Progress';
+function isSecond(n) { return /^2[123](0[1-9]|[123]\d|40)$/.test(String(n)); }
 // Students who moved to another school (12/15). Their numbers are refused; their Summary rows stay, so nothing shifts.
 var GONE = ['1225', '1331', '1337'];
 function gone(n) { return GONE.indexOf(String(n)) >= 0; }
@@ -47,6 +51,11 @@ function students() {
   [1100, 1200, 1300].forEach(function (c) { for (var i = 1; i <= 40; i++) out.push(c + i); });
   return out;
 }
+function seconds() {
+  var out = [];
+  [2100, 2200, 2300].forEach(function (c) { for (var i = 1; i <= 40; i++) out.push(c + i); });
+  return out;
+}
 
 // Safe to run again: it never clears results.
 function setup() {
@@ -73,9 +82,10 @@ function setup() {
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=B3="started"').setBackground('#fce8b2').setRanges([grid]).build()
   ]);
   progress();
+  progress(SECOND_TAB);
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 14 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 15 }); }
 
 function doPost(e) {
   var m;
@@ -102,16 +112,17 @@ function doPost(e) {
 
 function valid(m) {
   if (m.act === 'board') return true;
-  if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num)) && !apart(m.num) || gone(m.num)) return false;
+  if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num)) && !apart(m.num) && !isSecond(m.num) || gone(m.num)) return false;
   if (m.act === 'peek' || m.act === 'mail') return true;
   if (m.act === 'today') return isTest(m.num) && quizDays().indexOf(m.date) >= 0;
   if (m.act === 'hard') return isTest(m.num) && (m.date === 'all' || quizDays().indexOf(m.date) >= 0);
-  if (m.act === 'send') return isTest(m.num) && typeof m.text === 'string' && /^(all|c[123]|\d{4})$/.test(String(m.to));
+  if (m.act === 'send') return isTest(m.num) && typeof m.text === 'string' && /^(all|c[123]|g2|\d{4})$/.test(String(m.to));
   if (m.act === 'unsend') return isTest(m.num) && /^\d{10,16}$/.test(String(m.id));
   if (m.act === 'register') return m.pin === undefined || /^\d{4}$/.test(String(m.pin));
   if (m.act === 'login') return /^\d{4}$/.test(String(m.pin));
   if (m.act === 'sync') return m.rev >= 0 && (m.save === undefined || (tidyLook(m.look) !== '' && !!read(m.save)));
   if (m.act !== 'start' && m.act !== 'finish') return false;
+  if (isSecond(m.num)) return false; // no quiz for second-years
   if (quizDays().indexOf(m.date) < 0) return false;
   if (!/^[\w-]{10,60}$/.test(String(m.id))) return false;
   if (!(m.hour >= 0 && m.hour <= 23)) return false;
@@ -178,7 +189,7 @@ function rowOf(s, num) {
 
 // ---- PINs
 function pinOf(num) {
-  var s = progressTab(), r = rowOf(s, num);
+  var s = progressTab(num), r = rowOf(s, num);
   if (!r) return '';
   var v = String(s.getRange(r, PIN_COL).getValues()[0][0]).trim();
   return v === '' ? '' : ('0000' + v).slice(-4);
@@ -187,14 +198,16 @@ function pinOf(num) {
 function pins() {
   var c = CacheService.getScriptCache(), kept = c.get('pins');
   if (kept) return JSON.parse(kept);
-  var s = progressTab(), n = s.getLastRow() - 1, out = {};
-  if (n > 0) {
+  var out = {};
+  [progressTab(), progressTab(SECOND_TAB)].forEach(function (s) { // both years' tabs
+    var n = s.getLastRow() - 1;
+    if (n < 1) return;
     var a = s.getRange(2, 1, n, 1).getValues(), k = s.getRange(2, PIN_COL, n, 1).getValues();
     for (var i = 0; i < n; i++) {
       var p = String(k[i][0]).trim(), num = String(a[i][0]);
       if (p !== '' && num !== '') out[num.length < 4 ? ('0000' + num).slice(-4) : num] = ('0000' + p).slice(-4);
     }
-  }
+  });
   c.put('pins', JSON.stringify(out), 300);
   return out;
 }
@@ -206,18 +219,20 @@ function pinOk(m) { var p = pins()[String(m.num)]; return p ? String(m.pin) === 
 function peek(m) {
   var c = CacheService.getScriptCache(), now = Date.now(), idle = Math.max(0, Math.min(86400, Math.floor(+m.idle) || 0));
   c.put('on.' + m.num, now + ',' + idle, 75);
-  var keys = students().map(String).concat(['0001', '0002', '0003']).map(function (n) { return 'on.' + n; }), got = c.getAll(keys);
+  var keys = students().concat(seconds()).map(String).concat(['0001', '0002', '0003']).map(function (n) { return 'on.' + n; }), got = c.getAll(keys);
   var who = Object.keys(got).map(function (k) {
     var v = String(got[k]).split(','), ago = Math.max(0, Math.round((now - (+v[0] || now)) / 1000));
     return [k.slice(3), ago, (+v[1] || 0) + ago];
   });
   var rev = c.get('rev.' + m.num);
   if (rev === null) {
-    var s = progressTab(), r = rowOf(s, m.num);
+    var s = progressTab(m.num), r = rowOf(s, m.num);
     rev = r ? (+s.getRange(r, 9).getValues()[0][0] || 0) : 0;
     c.put('rev.' + m.num, String(rev), 21600);
   }
-  var out = { ok: true, rev: +rev, count: who.length, mail: mailRev() };
+  // a student counts the people playing in their own year; a teacher counts everyone
+  var mine = isTest(m.num) ? who : who.filter(function (x) { return x[0].charAt(0) === String(m.num).charAt(0); });
+  var out = { ok: true, rev: +rev, count: mine.length, mail: mailRev() };
   if (isTest(m.num)) out.who = who;
   return out;
 }
@@ -226,7 +241,7 @@ function register(m) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return { ok: false, retry: true };
   try {
-    var s = progressTab(), r = rowFor(s, m.num);
+    var s = progressTab(m.num), r = rowFor(s, m.num);
     if (pinOf(m.num)) return { ok: false, error: 'taken' };
     var pin = m.pin !== undefined ? String(m.pin) : ('000' + Math.floor(Math.random() * 10000)).slice(-4);
     s.getRange(1, PIN_COL).setValue('PIN').setFontWeight('bold');
@@ -247,7 +262,7 @@ function login(m) {
 }
 
 // ---- messages: teachers write, students only read. The Messages tab keeps every one; Removed hides it.
-// To is 'all', a class (c1 = 1101-1140, c2 = 12xx, c3 = 13xx) or one number.
+// To is 'all' (every first-year), a first-year class (c1 = 1101-1140, c2 = 12xx, c3 = 13xx), 'g2' (every second-year) or one number.
 var MAIL_HEAD = ['ID', 'Sent', 'From', 'Name', 'To', 'Message', 'Removed'];
 function mailTab() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), t = ss.getSheetByName('Messages');
@@ -281,13 +296,14 @@ function mailChanged(id) { var c = CacheService.getScriptCache(); c.remove('mail
 // a student gets what was sent to everyone, to their class and to them; a teacher sees every message
 function mail(m) {
   var n = String(m.num), cls = 'c' + n.charAt(1), all = mailAll();
-  var list = isTest(n) ? all : all.filter(function (x) { return x.to === 'all' || x.to === n || x.to === cls; });
+  var list = isTest(n) ? all : isSecond(n) ? all.filter(function (x) { return x.to === 'g2' || x.to === n; })
+    : all.filter(function (x) { return x.to === 'all' || x.to === n || x.to === cls; });
   return { ok: true, rev: mailRev(), mail: list.slice(-50) };
 }
 function send(m) {
   var words = String(m.text).replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 300), to = String(m.to);
   if (!words) return { ok: false, error: 'empty' };
-  if (/^\d{4}$/.test(to) && !/^1[123](0[1-9]|[123]\d|40)$/.test(to)) return { ok: false, error: 'to' };
+  if (/^\d{4}$/.test(to) && !/^1[123](0[1-9]|[123]\d|40)$/.test(to) && !isSecond(to)) return { ok: false, error: 'to' };
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return { ok: false, retry: true };
   try {
@@ -309,24 +325,28 @@ function unsend(m) {
 }
 
 // ---- practice: the Progress tab
-function progress() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet(), s = ss.getSheetByName('Progress');
+// name: 'Progress' (first-years, teachers and test students) or SECOND_TAB (second-years)
+function progress(name) {
+  name = name || 'Progress';
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), s = ss.getSheetByName(name);
   if (s) return s;
-  s = ss.insertSheet('Progress');
+  s = ss.insertSheet(name);
   s.getRange(1, 1, 1, PROGRESS.length).setValues([PROGRESS]).setFontWeight('bold');
-  var nums = students();
+  var nums = name === SECOND_TAB ? seconds() : students();
   s.getRange(2, 1, nums.length, 1).setValues(nums.map(function (n) { return [n]; }));
   s.setFrozenRows(1);
   s.setFrozenColumns(1);
   return s;
 }
-// Makes the tab the first time it is needed. Two students at once must not both make it.
-function progressTab() {
-  var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Progress');
+// The tab a student's row is in: give their number (or SECOND_TAB). Makes the tab the first time it is needed.
+// Two students at once must not both make it.
+function progressTab(num) {
+  var name = num === SECOND_TAB || isSecond(num) ? SECOND_TAB : 'Progress';
+  var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
   if (s) return s;
   var lock = LockService.getScriptLock();
   lock.waitLock(15000);
-  try { return progress(); } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
+  try { return progress(name); } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
 }
 
 // The practice data must be readable and small enough for one cell. Returns it, or null.
@@ -351,7 +371,7 @@ function tidyLook(l) {
 // A device says which version (rev) it last saw. If the Sheet has a newer one from another device, nothing is
 // written: the newer one goes back, the game joins the two together and sends again.
 function sync(m) {
-  var s = progressTab(), r = rowFor(s, m.num), days = daysDone(m.num);
+  var s = progressTab(m.num), r = rowFor(s, m.num), days = isSecond(m.num) ? [] : daysDone(m.num);
   if (!r) return { ok: false, error: 'no row' };
   var row = s.getRange(r, 1, 1, PROGRESS.length).getValues()[0], rev = +row[8] || 0;
   if (m.save === undefined || +m.rev !== rev) {
@@ -435,8 +455,11 @@ function board() {
   s.getRange(3, 1, students().length, quizDays().length + 1).getValues().forEach(function (r) {
     done[r[0]] = r.slice(1).filter(function (v) { return typeof v === 'number'; }).length;
   });
-  var rows = p.getRange(2, 1, Math.max(1, p.getLastRow() - 1), 9).getValues().filter(function (r) { return r[8] > 0 && !apart(r[0]); }).map(function (r) {
-    return [+r[0], +r[1], +r[2], +r[3], done[r[0]] || 0, JSON.parse(r[7]), +r[5] || 0];
+  var rows = [];
+  [p, progressTab(SECOND_TAB)].forEach(function (t) { // both years: each game shows its own year's students
+    rows = rows.concat(t.getRange(2, 1, Math.max(1, t.getLastRow() - 1), 9).getValues().filter(function (r) { return r[8] > 0 && !apart(r[0]); }).map(function (r) {
+      return [+r[0], +r[1], +r[2], +r[3], done[r[0]] || 0, JSON.parse(r[7]), +r[5] || 0];
+    }));
   });
   var out = { ok: true, rows: rows };
   try { cache.put('board', JSON.stringify(out), 60); } catch (x) { } // too big to keep: it is simply read again

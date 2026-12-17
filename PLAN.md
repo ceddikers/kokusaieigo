@@ -463,3 +463,15 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - **Second leaderboard (12/16):** the leaderboard switches between **3-star words** and **Right answers** (all right answers in
   practice, then words). The Sheet sends right answers from **version 13** of `Code.gs` (`board()` adds the Progress tab's
   Right column); with an older Sheet the switch stays hidden and the board is as before.
+
+## 12/17: second-years, practice only
+
+- **Numbers:** 2101–2140, 2201–2240, 2301–2340 (`QuizCore.isSecond`). Same game and link as the first-years.
+- **No daily quiz:** the quiz button, the quiz days and the "quiz first" lock are not there for them; practice is the big
+  button and everything is open. The Sheet refuses a quiz from a second-year number.
+- **Words:** `QuizCore.SECOND_WORDS`, all of 401–1400 for now. Your list for them (within these words) is still to come.
+- **Their own leaderboard:** a student sees only their own year. Teachers switch between Year 1 and Year 2.
+- **Their own tab:** saves and PINs are in `2年生 Progress` (Sheet script version 15), not in `Progress`.
+- **Messages:** "Year 1" and classes 1-1 to 1-3 reach first-years only; "Year 2" reaches every second-year; one number
+  works for either year. The "playing" count a student sees is their own year's.
+- **Still to decide:** the 8 gear pieces earned by quizzes (second-years can't earn them), and whether the square is shared.

@@ -24,7 +24,11 @@ const QuizCore=(()=>{
   // isTest: the teachers' numbers. isTry: 1141, 1241, 1341, test students for checking the game; they play like students
   // GONE: students who moved to another school (12/15), so their numbers can't be used
   const GONE=['1225','1331','1337'];
-  const isTest=s=>/^000[123]$/.test(s),isTry=s=>/^1[123]41$/.test(s),validNumber=s=>/^1[123](0[1-9]|[123]\d|40)$/.test(s)&&!GONE.includes(s)||isTest(s)||isTry(s);
+  // isSecond: second-year students (2101-2140, 2201-2240, 2301-2340). They have no daily quiz: practice only, on SECOND_WORDS,
+  // with their own leaderboard and their own Progress tab in the Sheet
+  const SECOND_WORDS=[401,1400];
+  const isTest=s=>/^000[123]$/.test(s),isTry=s=>/^1[123]41$/.test(s),isSecond=s=>/^2[123](0[1-9]|[123]\d|40)$/.test(s);
+  const validNumber=s=>/^1[123](0[1-9]|[123]\d|40)$/.test(s)&&!GONE.includes(s)||isTest(s)||isTry(s)||isSecond(s);
   // 15 words from the day's words, a different pick for each student; the same student gets the same pick all day
   function makeQuiz(num,date,words,sentences){
     const[a,b]=RANGES[Math.max(0,days.indexOf(date))],r=rng('eigo-tango|'+num+'|'+date),sent=new Map(sentences.map(s=>[s.n,s]));
@@ -42,6 +46,6 @@ const QuizCore=(()=>{
   // the letters shown as a hint: "d _ _ _ _ _"
   function slots(w){const h=w.h||1;let k=0;return[...w.w].map(c=>/[a-z]/i.test(c)?(k++<h?c:'_'):c)}
   const letters=w=>w.w.replace(/[^a-z]/gi,'').length;
-  return{streak,TEACHERS,FIRST,LAST,RANGES,QUIZ,practiceRange,days,rng,shuffle,dateOf,GONE,isTest,isTry,validNumber,makeQuiz,norm,typedRight,slots,letters};
+  return{streak,TEACHERS,FIRST,LAST,RANGES,QUIZ,practiceRange,days,rng,shuffle,dateOf,GONE,isTest,isTry,isSecond,SECOND_WORDS,validNumber,makeQuiz,norm,typedRight,slots,letters};
 })();
 if(typeof module!=='undefined')module.exports=QuizCore;
