@@ -549,3 +549,13 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   fewer upgrades and each one counts: about 4 a day by day 14 instead of 6. To keep the vacation pace, monsters now get 16% tougher
   a stage (not 19%). The simulation still ends the vacation at about stage 99 (20 min a day, 80% right) and 53–58 (10 min, 60%).
   Prices are in one table, PRICE, in js/practice-core.js.
+
+## 12/18: daily quests
+
+- **3 quests a day** for every student, different for each (picked from their number and the date). Each pays gold (8 monsters'
+  worth at their stage), and all 3 done opens a chest (20 monsters' worth). On a quiz day a first-year's first quest is always
+  "Finish today's quiz" (5 monsters' worth; a quiz finished on another device counts). Second-years get 3 practice quests.
+- The others: answer 40 words, get 25 right, 7 right in a row, beat 15 monsters, earn 6 word stars, use a skill twice (only once
+  they have one), buy 2 upgrades or passives. Gold is paid the moment a quest is done, with a message on the fight picture.
+- A "Quests 1/3" chip on the home picture (bottom left) opens the list. Kept in the practice save (`quest`), so it syncs with it.
+  Rules in js/practice-core.js (QUESTS, questDay, questAdd), checked in tools/test-practice.js.

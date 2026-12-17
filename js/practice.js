@@ -106,6 +106,8 @@ const Practice=(()=>{
     const bar=cls=>{const i=el('i','');return Object.assign(el('div','bar '+cls,i),{fill:i})};
     const life=bar('life'),foe=bar('foe'),rage=bar('rage'),xp=bar('xp'),clock=bar('clock'),level=el('b',''),foeName=el('b',''),stage=el('b','stage'),streak=el('div','streak'),purse=el('b','purse',icon('gold'),el('span','')),toast=el('div','toast'),proc=el('div','proc');toast.setAttribute('role','status');proc.setAttribute('aria-hidden','true');
     const banner=(text,c,big)=>{proc.className='proc'+(big?' big':'');proc.style.setProperty('--c',c[1]);proc.style.setProperty('--d',c[0]);proc.textContent=text;void proc.offsetWidth;proc.classList.add('in')};
+    const told=[];let telling=0;const tell=()=>{const x=told.shift();if(!x||!proc.isConnected){telling=0;return}banner(t(x[0]==='chest'?'chestOpen':'questDone',{g:short(x[1])}),['#b5651d','#ffb52e','#ffe27a','#ffffff'],x[0]==='chest');Sound.play('buy');telling=setTimeout(tell,1500)};
+    R.onQuest=(k,g)=>{if(!proc.isConnected)return;told.push([k,g]);if(!telling)tell()}; // a quest done: its gold on the fight picture, one after another
     callOut=k=>{const A=PASSIVES[k];banner(A.name[lang],A.col||['#b5651d','#ffb52e','#ffe27a','#ffffff'],A.big)};shout=(key,c)=>banner(t(key),c||['#2a7fc4','#a6e8ff','#ffffff','#ffffff']);
     const again=button('again',[icon('crown'),el('span','',t('fightBoss'))],()=>{if(P.s.grind&&R.retry(s)){save();swap();side()}});
     const luck=el('div','luck',icon('star'),el('span','')),odds=x=>(x*100).toFixed(2)+'%';let odd=0; // the chance of a big move on the next hit
@@ -118,7 +120,7 @@ const Practice=(()=>{
     // the skills: a menu of their own (it takes the question's place, like the passives), opened by one button that shows how full each one is
     const usable=k=>R.ready(s,k)&&!(k==='cocoa'&&P.life>=R.maxHp(s))&&!(k==='fort'&&P.fort>0);
     const power=Object.keys(R.SKILLS).map(k=>{const f=el('i','fill'),small=el('small',''),b=button('skill wide '+k,[f,icon(k),el('span','lab',el('span','',t('skill_'+k)),el('span','what',t('does_'+k)),small)],()=>{
-      if(!usable(k))return;s.charge[k]=0;P.queue.push([k,k==='frost'?R.frostHit(s,P.streak):k==='blizzard'?R.blizzardHit(s,P.streak):0]);save();closePanel();side()});
+      if(!usable(k))return;s.charge[k]=0;R.questAdd(s,'skill');P.queue.push([k,k==='frost'?R.frostHit(s,P.streak):k==='blizzard'?R.blizzardHit(s,P.streak):0]);save();closePanel();side()});
       const mini=el('i','mini',icon(k),el('b',''));return{k,b,f,small,mini}});
     const menu=button('skill menu',[el('span','minis',...power.map(p=>p.mini)),el('span','lab',el('span','',t('skills')),el('small',''))],()=>panel===box?closePanel():openPanel(box));
     const box=el('section','shelf skillbox');box.hidden=true;skills.append(menu);

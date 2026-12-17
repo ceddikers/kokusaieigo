@@ -573,3 +573,20 @@ h1,h2,h3,p,.tag,.sent,.score{text-wrap:balance}:lang(ja) :is(h1,h2,h3,p,.tag,.se
 
 /* the quiz's back button: top right of the question card, across from the question number */
 .quiz .qback{position:absolute;top:-.8rem;right:1.2rem;z-index:2;padding:.15rem .7rem;font-size:.85rem;min-height:0}
+
+/* daily quests: the chip on the home picture (bottom left, across from Shop and Square) and the list */
+.spot .questbtn{position:absolute;left:.5rem;bottom:.6rem;z-index:3;display:flex;align-items:center;gap:.35rem;padding:.3rem .7rem .45rem;font-size:.95rem}
+.questbtn .icon{width:1.4rem;height:1.4rem}
+.questbtn.all{color:var(--gold)}
+.questlist{list-style:none;margin:.6rem 0;padding:0;display:grid;gap:.45rem}
+.questlist li{display:grid;grid-template-columns:2.2rem minmax(0,1fr) auto;align-items:center;gap:.6rem;padding:.5rem .7rem;background:rgba(10,16,48,.55);border:var(--px) solid #3a4a8c}
+.questlist .qi .icon{width:2rem;height:2rem}
+.questlist .qt b{display:block;font-size:.98rem;line-height:1.25}
+.questlist .qt small{color:var(--soft);font-size:.78rem}
+.questlist .bar{height:.45rem;margin:.25rem 0 .1rem;background:#1b2457}
+.questlist .bar i{display:block;height:100%;background:var(--gold)}
+.questlist .qg{display:flex;align-items:center;gap:.2rem;font-weight:900;color:var(--gold);font-size:.95rem}
+.questlist .qg .icon{width:1.1rem;height:1.1rem}
+.questlist li.done{border-color:var(--gold)}
+.questlist li.done .qt small{color:var(--gold)}
+.questlist li.chest{background:rgba(60,40,10,.45)}

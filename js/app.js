@@ -291,6 +291,9 @@
       return el('div','day'+(i<from||i>=from+7?' far':'')+(d===date?' now':'')+(r&&(r.done||r.fin)?' done':'')+(d===C.FIRST||+dd===1?' month':''),el('span','',el('i','',+m+'/'),+dd),el('b','',r&&(r.done||r.fin)?[Scene.star(true,''),el('span','',r.done?r.score:'')]:r?'…':''));
     }));
     const me=heroCanvas(myLook(),'big-hero',cheer===true&&'victory');if(cheer===true)view=()=>home();
+    const ps=myPrac(),was=JSON.stringify(ps.quest),Q=questFor(ps,date);if(q&&(q.done||q.fin))PracticeCore.questAdd(ps,'quiz'); // a quiz finished on another device counts too
+    if(JSON.stringify(ps.quest)!==was)Store.set('prac.'+num,ps);
+    const qn=Q.list.filter(x=>x[2]).length,questChip=button('mini questbtn'+(qn===3?' all':''),[icon(qn===3?'star':'scroll'),el('span','',t('questsN',{n:qn}))],()=>show(questList));questChip.dataset.tour='quests';
     // a missed quiz day (or one started and never finished) can be taken later; the Sheet marks it as a make-up
     const md=d=>{const[,m,dd]=d.split('-');return +m+'/'+ +dd},missed=two||teacher()?[]:C.days.filter(d=>d<date&&(r=>!r||!r.done&&!r.elsewhere&&!r.fin)(Store.quiz(num,d)));
     const late=missed.length>0&&!quizFirst(date,q)&&button('plain makeup',[icon('scroll'),el('span','',t(Store.quiz(num,missed[0])?'makeupCont':'makeup',{d:md(missed[0])})),missed.length>1&&el('small','',t('makeupN',{n:missed.length}))],()=>startMakeup(missed[0]));
@@ -300,7 +303,7 @@
     // the big button is what to do now: the quiz first, then practice
     let soon=null;if(go){go.dataset.tour='quiz';soon=shut(tile('atk',t('practice'),practise,t('practiceRange',{r:pr})));soon.dataset.tour='practice'}else{go=big('atk',t('practice'),t(two?'practiceRange':'practiceWords',{r:pr}),practise);go.dataset.tour='practice'}
     const mark=(b,k)=>{b.dataset.tour=k;return b};
-    return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),shut(button('sqgo shopgo',[icon('bag'),el('span','',t('shop'))],()=>show(shop))),shut(button('sqgo',[icon('home'),el('span','',t('squareGo'))],square))),badge(),
+    return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),questChip,shut(button('sqgo shopgo',[icon('bag'),el('span','',t('shop'))],()=>show(shop))),shut(button('sqgo',[icon('home'),el('span','',t('squareGo'))],square))),badge(),
       el('div','menu',note,teacher()?button('mini teach',t('teachTools'),()=>show(teach)):locked&&msg==='about'?el('p','tag lock',t('quizFirst')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,late,
         el('div','tiles',soon||seen,
           mark(shut(tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()},num);show(board)})),'ranks'),
@@ -315,9 +318,11 @@
   // (second-years, who have no quiz, practise QuizCore.SECOND_WORDS)
   const rangeOf=(n,date)=>(n===num?second():C.isSecond(n))?C.SECOND_WORDS:C.practiceRange(date,Store.quiz(n,date));
   const rangeText=r=>r[0]+'–'+r[1],quizFirst=(date,q)=>!teacher()&&!second()&&date>=C.FIRST&&date<=C.LAST&&!(q&&(q.done||q.fin));
+  // daily quests (PracticeCore.questDay): on a quiz day a first-year's first quest is the quiz. Kept in the practice save
+  const questFor=(s,date)=>PracticeCore.questDay(s,date,num,!teacher()&&!second()&&date>=C.FIRST&&date<=C.LAST),myPrac=()=>{const P=Practice.peek();return P&&P.num===num?P.s:PracticeCore.load(Store.get('prac.'+num))};
   // only: a list of word numbers to practise instead of the next quiz's words (the words a student got wrong)
   const practise=only=>{const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return show(home);const[a,b]=rangeOf(num,date),mine=Array.isArray(only)&&only.length?new Set(only):null;
-    Practice.open(num,myLook(),progress().quizzes,mine?WORDS.filter(w=>mine.has(w.n)):WORDS.filter(w=>w.n>=a&&w.n<=b),mine?mine.size:0);show(practice)};
+    Practice.open(num,myLook(),progress().quizzes,mine?WORDS.filter(w=>mine.has(w.n)):WORDS.filter(w=>w.n>=a&&w.n<=b),mine?mine.size:0);questFor(Practice.peek().s,date);show(practice)};
   // ---- the village square: meeting others live through Firebase (js/live.js). Its files load the first time it is opened.
   // Only the nickname, look, mastered words and stage go out, never the student number. Gold is practice gold; nickname and room
   // are kept in the practice save (sq), so they follow the student to other devices.
@@ -372,6 +377,16 @@
     return el('div','board book',spot('WORDS',heroCanvas(myLook(),'big-hero')),el('section','card',el('h1','',t('book')),el('p','soft',t('bookNote')),tabs,redo,list,turn),button('exit',t('exit'),()=>show(home)));
   }
   // who has the game open: a small button on the home picture, and a list in pages
+  // today's quests: what each asks, how far along, and what it pays; all 3 done opens a chest
+  function questList(){
+    const{date}=now(),s=myPrac(),Q=questFor(s,date),K=PracticeCore.QUESTS,short=n=>n<1e4?String(n):n<1e6?Math.floor(n/1e3)+'k':(n/1e6).toFixed(1)+'m';
+    const pic={quiz:'scroll',answer:'clock',right:'star',streak:'crown',monsters:'atk',stars:'star',skill:'bell',buy:'bag'},n=Q.list.filter(x=>x[2]).length;
+    const row=(cls,ic,text,got,goal,paid,gold)=>{const bar=el('i');bar.style.width=Math.round(100*Math.min(1,got/goal))+'%';
+      return el('li',cls+(paid?' done':''),el('span','qi',icon(paid?'star':ic)),el('div','qt',el('b','',text),el('div','bar',bar),el('small','',paid?t('questPaid'):got+' / '+goal)),el('span','qg',icon('gold'),short(gold)))};
+    return el('div','board book quests',spot('QUESTS',heroCanvas(myLook(),'big-hero')),el('section','card',el('h1','',t('quests')),el('p','soft',t('questsNote')),
+      el('ol','questlist',...Q.list.map(([k,got,paid])=>row('',pic[k],t('q_'+k,{n:K[k].goal}),got,K[k].goal,paid,PracticeCore.questPay(s,k))),row('chest','bag',t('questChest'),n,3,Q.chest,PracticeCore.questPay(s,'chest'))),
+      el('p','soft small',t('questNew'))),button('exit',t('exit'),()=>show(home)));
+  }
   function onlineChip(){
     const y=String(year()),n=asYear()?who.filter(x=>x[0][0]===y||x[0]===num).length:online;
     const kids=[el('i','dot'),el('span','',t('onlineN',{n}))],b=teacher()?button('mini online',kids,()=>show(onlineList)):el('div','mini online',...kids); // only teachers see who
@@ -583,7 +598,8 @@
     q.done=true;q.score=q.qs.filter((c,i)=>right(c,q.ans[i])).length;setTimeout(()=>Sound.play(q.score>=9?'win':'done'),350);
     // the quiz pays into practice: gold, more for a high score and for days in a row (PracticeCore.quizReward)
     const streak=q.late?1:C.streak(date,d=>{if(d===date)return true;const r=Store.quiz(num,d);return!!(r&&(r.done||r.fin))}),P=Practice.peek(),mine=P&&P.num===num;
-    const s=mine?P.s:PracticeCore.load(Store.get('prac.'+num)),pay=PracticeCore.quizReward(s,date,q.score,q.qs.length,streak);if(pay){q.pay=pay;Store.set('prac.'+num,s)}
+    const s=mine?P.s:PracticeCore.load(Store.get('prac.'+num)),pay=PracticeCore.quizReward(s,date,q.score,q.qs.length,streak);if(pay)q.pay=pay;
+    if(!q.late&&date===now().date){questFor(s,date);PracticeCore.questAdd(s,'quiz')}Store.set('prac.'+num,s); // today's quiz is a quest too
     Store.queue({act:'finish',id:q.id,num,date,hour:q.hour,at:new Date().toISOString(),started:q.started,...q.late?{makeup:true}:{},
       items:q.qs.map((c,i)=>({w:word.get(c.n).w,ok:right(c,q.ans[i]),a:c.k==='type'?q.ans[i]:word.get(q.ans[i]).w}))});
     send();

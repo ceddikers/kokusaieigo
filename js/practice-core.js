@@ -3,7 +3,7 @@
 const PracticeCore=(()=>{
   const PER_STAGE=5,MAX_STARS=3,TIME={pick:15,type:20};
   const SKILLS={frost:{level:3,need:6},cocoa:{level:5,need:8},bell:{level:8,need:12},blizzard:{level:12,need:10},fort:{level:16,need:10}}; // unlock level, right answers to charge
-  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,spd:0,gold:0,word:0},charge:{frost:0,cocoa:0,bell:0,blizzard:0,fort:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false,help:{},guard:0,seen:[],at:0,sq:{},paid:[],own:[],spent:0}); // words[n]: [stars, when, times missed]; seen: the last 50 words asked, newest last
+  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,spd:0,gold:0,word:0},charge:{frost:0,cocoa:0,bell:0,blizzard:0,fort:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false,help:{},guard:0,seen:[],at:0,sq:{},paid:[],own:[],spent:0,quest:{}}); // words[n]: [stars, when, times missed]; seen: the last 50 words asked, newest last
   // old or damaged saves fall back to a fresh value for anything missing
   function load(s){const f=fresh();if(!s||typeof s!=='object')return f;for(const k of Object.keys(f))if(s[k]!=null&&typeof s[k]===typeof f[k])f[k]=Array.isArray(f[k])?(Array.isArray(s[k])?s[k]:f[k]):typeof f[k]==='object'?{...f[k],...s[k]}:s[k];
     if('hp'in f.up){for(let i=0;i<(f.up.hp|0);i++)f.gold+=Math.round(18*Math.pow(1.24,i));delete f.up.hp} // the Health upgrade became Attack speed: its gold comes back
@@ -48,12 +48,12 @@ const PracticeCore=(()=>{
   // So a monster takes a few right answers, never just one. The skills are worth several answers.
   const answerX=s=>2+.25*(s.up.word||0);
   const wordHit=(s,streak)=>Math.round(attack(s)*answerX(s)*mult(streak)),plainHit=s=>Math.max(1,Math.round(attack(s))),frostHit=(s,streak)=>wordHit(s,streak)*6,blizzardHit=(s,streak)=>wordHit(s,streak)*9,FORT=3;
-  function buy(s,k){const c=cost(s,k);if(s.gold<c)return false;s.gold-=c;s.up[k]++;return true}
+  function buy(s,k){const c=cost(s,k);if(s.gold<c)return false;s.gold-=c;s.up[k]++;questAdd(s,'buy');return true}
 
   // ---- passives (js/passives.js): bought with gold, they go off by themselves. Levels have no end.
   const BOOST=2.5; // a right answer is this many times as likely to set one off as an ordinary hit
   const passCost=(s,k)=>Math.round(PS[k].price*Math.pow(PS[k].grow,s.pass[k]||0));
-  function buyPass(s,k){const c=passCost(s,k);if(!(s.gold>=c))return false;s.gold-=c;s.pass[k]=(s.pass[k]||0)+1;return true}
+  function buyPass(s,k){const c=passCost(s,k);if(!(s.gold>=c))return false;s.gold-=c;s.pass[k]=(s.pass[k]||0)+1;questAdd(s,'buy');return true}
   // a big move has a small chance on every hit. Each right answer raises it (s.heat counts them) until the move goes off, then it starts again.
   const bigOwned=s=>Object.keys(PS).filter(k=>PS[k].big&&s.pass[k]),bigChance=(s,k)=>PS[k].base+PS[k].step*(s.heat[k]||0),bigTotal=s=>bigOwned(s).reduce((a,k)=>a+bigChance(s,k),0);
   function bigRoll(s,r){for(const k of bigOwned(s)){r-=bigChance(s,k);if(r<0){s.heat[k]=0;return k}}return null}
@@ -80,8 +80,9 @@ const PracticeCore=(()=>{
   }
   // what one answer changes; returns what to celebrate
   function answer(s,q,ok,streak,at){
-    const out={levels:0,skills:[]};learn(s,q.n,ok,at);s.asked=(s.asked||0)+1;
-    if(!ok)return out;
+    const out={levels:0,skills:[]},had=stars(s,q.n);learn(s,q.n,ok,at);s.asked=(s.asked||0)+1;
+    questAdd(s,'answer');if(stars(s,q.n)>had)questAdd(s,'stars');questAdd(s,'streak',streak,true);
+    if(!ok)return out;questAdd(s,'right');
     s.right++;s.guard=Math.min(99,s.guard+1);for(const k of bigOwned(s))s.heat[k]=(s.heat[k]||0)+1;s.fed=true;s.best=Math.max(s.best,streak);s.xp+=q.k==='type'?2:1;
     for(const k in SKILLS)if(s.level>=SKILLS[k].level)s.charge[k]=Math.min(SKILLS[k].need,s.charge[k]+1);
     while(s.xp>=need(s.level)){s.xp-=need(s.level);s.level++;out.levels++;for(const k in SKILLS)if(SKILLS[k].level===s.level){out.skills.push(k);s.charge[k]=SKILLS[k].need}}
@@ -92,7 +93,7 @@ const PracticeCore=(()=>{
   // keep: the share of the gold kept (an easier clock in the settings pays a little less; the game does not say so)
   const CLOCK_PAY={on:1,slow:.85,off:.7};
   function won(s,kind,boss,keep=1){
-    const g=Math.max(1,Math.round(goldFor(s)*(boss?bossGold:1)*keep));s.gold+=g;if(s.double>0)s.double--;s.beat[kind]=(s.beat[kind]||0)+1;let up=false;
+    const g=Math.max(1,Math.round(goldFor(s)*(boss?bossGold:1)*keep));s.gold+=g;if(s.double>0)s.double--;questAdd(s,'monsters');s.beat[kind]=(s.beat[kind]||0)+1;let up=false;
     if(s.grind)return{gold:g,up}; // training: the stage stays until the student asks for the boss
     s.kills=Math.min(s.kills+1,PER_STAGE);if((boss||s.kills>=PER_STAGE)&&s.fed){s.kills=0;s.fed=false;s.stage++;up=true}return{gold:g,up};
   }
@@ -150,6 +151,24 @@ const PracticeCore=(()=>{
   }
   const PS=typeof PASSIVES!=='undefined'?PASSIVES:require('./passives.js').PASSIVES;
   const QC=typeof QuizCore!=='undefined'?QuizCore:require('./quiz-core.js');
-  return{PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};
+  // ---- daily quests: 3 a day, different for each student, picked from the date and their number. Each pays gold when it is done,
+  // and all 3 done opens a chest. On a quiz day a first-year's first quest is always the quiz. Paid in monsters' worth at their stage.
+  const QUESTS={quiz:{goal:1,pay:5},answer:{goal:40,pay:8},right:{goal:25,pay:8},streak:{goal:7,pay:8},monsters:{goal:15,pay:8},stars:{goal:6,pay:8},skill:{goal:2,pay:8,level:3},buy:{goal:2,pay:8}},CHEST=20;
+  function questDay(s,date,num,quizDay){ // makes the day's quests if they are not made yet; returns them
+    if(s.quest&&s.quest.day===date&&Array.isArray(s.quest.list))return s.quest;
+    let h=2166136261;for(const c of 'quest|'+num+'|'+date)h=Math.imul(h^c.charCodeAt(0),16777619);const r=()=>((h=Math.imul(h^h>>>15,2246822519)^Math.imul(h^h>>>13,3266489917))>>>0)/4294967296;
+    const pool=Object.keys(QUESTS).filter(k=>k!=='quiz'&&!(QUESTS[k].level>s.level)),list=quizDay?['quiz']:[];
+    while(list.length<3){const k=pool.splice(Math.floor(r()*pool.length),1)[0];list.push(k)}
+    s.quest={day:date,list:list.map(k=>[k,0,0]),chest:0};return s.quest;
+  }
+  // progress on today's quests (best: the number is a best-so-far, like a streak). Pays what is finished; tells the page through onQuest
+  function questAdd(s,k,n=1,best){
+    const Q=s.quest;if(!Q||!Array.isArray(Q.list))return;
+    for(const it of Q.list){if(it[0]!==k||it[2])continue;const g=QUESTS[k].goal;it[1]=Math.min(g,best?Math.max(it[1],n):it[1]+n);
+      if(it[1]>=g){it[2]=1;const gold=Math.round(monsterGold(s.stage)*QUESTS[k].pay);s.gold+=gold;if(api.onQuest)api.onQuest(k,gold)}}
+    if(!Q.chest&&Q.list.every(it=>it[2])){Q.chest=1;const gold=Math.round(monsterGold(s.stage)*CHEST);s.gold+=gold;if(api.onQuest)api.onQuest('chest',gold)}
+  }
+  const questPay=(s,k)=>Math.round(monsterGold(s.stage)*(k==='chest'?CHEST:QUESTS[k].pay));
+  const api={QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
 })();
 if(typeof module!=='undefined')module.exports=PracticeCore;
