@@ -17,6 +17,15 @@
   const t=(k,v={})=>TEXT[k][lang].replace(/\{(\w)\}/g,(_,x)=>v[x]);
   const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e};
   const button=(cls,label,fn)=>{const b=el('button',cls,...[].concat(label));b.type='button';b.onclick=fn;return b};
+  // an item's name in a small cell: each word just small enough to fit the cell's width, and lines break only between
+  // words, never inside one (Japanese too). --n is the widest word, in letters' widths (css .pick .name).
+  // A long katakana word gets one invisible break point (U+200B) near its middle, where a line never starts with ー or a
+  // small kana: ピコピコ|ハンマー, キャンディ|ケイン. It only breaks there if it does not fit.
+  const KANA_SPLIT={キャンディケイン:5,ネオンバイザー:3,ギャラクシースーツ:6,ネオンストリート:3,シロフクロウ:2,カチューシャ:0,カーディガン:0}; // where the middle guess is wrong (0: never split)
+  const kanaBreak=text=>text.replace(/[ァ-ヺー]{6,}/g,run=>{if(run in KANA_SPLIT){const i=KANA_SPLIT[run];return i?run.slice(0,i)+'\u200b'+run.slice(i):run}const a=[...run],mid=Math.ceil(a.length/2),ok=i=>i>1&&i<a.length-1&&!/[ーァィゥェォッャュョヮヵヶ]/.test(a[i]);
+    let at=0;for(let d=0;d<a.length&&!at;d++)at=ok(mid-d)?mid-d:ok(mid+d)?mid+d:0;return at?a.slice(0,at).join('')+'\u200b'+a.slice(at).join(''):run});
+  const nameSpan=raw=>{const text=kanaBreak(raw),e=el('span','name',text),w=c=>c.charCodeAt(0)>0x2000?1:/[mwMW]/.test(c)?.85:/[A-Z0-9]/.test(c)?.66:.55;
+    e.style.setProperty('--n',Math.max(3,...text.split(/[\s・、\u200b]+/).map(p=>[...p].reduce((a,c)=>a+w(c),0))).toFixed(2));return e};
 
   // big tilted words: every letter gets its own height (screen readers get the plain words)
   const pop=(tag,cls,text)=>{const h=el(tag,'pop '+cls,text.split(' ').flatMap((w,i)=>[i?' ':null,el('i',lang?'':'w',[...w].map(c=>el('i','l',c)))]));h.setAttribute('aria-label',text);return h};
@@ -207,9 +216,10 @@
       if(page===null)page=many?Math.floor(Math.max(0,all.indexOf(look[part.key]))/per):0;page%=pages;
       grid.replaceChildren(...(many?all.slice(page*per,page*per+per):all).map(k=>{
         const name=LOOK_NAMES[part.key][k][lang],on=look[part.key]===k,lock=locked(part.key,k),b=button('pick'+(on?' on':''),'',()=>{look={...look,[part.key]:k};view=()=>creator(look,tab);me.wear(look);fill()});
-        if(part.thumb){const c=el('canvas','hero');heroPaint(c,{...look,[part.key]:k},{},part.thumb);c.setAttribute('aria-hidden','true');b.append(c,el('span','',name))}
-        else{const s=el('i','swatch');s.style.background=part.swatch(k);b.append(s,el('span','',name))}
-        if(lock){b.disabled=true;b.classList.add('locked');b.lastChild.textContent=UNLOCK_TEXT[lock.by[0]][lang].replace('{n}',lock.by[1])}
+        const label=nameSpan(lock?UNLOCK_TEXT[lock.by[0]][lang].replace('{n}',lock.by[1]):name);
+        if(part.thumb){const c=el('canvas','hero');heroPaint(c,{...look,[part.key]:k},{},part.thumb);c.setAttribute('aria-hidden','true');b.append(c,label)}
+        else{const s=el('i','swatch');s.style.background=part.swatch(k);b.append(s,label)}
+        if(lock){b.disabled=true;b.classList.add('locked')}
         b.setAttribute('aria-pressed',on);return b;
       }),...(many?[Object.assign(button('pick more',[el('b','',(page+1)+' / '+pages),el('span','',t('more'))],()=>{page++;fill()}),{style:'grid-area:'+cap/4+'/4'})]:[]));
     }
@@ -240,7 +250,7 @@
         const mine=has(u),on=trying===u,b=button('pick'+(on?' on':'')+(mine?' owned':'')+(u.by[0]==='gold'?'':' earn')+(u.rare?' rare':''),'',()=>{trying=on?null:u;me.wear(trying?{...look,[u.part]:u.key}:look);fill()});
         const c=el('canvas','hero');heroPaint(c,{...look,[u.part]:u.key},{},part.thumb);c.setAttribute('aria-hidden','true');
         const tag=mine?el('small','have',t(wearing(u)?'shopWearing':'shopHave')):u.by[0]==='gold'?el('small','cost',icon('gold'),fmt(price(u))):el('small','how',UNLOCK_TEXT[u.by[0]][lang].replace('{n}',u.by[1]));
-        b.append(c,el('span','',u.name[lang]),tag);if(u.rare)b.append(el('i','rare-tag','★'),el('i','rare-shine'));if(u.rare)b.setAttribute('aria-label',t('shopRare')+': '+u.name[lang]);b.setAttribute('aria-pressed',on);return b}),
+        b.append(c,nameSpan(u.name[lang]),tag);if(u.rare)b.append(el('i','rare-tag','★'),el('i','rare-shine'));if(u.rare)b.setAttribute('aria-label',t('shopRare')+': '+u.name[lang]);b.setAttribute('aria-pressed',on);return b}),
         ...(many?[Object.assign(button('pick more',[el('b','',(page+1)+' / '+pages),el('span','',t('more'))],()=>{page++;fill()}),{style:'grid-area:'+cap/4+'/4'})]:[]));
       // the big button: buy what is tried on, wear it, or go home
       const u=trying,gold=load().gold;let main;note.textContent='';note.className='shop-note';
@@ -345,7 +355,7 @@
       tabs.replaceChildren(...Object.keys(lists).map(k=>{const b=button('group'+(k===tab?' on':''),[el('span','',t('bk_'+k)),el('small','',lists[k].length)],()=>{tab=k;draw()});b.setAttribute('aria-pressed',k===tab);return b}));
       const l=lists[tab];
       list.replaceChildren(...(l.length?l.map(x=>{const w=word.get(x.n),en=el('b','w',w.w);en.lang='en';const ja=el('span','m',PracticeCore.brief(w));ja.lang='ja';
-        return el('li','',en,Say.button(w.w,t('hear',{x:w.w})),ja,el('span','st',tab==='missed'?t('missedN',{n:x.miss}):'★'.repeat(x.stars)+'☆'.repeat(3-x.stars)))}):[el('li','empty',t('bookEmpty'))]));
+        return el('li','',Say.button(w.w,t('hear',{x:w.w})),el('div','wm',en,ja),el('span','st',tab==='missed'?t('missedN',{n:x.miss}):'★'.repeat(x.stars)+'☆'.repeat(3-x.stars)))}):[el('li','empty',t('bookEmpty'))]));
       redo.hidden=tab!=='missed'||!l.length;redo.lastChild.textContent=t('practiseMine',{n:l.length});
       pages.split();
     }
@@ -600,4 +610,6 @@
   // a page left open overnight shows the new day when it is looked at again
   document.addEventListener('visibilitychange',()=>{if(document.hidden)sync(true);else{send();sync();if(root.querySelector('.days'))draw()}});
   setInterval(()=>{if(!document.hidden&&playing())sync()},4*60e3);
+  // tools/audit.js opens any screen by name to check its layout. Only on this computer, and only with ?audit in the address.
+  if(local&&par.has('audit'))window.auditShow=(k,...a)=>{const f={signIn,numberCard,pinCard,choosePin,confirmNumber,creator,shop,home,book,onlineList,mailbox,compose,teach,classes,hardWords,ready,question,result,board}[k];if(!f)throw Error('no screen '+k);show(f,...a)};
 })();
