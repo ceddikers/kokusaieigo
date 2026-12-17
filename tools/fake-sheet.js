@@ -4,14 +4,16 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),A=require('assert')
 // Anything else the pretend Sheet does not have still fails, so a mistake in what the script reads or writes is caught.
 const LOOKS=/^(when|set(?!Value|Values$)|insert(?!Sheet$)|remove|new|add|build$|clear$|getCharts$)/;
 const looks=o=>new Proxy(o,{get:(t,k)=>k in t||typeof k!=='string'||!LOOKS.test(k)?t[k]:k==='getCharts'?()=>[]:()=>looks({})});
+// cost: how many times the script went to the Sheet, and how many cells it read and wrote (tools/stress.js uses it)
+const cost={calls:0,read:0,wrote:0};
 function sheet(){
   const c=[],get=(r,k)=>(c[r-1]||[])[k-1]??'',real=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)?new Date(v+'T00:00:00+09:00'):v, // the real Sheet turns date text into dates
     put=(r,k,v)=>{v=real(v);while(c.length<r)c.push([]);c[r-1][k-1]=v};
   const range=(r,k,h=1,w=1)=>{A(r>0&&k>0&&h>0&&w>0,'a range must start at row 1, column 1 or later');const o={
-    getValues:()=>Array.from({length:h},(_,i)=>Array.from({length:w},(_,j)=>get(r+i,k+j))),
-    setValues:v=>{A.equal(v.length,h);v.forEach((row,i)=>{A.equal(row.length,w);row.forEach((x,j)=>put(r+i,k+j,x))});return o},
-    setValue:v=>{put(r,k,v);return looks(o)},setFontWeight:()=>looks(o),setNumberFormat:()=>looks(o)};return looks(o)};
-  return looks({c,getRange:(r,...a)=>typeof r==='string'?range(1,1):range(r,...a),getLastRow:()=>c.length,appendRow:v=>c.push(v.map(real)),
+    getValues:()=>(cost.calls++,cost.read+=h*w,Array.from({length:h},(_,i)=>Array.from({length:w},(_,j)=>get(r+i,k+j)))),
+    setValues:v=>{cost.calls++;cost.wrote+=h*w;A.equal(v.length,h);v.forEach((row,i)=>{A.equal(row.length,w);row.forEach((x,j)=>put(r+i,k+j,x))});return o},
+    setValue:v=>{cost.calls++;cost.wrote++;put(r,k,v);return looks(o)},setFontWeight:()=>looks(o),setNumberFormat:()=>looks(o)};return looks(o)};
+  return looks({c,getRange:(r,...a)=>typeof r==='string'?range(1,1):range(r,...a),getLastRow:()=>(cost.calls++,c.length),appendRow:v=>{cost.calls++;cost.wrote+=v.length;c.push(v.map(real))},
     setFrozenRows(){},setFrozenColumns(){},setConditionalFormatRules(){}});
 }
 module.exports=()=>{
@@ -23,5 +25,5 @@ module.exports=()=>{
     Utilities:{formatDate:(d,z,f)=>{const s=new Date(+d+9*36e5).toISOString();return f==='yyyy-MM-dd'?s.slice(0,10):s.slice(0,19).replace('T',' ')}},
     ContentService:{MimeType:{},createTextOutput:t=>({setMimeType:()=>JSON.parse(t)})}});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../sheet/Code.gs'),'utf8'),G);
-  return{G,tabs,cache};
+  return{G,tabs,cache,cost};
 };

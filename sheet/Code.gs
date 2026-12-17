@@ -209,7 +209,7 @@ function dashboard(ss, days, last) {
   b.setTabColor('#ffd23f');
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 17 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 18 }); }
 
 function doPost(e) {
   var m;
@@ -264,14 +264,18 @@ function teacherTab() {
   t.setFrozenRows(1);
   return t;
 }
+// Only the three columns it needs are read (number, date, ID), not the whole tab: by the last quiz day the Daily tab has
+// thousands of rows, and every start and finish waits in line for this. Status and Note are read for the one row found.
 function look(m) {
   var d = apart(m.num) ? teacherTab() : SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Daily');
-  var rows = d.getLastRow() > 1 ? d.getRange(2, 1, d.getLastRow() - 1, ID_COL).getValues() : [];
-  var out = { sheet: d, row: 0, other: false };
-  for (var i = 0; i < rows.length; i++) {
-    if (rows[i][ID_COL - 1] === m.id) { out.row = i + 2; out.note = rows[i][7]; out.status = rows[i][4]; }
-    else if (String(rows[i][0]) === String(m.num) && day(rows[i][1]) === m.date) out.other = true;
+  var n = d.getLastRow() - 1, out = { sheet: d, row: 0, other: false };
+  if (n < 1) return out;
+  var who = d.getRange(2, 1, n, 2).getValues(), ids = d.getRange(2, ID_COL, n, 1).getValues();
+  for (var i = 0; i < n; i++) {
+    if (ids[i][0] === m.id) out.row = i + 2;
+    else if (String(who[i][0]) === String(m.num) && day(who[i][1]) === m.date) out.other = true;
   }
+  if (out.row) { var x = d.getRange(out.row, 5, 1, 4).getValues()[0]; out.status = x[0]; out.note = x[3]; }
   return out;
 }
 
