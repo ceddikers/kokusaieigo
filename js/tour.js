@@ -158,4 +158,25 @@ const TOURS={
 // practice's passives list: open while the tour is on its steps, shut otherwise (and when the tour ends)
 TOURS.practice.enter=s=>{const sh=document.querySelector('.practice .shelf');if(!sh||!!s.shelf===!sh.hidden)return;
   const b=document.querySelector(s.shelf?'.practice .opener':'.practice .shelf > .main');if(b)b.click()};
+
+// second-years: no daily quiz, practice only, on their own words (QuizCore.SECOND_WORDS) and with only second-years around them
+{
+  const r=typeof QuizCore!=='undefined'?QuizCore.SECOND_WORDS.join('–'):'627–1000';
+  TOURS.home2=[
+    {at:'.home .spot',say:['Welcome to Eigo Tango! This is your home. Let me show you around.','英語単語へようこそ！ここがきみのホーム。案内するね。']},
+    {at:'[data-tour=practice]',say:[`Practice is your game! Answer words ${r} from your book to fight monsters. There is no daily quiz for you, so play any time, as much as you like.`,`「れんしゅう」がきみのメインのゲーム！単語帳の${r}番の単語に答えて、モンスターをたおそう。きみには毎日のクイズはないから、好きなときに好きなだけ遊べるよ。`]},
+    {at:'[data-tour=words]',say:['Your word book keeps every word you meet. The words you miss are kept too, so you can practise just those.','単語帳には、出てきた単語が全部残るよ。まちがえた単語も残るから、それだけをれんしゅうすることもできるよ。']},
+    {at:'[data-tour=ranks]',say:['The leaderboard is for second-years only. Get words to 3 stars to climb it!','ランキングは2年生だけのものだよ。単語を星3つにして、上をめざそう！']},
+    {at:'.home .shopgo',say:['The Shop: spend the gold you win in practice on clothes, pets and super rare ★ items.','ショップ：れんしゅうでもらったゴールドで、服やペット、超レア★アイテムが買えるよ。']},
+    {at:'.home .sqgo:not(.shopgo)',say:['The Square: meet other second-years, play word games together and decorate your own room.','広場：ほかの2年生に会ったり、一緒に単語ゲームをしたり、自分の部屋をかざったりできるよ。']},
+    {at:'[data-tour=dress]',say:['My look: change your hero any time.','マイルック：いつでもヒーローの見た目を変えられるよ。']},
+    {at:'.home .mailbtn',say:['Messages from your teacher arrive here.','先生からのメッセージはここに届くよ。']},
+    {at:'header .tools',say:['⚙ has the sound, bigger text, the practice clock and reading words aloud. The next button switches the game’s language (English or Japanese). Tap ? any time to see this guide again. Have fun!','⚙では音、文字の大きさ、れんしゅうの時計、単語の読み上げを変えられるよ。となりのボタンでゲームの言葉（英語・日本語）を切り替えられるよ。英語で遊ぶと、もっと英語に強くなれるかも！?をタップすると、いつでもこの案内が見られるよ。楽しんでね！']},
+  ];
+  // the practice tour, but its first step talks about their words
+  TOURS.practice2=[
+    {at:'.practice .arena',say:[`This is Practice! Answer words ${r} to fight monsters. It’s a great way to bring back the words from your book, and every word you learn makes you stronger.`,`ここは「れんしゅう」！${r}番の単語に答えてモンスターをたおそう。単語帳の単語を思い出すのにぴったり。覚えた単語の分だけ強くなれるよ。`]},
+    ...TOURS.practice.slice(1)];
+  TOURS.practice2.enter=TOURS.practice.enter;
+}
 if(typeof module!=='undefined')module.exports={TOURS};

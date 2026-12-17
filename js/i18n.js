@@ -12,7 +12,7 @@ const TEXT={
  mailSent:['Sent! It reaches students within a minute.','送信しました！1分以内に届きます。'],mailFail:["Couldn't send. Check the internet and try again.",'送信できませんでした。もう一度試してください。'],
  mailNeedText:['Write something first.','メッセージを入力してください。'],mailNeedNum:['Type a student number, for example 1101.','学籍番号を入力してください（例：1101）。'],
  mailRemove:['Remove','削除'],mailSure:['Tap again to remove','もう一度で削除'],
- teacherName:['{n}-sensei','{n}先生'],teachTools:['Teacher tools','先生メニュー'],teachTitle:['Teacher tools','先生メニュー'],
+ teacherName:['{n}-sensei','{n}先生'],asYear:['Student view: Year {n}','生徒の画面：{n}年生'],asPlate:['Year {n} view','{n}年生の画面'],asBack:['Teacher view','先生の画面へ'],teachTools:['Teacher tools','先生メニュー'],teachTitle:['Teacher tools','先生メニュー'],
  teachNote:['Every look is open to you, you can take the quiz from here at any time, and you are not on the ranking.','見た目はすべて使えます。小テストはここからいつでも受けられます。ランキングには出ません。'],
  teachQuiz:['Take the quiz','小テストを受ける'],teachQuizOf:['{d} quiz · words {r} · any time, again and again','{d}の小テスト・単語 {r}・何回でも'],teachGold:['Add 5,000 gold','ゴールドを5,000増やす'],teachGot:['+5,000 gold!','5,000ゴールド追加！'],
  onlineN:['{n} playing','{n}人プレイ中'],onlineTitle:['Playing now','プレイ中の人'],onlineNote:['Only teachers see this. Active means they used the game in the last minute.','先生だけが見られます。「プレイ中」は1分以内に操作した人です。'],

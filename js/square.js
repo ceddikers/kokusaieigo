@@ -430,9 +430,10 @@ const Square=(()=>{
     fill();for(const e of names)e.setAttribute('aria-live','polite');
     box.replaceChildren(el('div','sq-pick',behind(),el('div','sq-me',me),el('div','card',title,row(0),row(1),button('plain small-btn',t('surprise'),()=>{lists.forEach((l,i)=>{cur[i]=any(l.length)});fill();me.play('victory')}),go),button('exit',t('back'),leave)));warm();
   }
-  // ---- which room? look: a way to see who is in a room without going in, or null
+  // ---- which room? look: a way to see who is in a room without going in, or null.
+  // years: for teachers only, {now:1|2,pick(y)}: first- and second-years have separate rooms, and a teacher chooses whose to see
   const skies=[],skyOf=n=>skies[n]||(skies[n]=toCanvas(SquareArt.sky(n,150,58)));
-  function rooms(box,{lang=0,watch=null,leave,done}){
+  function rooms(box,{lang=0,watch=null,leave,done,years=null}){
     const t=(k,v={})=>SQ_TEXT[k][lang].replace(/\{(\w)\}/g,(_,x)=>v[x]),eyes=[];let went=false;const stop=()=>{went=true;for(const e of eyes)e.close()};
     const cards=ROOMS.map((r,n)=>{
       const c=skyOf(n),heads=el('span','sq-heads'),num=el('span','sq-num'),b=button('sq-room',[c,el('span','sq-room-in',el('b','',r.name[lang]),num),heads],()=>SquareTools.wipe(()=>{stop();done(n)}));c.className='sq-sky';
@@ -440,7 +441,8 @@ const Square=(()=>{
       const fill=()=>{if(went)return;const l=eye?[...eye.all().values()].filter(v=>v.who):[];b.disabled=l.length>=ROOM_MAX;num.textContent=b.disabled?t('full'):l.length?l.length+' / '+ROOM_MAX:t('empty');heads.replaceChildren(...l.slice(0,5).map(v=>{const h=el('canvas','');heroPaint(h,cleanLook(v.who.look),{bare:true},'hat');return h}))};
       if(eye)eye.on((i,k)=>{if(k===null||k==='who')fill()});fill();return b;
     });
-    box.replaceChildren(el('div','sq-pick sq-rooms',behind(),el('div','sq-room-top',el('h1','',t('roomTitle')),el('p','',t('roomHint'))),el('div','sq-room-list',cards),button('exit',t('name'),()=>SquareTools.wipe(()=>{stop();leave()}))));
+    const yearBtn=y=>{const b=button('group'+(years.now===y?' on':''),[['Year 1','1年生'],['Year 2','2年生']][y-1][lang],()=>{if(years.now===y)return;stop();years.pick(y)});b.setAttribute('aria-pressed',years.now===y);return b};
+    box.replaceChildren(el('div','sq-pick sq-rooms',behind(),el('div','sq-room-top',el('h1','',t('roomTitle')),years?el('div','groups sq-years',yearBtn(1),yearBtn(2)):el('p','',t('roomHint'))),el('div','sq-room-list',cards),button('exit',t('name'),()=>SquareTools.wipe(()=>{stop();leave()}))));
   }
   return{cast:{frame:frameOf,mon},open,choose,rooms,route,stroll,out,spot,seedOf,SPOTS};
 })();

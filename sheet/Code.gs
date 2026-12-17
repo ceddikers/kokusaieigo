@@ -10,11 +10,13 @@ var PROGRESS = ['Student', 'Words mastered', 'Stage', 'Level', 'Questions answer
 // Column K of the Progress tab: each student's PIN, made when they register. Clear a cell to let that number register again.
 var PIN_COL = 11, TRIES = 5, LOCK_SECONDS = 600;
 
-// 0001-0003 are the teachers' numbers. Their quizzes go to their own Teachers tab, never to Daily or Summary.
-var TEACHER_NAMES = { '0001': 'Bill', '0002': 'Ando', '0003': 'Ikemoto' };
-// 0001-0003 are test numbers for teachers. They get their own rows at the bottom, written as text so they keep their zeros,
+// The teachers' numbers. Their quizzes go to their own Teachers tab, never to Daily or Summary.
+// A number with no name yet ('') is kept for a teacher still to come and is refused: write the name to open it
+// (and the same in js/quiz-core.js, TEACHERS).
+var TEACHER_NAMES = { '0001': 'Bill', '0002': 'Ando', '0003': 'Ikemoto', '0004': 'Fong', '0005': 'Iwasaki', '0006': 'Jonathan', '0007': '', '0008': '' };
+// Teachers' rows are at the bottom of Progress, written as text so they keep their zeros,
 // and never show on the leaderboard. Delete those rows when the game is over.
-function isTest(n) { return /^000[123]$/.test(String(n)); }
+function isTest(n) { return /^000\d$/.test(String(n)) && !!TEACHER_NAMES[String(n)]; }
 // 1141, 1241 and 1341 are test students: they play exactly like students, but their quizzes go to the Teachers tab
 // marked 'test student', and they never show in Summary or on the leaderboard. No real student has these numbers.
 function isTry(n) { return /^1[123]41$/.test(String(n)); }
@@ -85,14 +87,14 @@ function setup() {
   progress(SECOND_TAB);
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 15 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 16 }); }
 
 function doPost(e) {
   var m;
   try { m = JSON.parse(e.postData.contents); } catch (x) { return reply({ ok: false, error: 'not readable' }); }
   if (!m || !valid(m)) return reply({ ok: false, error: 'not valid' });
   // These two don't wait in line, so they can never hold up a quiz.
-  if (m.act === 'board') return reply(board());
+  if (m.act === 'board') return reply(boardFor(m));
   if (m.act === 'register') return reply(register(m));
   if (m.act === 'login') return reply(login(m));
   // everything else written for a student needs their PIN, once they have one
@@ -111,9 +113,9 @@ function doPost(e) {
 }
 
 function valid(m) {
-  if (m.act === 'board') return true;
+  if (m.act === 'board' && m.num === undefined) return true; // an older game asks without a number
   if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num)) && !apart(m.num) && !isSecond(m.num) || gone(m.num)) return false;
-  if (m.act === 'peek' || m.act === 'mail') return true;
+  if (m.act === 'peek' || m.act === 'mail' || m.act === 'board') return true;
   if (m.act === 'today') return isTest(m.num) && quizDays().indexOf(m.date) >= 0;
   if (m.act === 'hard') return isTest(m.num) && (m.date === 'all' || quizDays().indexOf(m.date) >= 0);
   if (m.act === 'send') return isTest(m.num) && typeof m.text === 'string' && /^(all|c[123]|g2|\d{4})$/.test(String(m.to));
@@ -219,7 +221,7 @@ function pinOk(m) { var p = pins()[String(m.num)]; return p ? String(m.pin) === 
 function peek(m) {
   var c = CacheService.getScriptCache(), now = Date.now(), idle = Math.max(0, Math.min(86400, Math.floor(+m.idle) || 0));
   c.put('on.' + m.num, now + ',' + idle, 75);
-  var keys = students().concat(seconds()).map(String).concat(['0001', '0002', '0003']).map(function (n) { return 'on.' + n; }), got = c.getAll(keys);
+  var keys = students().concat(seconds()).map(String).concat(Object.keys(TEACHER_NAMES).filter(isTest)).map(function (n) { return 'on.' + n; }), got = c.getAll(keys);
   var who = Object.keys(got).map(function (k) {
     var v = String(got[k]).split(','), ago = Math.max(0, Math.round((now - (+v[0] || now)) / 1000));
     return [k.slice(3), ago, (+v[1] || 0) + ago];
@@ -447,6 +449,15 @@ function daysDone(num) {
   return days.filter(function (d, i) { return typeof row[i] === 'number'; });
 }
 
+// The leaderboard a game may see. First-years and second-years never see each other: a student gets only their own year
+// (checked with their PIN), a teacher gets both, and an older game that sends no number gets the first-years.
+function boardFor(m) {
+  var all = board();
+  if (m.num !== undefined && !pinOk(m)) return { ok: false, error: 'pin' };
+  if (m.num !== undefined && isTest(m.num)) return all;
+  var year = m.num !== undefined && isSecond(m.num) ? '2' : '1';
+  return { ok: true, rows: all.rows.filter(function (r) { return String(r[0]).charAt(0) === year; }) };
+}
 // Everyone who has played: [number, words, stage, level, quizzes done, look, right answers in practice]. Kept for a minute, so a whole class can look at once.
 function board() {
   var cache = CacheService.getScriptCache(), kept = cache.get('board');

@@ -469,9 +469,26 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - **Numbers:** 2101–2140, 2201–2240, 2301–2340 (`QuizCore.isSecond`). Same game and link as the first-years.
 - **No daily quiz:** the quiz button, the quiz days and the "quiz first" lock are not there for them; practice is the big
   button and everything is open. The Sheet refuses a quiz from a second-year number.
-- **Words:** `QuizCore.SECOND_WORDS`, all of 401–1400 for now. Your list for them (within these words) is still to come.
+- **Words:** `QuizCore.SECOND_WORDS`, the same book, 627–1000 (your list, 12/17).
 - **Their own leaderboard:** a student sees only their own year. Teachers switch between Year 1 and Year 2.
 - **Their own tab:** saves and PINs are in `2年生 Progress` (Sheet script version 15), not in `Progress`.
 - **Messages:** "Year 1" and classes 1-1 to 1-3 reach first-years only; "Year 2" reaches every second-year; one number
   works for either year. The "playing" count a student sees is their own year's.
-- **Still to decide:** the 8 gear pieces earned by quizzes (second-years can't earn them), and whether the square is shared.
+- **Still to decide:** the 8 gear pieces earned by quizzes (second-years can't earn them).
+
+## 12/17: the years apart, student view, more teachers
+
+- **First- and second-years never see each other:** the Sheet sends each student only their own year's leaderboard (asked with their
+  number and PIN; Sheet script version 16). The square has separate rooms for each year (`square-snow`… and `square2-snow`…), which needs
+  the new `sheet/firebase-rules.json` pasted into Firebase. Messages and the "playing" count were already per year. Teachers see both:
+  the leaderboard switches Year 1 / Year 2, and the square's room screen has the same switch.
+- **Student view (Teacher tools):** "Student view: Year 1" or "Year 2" shows the game exactly as that year's student sees it, with the
+  teacher's own save: the quiz and its lock (Year 1), the tours, that year's leaderboard, messages and rooms. The badge says "Year 1 view"
+  and its button goes back to the teacher's view. Each view's tours show once, like a new student's; ? shows them again. Kept on the
+  device as `as.<number>`. A quiz taken in student view still goes to the Teachers tab.
+- **Teachers:** 0004 Fong, 0005 Iwasaki, 0006 Jonathan. 0007 and 0008 are kept for teachers still to come and are refused until named
+  (`TEACHERS` in `js/quiz-core.js` and `TEACHER_NAMES` in `sheet/Code.gs`).
+- **The tutorial after registering:** a student who registers as new always gets Mochi's tours from the start (making the hero, then
+  home and practice), even on a device where that number was used before or if the Sheet had an old save for it.
+- **Second-years' own tours (`home2`, `practice2` in `js/tour.js`):** no quiz; practice is their game, on words 627–1000, any time; the word
+  book and practising missed words; a leaderboard and square of second-years only.

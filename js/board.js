@@ -1,9 +1,10 @@
 'use strict';
 // The leaderboard: the top three stand on blocks, everyone else is in pages under them. Ranked by words mastered.
 // Each year has its own board: first-years (1xxx) see first-years, second-years (2xxx) see second-years. Teachers switch between them.
+// The Sheet only sends a student their own year's rows (it is asked with their number and PIN), so the other year never reaches them.
 const Board=(()=>{
   const row=()=>parseFloat(getComputedStyle(document.documentElement).fontSize)*2.9;
-  let rows=null,state='',group='',page=0,at=0,by='words',grade='1';
+  let rows=null,state='',group='',page=0,at=0,by='words',grade='1',asker='';
   // two boards: words with 3 stars (then stage, then level), or right answers in practice (then words). Equal = the same place
   const better=(a,b)=>by==='right'?(b[6]||0)-(a[6]||0)||b[1]-a[1]:b[1]-a[1]||b[2]-a[2]||b[3]-a[3];
   function ranked(list){const l=list.slice().sort((a,b)=>better(a,b)||a[0]-b[0]);let place=0;return l.map((r,i)=>{if(!i||better(l[i-1],r))place=i+1;return{num:String(r[0]),words:r[1],stage:r[2],level:r[3],quizzes:r[4],look:r[5],right:r[6]||0,place}})}
@@ -14,15 +15,17 @@ const Board=(()=>{
     if(!SHEET_URL){state=rows?'':'boardTest';return}
     if(Date.now()-at<30e3)return;
     if(!rows)state='wait';
-    try{const r=await Store.post({act:'board'},20000);if(!r.ok||!Array.isArray(r.rows))state='boardSoon';else{rows=r.rows;state='';at=Date.now();Store.set('board',rows)}}
+    try{const r=await Store.post({act:'board',num:asker},20000);if(!r.ok||!Array.isArray(r.rows))state='boardSoon';else{rows=r.rows;state='';at=Date.now();Store.set('board',{num:asker,rows})}}
     catch(e){state='boardOff'}
     redraw();
   }
-  function open(redraw){group='';page=0;by='words';rows=rows||Store.get('board')||null;state='';fetchRows(redraw)}
+  // num: who is asking. The board kept on the device is only reused for the same number, so a shared device never shows another year's
+  function open(redraw,num){if(num!==asker){asker=num;rows=null;at=0}group='';page=0;by='words';const kept=Store.get('board');rows=rows||(kept&&kept.num===num?kept.rows:null);state='';fetchRows(redraw)}
 
-  // mine: this student's row from the device, always newer than the Sheet's
-  function view({el,button,t,spot,mine,leave}){
-    const me=String(mine[0]),teacher=/^000/.test(me);if(!teacher)grade=me[0];
+  // mine: this student's row from the device, always newer than the Sheet's. year: '1' or '2' for the board of one year
+  // (a student, or a teacher seeing the game as a student), or null for a teacher, who switches between the two
+  function view({el,button,t,spot,mine,leave,year}){
+    const me=String(mine[0]),teacher=!year;if(year)grade=year;
     const classes=()=>[1,2,3].map(c=>grade+c),all=(rows||[]).filter(r=>String(r[0])!==me).concat([mine]);
     // a class, or with no class everyone in this year (and you, so a teacher's own line still shows)
     const of=g=>all.filter(r=>{const n=String(r[0]);return g?n.startsWith(g):n.startsWith(grade)||n===me});

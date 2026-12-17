@@ -15,7 +15,13 @@ A school account may not offer "Anyone". If so, use a personal Google account fo
 If `Code.gs` changes later: paste the new one in, then **Deploy → Manage deployments → pencil → New version**.
 That keeps the same link.
 
-Check it worked: open the web app link in a browser. It shows `"version":15`.
+Check it worked: open the web app link in a browser. It shows `"version":16`.
+
+Teachers: 0001 Bill, 0002 Ando, 0003 Ikemoto, 0004 Fong, 0005 Iwasaki, 0006 Jonathan. 0007 and 0008 are kept for teachers still
+to come and can't sign in. To open one, write the name in `TEACHER_NAMES` here and in `TEACHERS` in `js/quiz-core.js`.
+
+The square (Firebase): first- and second-years have separate rooms. If `firebase-rules.json` changes, paste it into Firebase →
+Realtime Database → Rules → Publish, or the second-years' rooms won't open.
 
 Messages: teachers' messages are kept in the Messages tab (made the first time one is sent). To hide one, type anything in its Removed column, or remove it from the game.
 

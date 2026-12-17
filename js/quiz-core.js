@@ -19,15 +19,17 @@ const QuizCore=(()=>{
   function shuffle(list,r){const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
   const pad=n=>String(n).padStart(2,'0');
   const dateOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-  // 0001-0003 are for teachers trying the game: the quiz is open on any day, and they never show on the leaderboard
-  const TEACHERS={'0001':'Bill','0002':'Ando','0003':'Ikemoto'};
-  // isTest: the teachers' numbers. isTry: 1141, 1241, 1341, test students for checking the game; they play like students
+  // the teachers' numbers: the quiz is open on any day, they see both years, and they never show on the leaderboard.
+  // A number with no name yet ('') is kept for a teacher still to come and can't be signed in: write the name to open it
+  // (and the same in sheet/Code.gs, TEACHER_NAMES).
+  const TEACHERS={'0001':'Bill','0002':'Ando','0003':'Ikemoto','0004':'Fong','0005':'Iwasaki','0006':'Jonathan','0007':'','0008':''};
+  // isTest: the teachers' numbers (named ones only). isTry: 1141, 1241, 1341, test students for checking the game; they play like students
   // GONE: students who moved to another school (12/15), so their numbers can't be used
   const GONE=['1225','1331','1337'];
   // isSecond: second-year students (2101-2140, 2201-2240, 2301-2340). They have no daily quiz: practice only, on SECOND_WORDS,
-  // with their own leaderboard and their own Progress tab in the Sheet
-  const SECOND_WORDS=[401,1400];
-  const isTest=s=>/^000[123]$/.test(s),isTry=s=>/^1[123]41$/.test(s),isSecond=s=>/^2[123](0[1-9]|[123]\d|40)$/.test(s);
+  // with their own leaderboard and their own Progress tab in the Sheet. Their words: the same book, 627-1000
+  const SECOND_WORDS=[627,1000];
+  const isTest=s=>/^000\d$/.test(s)&&!!TEACHERS[s],isTry=s=>/^1[123]41$/.test(s),isSecond=s=>/^2[123](0[1-9]|[123]\d|40)$/.test(s);
   const validNumber=s=>/^1[123](0[1-9]|[123]\d|40)$/.test(s)&&!GONE.includes(s)||isTest(s)||isTry(s)||isSecond(s);
   // 15 words from the day's words, a different pick for each student; the same student gets the same pick all day
   function makeQuiz(num,date,words,sentences){

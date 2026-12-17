@@ -3,7 +3,12 @@
   const root=document.getElementById('app'),C=QuizCore;
   const word=new Map(WORDS.map(w=>[w.n,w])),sent=new Map(SENTENCES.map(s=>[s.n,s]));
   let lang=Store.get('lang')||0,num=Store.get('num')||'',view=null,starting=false,again=false,online=0,who=[],touched=Date.now();
-  const teacher=()=>!!C.TEACHERS[num],nameOf=n=>C.TEACHERS[n]?t('teacherName',{n:C.TEACHERS[n]}):t('hello',{n});
+  // staff: signed in with a teacher's number. A teacher can see the game as a first- or second-year student sees it
+  // (Teacher tools → Student view, kept on the device as 'as.<number>'): then teacher() is false and the game acts as that year's
+  // student would, with the teacher's own save. year(): 1 or 2, the year whose game this is (a teacher's own view is the first-years')
+  const staff=()=>!!C.TEACHERS[num],asYear=()=>staff()?Store.get('as.'+num)|0:0,teacher=()=>staff()&&!asYear();
+  const year=()=>C.isSecond(num)?2:asYear()||1,second=()=>year()===2;
+  const nameOf=n=>C.TEACHERS[n]?t('teacherName',{n:C.TEACHERS[n]}):t('hello',{n});
   // ?date=2026-12-26&hour=9 pretends it is another time, on this computer only
   const local=/^(localhost|127\.0\.0\.1|)$/.test(location.hostname),par=new URLSearchParams(location.search);
   const now=()=>{const d=new Date();return{date:local&&par.get('date')||C.dateOf(d),hour:local&&par.has('hour')?+par.get('hour'):d.getHours()}};
@@ -27,26 +32,30 @@
   }
   // ---- the guided tours (js/tour.js): each screen's tour shows once per student on this device; the ? shows it again
   let tourWait=0;
-  const tourFor=()=>!num||teacher()?null:last===home?'home':last===practice?'practice':last===question?'quiz':last===creator&&!Store.get('look.'+num)?'make':null;
+  // second-years have no quiz, so their home and practice tours are their own (home2, practice2)
+  const tourFor=()=>!num||teacher()?null:last===home?(second()?'home2':'home'):last===practice?(second()?'practice2':'practice'):last===question?'quiz':last===creator&&!Store.get('look.'+num)?'make':null;
+  // what tours this student has seen ('tour.<number>'); a teacher's student view of each year has its own, so each shows like a new student's
+  const tk=n=>'tour.'+n+(n===num&&asYear()?'.as'+asYear():'');
   function tour(again){
     const k=tourFor();if(!k||Tour.active())return;
-    const seen=Store.get('tour.'+num)||{};
+    const seen=Store.get(tk(num))||{};
     if(!again){
       if(seen[k])return;
-      // students who were already playing before the tours came know their way: don't stop them now
-      const p=Store.get('prac.'+num);if(k!=='make'&&(progress().quizzes>0||p&&p.asked>0)&&!seen.make){Store.set('tour.'+num,{...seen,home:1,practice:1,quiz:1});return}
+      // students who were already playing before the tours came know their way: don't stop them now.
+      // Not a student who has just registered (fresh), and not a teacher's student view
+      const p=Store.get('prac.'+num);if(k!=='make'&&!seen.fresh&&!staff()&&(progress().quizzes>0||p&&p.asked>0)&&!seen.make){Store.set(tk(num),{...seen,home:1,practice:1,quiz:1,home2:1,practice2:1});return}
     }
-    Tour.run(TOURS[k],{...tourLang(num),done:()=>Store.set('tour.'+num,{...(Store.get('tour.'+num)||{}),[k]:1})});
-    if(!again)Store.set('tour.'+num,{...seen,[k]:1}); // shown once, even if skipped or the page is closed halfway
+    Tour.run(TOURS[k],{...tourLang(num),done:()=>Store.set(tk(num),{...(Store.get(tk(num))||{}),[k]:1})});
+    if(!again)Store.set(tk(num),{...seen,[k]:1}); // shown once, even if skipped or the page is closed halfway
   }
   // the square's tour: once, the first time a student walks into a room (the square has no header, so no ? there)
   function squareTour(n){
-    const seen=Store.get('tour.'+n)||{};if(seen.square||teacher())return;
-    setTimeout(()=>{if(!sqOpen||!document.querySelector('.sq-play'))return;Store.set('tour.'+n,{...(Store.get('tour.'+n)||{}),square:1});Tour.run(TOURS.square,tourLang(n))},1200);
+    const seen=Store.get(tk(n))||{};if(seen.square||teacher())return;
+    setTimeout(()=>{if(!sqOpen||!document.querySelector('.sq-play'))return;Store.set(tk(n),{...(Store.get(tk(n))||{}),square:1});Tour.run(TOURS.square,tourLang(n))},1200);
   }
   // the guide speaks the language the student chose for it the first time (asked before the first tour), whatever the game's
-  const tourLang=n=>{const L=()=>{const v=(Store.get('tour.'+n)||{}).lang;return v===0||v===1?v:lang};
-    return{lang:L,ask:L()!==(Store.get('tour.'+n)||{}).lang,setLang:v=>Store.set('tour.'+n,{...(Store.get('tour.'+n)||{}),lang:v})}};
+  const tourLang=n=>{const L=()=>{const v=(Store.get(tk(n))||{}).lang;return v===0||v===1?v:lang};
+    return{lang:L,ask:L()!==(Store.get(tk(n))||{}).lang,setLang:v=>Store.set(tk(n),{...(Store.get(tk(n))||{}),lang:v})}};
   const helpBtn=()=>{const b=button('lang tour-help','?',()=>tour(true));b.setAttribute('aria-label',t('tourHelp'));b.title=t('tourHelp');return b};
   function draw(how){
     document.documentElement.lang=lang?'ja':'en';document.title=t('title');
@@ -129,6 +138,7 @@
     if(r&&r.ok&&r.pin===pin){
       // a new account: whatever this device kept for the number is dropped. Anything the Sheet has comes back in enter()
       for(const k of['look.','prac.','sync.'])Store.set(k+n,null);for(const d of C.days)Store.saveQuiz(n,d,null);
+      Store.set('tour.'+n,{fresh:1}); // a new student always gets Mochi's tours, even on a device where this number was used before
       Store.set('outbox',(Store.get('outbox')||[]).filter(b=>String(b.num)!==n));
       Store.set('pin.'+n,pin);return enter(n)}
     show(numberCard,'new',r&&r.error==='taken'?'taken':'offline',n);
@@ -252,19 +262,19 @@
   function badge(){
     const s=PracticeCore.load(Store.get('prac.'+num)),face=el('canvas','hero head');heroPaint(face,myLook(),{},'hat');face.setAttribute('aria-hidden','true');
     const xp=el('i');xp.style.width=Math.round(100*Math.min(1,s.xp/PracticeCore.need(s.level)))+'%';
-    return el('div','badge',el('div','face',face),el('div','who',el('b','plate'+(teacher()?' sensei':''),nameOf(num)),el('div','level',el('span','',t('level',{n:s.level})),el('div','bar xp',xp)),el('span','coins',icon('gold'),s.gold<1e4?String(s.gold):s.gold<1e6?Math.floor(s.gold/1e3)+'k':(s.gold/1e6).toFixed(1)+'m')),
-      button('mini',t('change'),()=>{Store.set('pin.'+num,null);num='';Store.set('num','');show(signIn)}));
+    return el('div','badge',el('div','face',face),el('div','who',el('b','plate'+(staff()?' sensei':''),asYear()?t('asPlate',{n:asYear()}):nameOf(num)),el('div','level',el('span','',t('level',{n:s.level})),el('div','bar xp',xp)),el('span','coins',icon('gold'),s.gold<1e4?String(s.gold):s.gold<1e6?Math.floor(s.gold/1e3)+'k':(s.gold/1e6).toFixed(1)+'m')),
+      asYear()?button('mini',t('asBack'),()=>viewAs(0)):button('mini',t('change'),()=>{Store.set('pin.'+num,null);num='';Store.set('num','');show(signIn)}));
   }
   const big=(name,label,small,fn)=>button('main',[icon(name),el('span','words',label,el('small','',small)),chevrons()],fn),tile=(name,label,fn,small)=>button('row',[icon(name),el('span','',label),small&&el('small','',small)],fn);
   function home(cheer){
-    const{date}=now(),q=Store.quiz(num,date),pr=rangeText(rangeOf(num,date)),second=C.isSecond(num);let msg,go=null,seen=null;
-    if(second)msg='freePlay'; // second-years have no quiz: practice is the big button, and there are no quiz days to show
+    const{date}=now(),q=Store.quiz(num,date),pr=rangeText(rangeOf(num,date)),two=second();let msg,go=null,seen=null;
+    if(two)msg='freePlay'; // second-years have no quiz: practice is the big button, and there are no quiz days to show
     else if(date<C.FIRST)msg='before';
     else if(date>C.LAST)msg='after';
     else if(q&&q.elsewhere)msg=q.fin?'doneElse':'elsewhere';
     else if(q&&q.done){msg='doneToday';seen=tile('scroll',t('tileAnswers'),()=>show(result,date));seen.setAttribute('aria-label',t('review'))}
     else{msg='about';go=big('scroll',t(q?'cont':'start'),t('short'),()=>q?show(question,date):show(ready))}
-    const strip=!second&&el('div','days',C.days.map(d=>{
+    const strip=!two&&el('div','days',C.days.map(d=>{
       const r=Store.quiz(num,d),[,m,dd]=d.split('-');
       return el('div','day'+(d===date?' now':'')+(r&&(r.done||r.fin)?' done':'')+(d===C.FIRST||+dd===1?' month':''),el('span','',el('i','',+m+'/'),+dd),el('b','',r&&(r.done||r.fin)?[Scene.star(true,''),el('span','',r.done?r.score:'')]:r?'…':''));
     }));
@@ -272,12 +282,12 @@
     // on a quiz day everything else waits until today's quiz is done (not for teachers)
     const locked=quizFirst(date,q),shut=b=>{if(locked){b.disabled=true;b.classList.add('locked');const i=b.querySelector('.icon');if(i)i.replaceWith(icon('lock'));const sm=b.querySelector(':scope>small');if(sm)sm.remove()}return b};
     // the big button is what to do now: the quiz first, then practice
-    let soon=null;if(go){go.dataset.tour='quiz';soon=shut(tile('atk',t('practice'),practise,t('practiceRange',{r:pr})));soon.dataset.tour='practice'}else{go=big('atk',t('practice'),t(second?'practiceRange':'practiceWords',{r:pr}),practise);go.dataset.tour='practice'}
+    let soon=null;if(go){go.dataset.tour='quiz';soon=shut(tile('atk',t('practice'),practise,t('practiceRange',{r:pr})));soon.dataset.tour='practice'}else{go=big('atk',t('practice'),t(two?'practiceRange':'practiceWords',{r:pr}),practise);go.dataset.tour='practice'}
     const mark=(b,k)=>{b.dataset.tour=k;return b};
     return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),shut(button('sqgo shopgo',[icon('bag'),el('span','',t('shop'))],()=>show(shop))),shut(button('sqgo',[icon('home'),el('span','',t('squareGo'))],square))),badge(),
       el('div','menu',teacher()?button('mini teach',t('teachTools'),()=>show(teach)):locked&&msg==='about'?el('p','tag lock',t('quizFirst')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,
         el('div','tiles',soon||seen,
-          mark(shut(tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()});show(board)})),'ranks'),
+          mark(shut(tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()},num);show(board)})),'ranks'),
           mark(shut(tile('scroll',t('tileWords'),()=>show(book))),'words'),
           mark(shut(tile('shirt',t('tileDress'),()=>show(creator,myLook(),'style'))),'dress'))),
       strip&&el('section','ribbon card',el('h2','',t('days')),strip));
@@ -285,15 +295,15 @@
 
   // practice keeps to the next quiz's words (see QuizCore.practiceRange)
   // (second-years, who have no quiz, practise QuizCore.SECOND_WORDS)
-  const rangeOf=(n,date)=>C.isSecond(n)?C.SECOND_WORDS:C.practiceRange(date,Store.quiz(n,date));
-  const rangeText=r=>r[0]+'–'+r[1],quizFirst=(date,q)=>!teacher()&&!C.isSecond(num)&&date>=C.FIRST&&date<=C.LAST&&!(q&&(q.done||q.fin));
+  const rangeOf=(n,date)=>(n===num?second():C.isSecond(n))?C.SECOND_WORDS:C.practiceRange(date,Store.quiz(n,date));
+  const rangeText=r=>r[0]+'–'+r[1],quizFirst=(date,q)=>!teacher()&&!second()&&date>=C.FIRST&&date<=C.LAST&&!(q&&(q.done||q.fin));
   // only: a list of word numbers to practise instead of the next quiz's words (the words a student got wrong)
   const practise=only=>{const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return show(home);const[a,b]=rangeOf(num,date),mine=Array.isArray(only)&&only.length?new Set(only):null;
     Practice.open(num,myLook(),progress().quizzes,mine?WORDS.filter(w=>mine.has(w.n)):WORDS.filter(w=>w.n>=a&&w.n<=b),mine?mine.size:0);show(practice)};
   // ---- the village square: meeting others live through Firebase (js/live.js). Its files load the first time it is opened.
   // Only the nickname, look, mastered words and stage go out, never the student number. Gold is practice gold; nickname and room
   // are kept in the practice save (sq), so they follow the student to other devices.
-  const SQ_JS=['live','square-art','sled','square','lobby','snowfight','tug','room-more','room/patterns','room/furniture','room/decor','home','reversi','fishing'];let sqReady=null,sqOpen=false;
+  const SQ_JS=['live','square-art','sled','square','lobby','snowfight','tug','room-more','room/patterns','room/furniture','room/decor','home','reversi','fishing'];let sqReady=null,sqOpen=false,sqYear=1;
   function squareFiles(){
     const add=(tag,o)=>new Promise((ok,no)=>{const e=Object.assign(document.createElement(tag),o);e.onload=ok;e.onerror=no;document.head.append(e)});
     return sqReady||(sqReady=(async()=>{await add('link',{rel:'stylesheet',href:'css/square.css'});for(const f of SQ_JS)await add('script',{src:'js/'+f+'.js'})})().catch(e=>{sqReady=null;throw e}));
@@ -316,8 +326,11 @@
     if(!load().sq.key){keep({key:[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('')});sync(true,true)}
     const nickKey=k=>Array.isArray(k)?k.join('-'):'';
     const pick=()=>Square.choose(box,{look:myLook(),lang,nick:load().sq.nick||null,leave:out,check:k=>Live.claim(nickKey(k),load().sq.key,nickKey(load().sq.nick)),done:k=>{keep({nick:k});rooms()}});
-    const rooms=()=>Square.rooms(box,{lang,watch:key=>Live.cloud('square-'+key,{quiet:true}),leave:pick,
-      done:r=>{Square.open(box,{me:me(),people:[],lang,room:r,home:room,live:Live.cloud('square-'+ROOMS[r].key),words:pool,leave:rooms});squareTour(n)}});
+    // each year has its own four rooms (square-snow… for first-years, square2-snow… for second-years), so the years never meet;
+    // a teacher chooses which year's rooms to go into
+    const at=()=>(teacher()?sqYear:year())===2?'square2-':'square-';
+    const rooms=()=>Square.rooms(box,{lang,watch:key=>Live.cloud(at()+key,{quiet:true}),leave:pick,years:teacher()?{now:sqYear,pick:y=>{sqYear=y;rooms()}}:null,
+      done:r=>{Square.open(box,{me:me(),people:[],lang,room:r,home:room,live:Live.cloud(at()+ROOMS[r].key),words:pool,leave:rooms});squareTour(n)}});
     document.body.append(box);root.hidden=true;pick();
   }
   const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home),all:()=>practise()});
@@ -342,8 +355,9 @@
   }
   // who has the game open: a small button on the home picture, and a list in pages
   function onlineChip(){
-    const kids=[el('i','dot'),el('span','',t('onlineN',{n:online}))],b=teacher()?button('mini online',kids,()=>show(onlineList)):el('div','mini online',...kids); // only teachers see who
-    if(!SHEET_URL||!online)b.hidden=true;return b;
+    const y=String(year()),n=asYear()?who.filter(x=>x[0][0]===y||x[0]===num).length:online;
+    const kids=[el('i','dot'),el('span','',t('onlineN',{n}))],b=teacher()?button('mini online',kids,()=>show(onlineList)):el('div','mini online',...kids); // only teachers see who
+    if(!SHEET_URL||!n)b.hidden=true;return b;
   }
   function onlineList(){
     const list=el('ol','ranks words-list'),turn=el('div',''),pages=pageFit(list,turn);
@@ -355,7 +369,8 @@
     return el('div','board book online',spot('ONLINE',heroCanvas(myLook(),'big-hero')),el('section','card',el('h1','',t('onlineTitle')),el('p','soft',t('onlineNote')),list,turn),button('exit',t('exit'),()=>show(home)));
   }
   // ---- messages: teachers write, students only read
-  const mails=()=>Store.get('mail.'+num)||[];
+  const mails=()=>{const all=Store.get('mail.'+num)||[],y=asYear();
+    return y?all.filter(x=>x.to===num||(y===2?x.to==='g2':x.to==='all'||/^c\d$/.test(x.to))):all}; // student view: what that year's students get
   const unread=()=>{const r=Store.get('read.'+num)||0;return mails().filter(x=>x.id>r&&x.from!==num).length};
   async function fetchMail(){
     let r=null;try{r=await Store.post({act:'mail',num},15000)}catch(e){return}
@@ -462,9 +477,12 @@
     const gold=button('main',t('teachGold'),()=>{const s=PracticeCore.load(Store.get('prac.'+num));s.gold+=5000;s.at=Date.now();Store.set('prac.'+num,s);Practice.reset();sync();show(teach,true)});
     return el('div','board book teach',spot('TEACHER',heroCanvas(myLook(),'big-hero',note&&'victory')),
       el('section','card',el('h1','',t('teachTitle')+' · '+nameOf(num)),el('p','soft',t('teachNote')),redo,gold,
-        el('p','tag'+(note?'':' quiet'),note?t('teachGot'):''),el('div','pair',button('plain',t('classTitle'),()=>{seeDay(nearDay(now().date))}),button('plain',t('hardTitle'),()=>{seeHard('all')})),el('div','pair',button('plain',t('mailTitle'),()=>{show(mailbox);fetchMail()}),button('plain',t('onlineTitle'),()=>show(onlineList)))),button('exit',t('exit'),()=>show(home)));
+        el('p','tag'+(note?'':' quiet'),note?t('teachGot'):''),el('div','pair',button('plain',t('classTitle'),()=>{seeDay(nearDay(now().date))}),button('plain',t('hardTitle'),()=>{seeHard('all')})),el('div','pair',button('plain',t('mailTitle'),()=>{show(mailbox);fetchMail()}),button('plain',t('onlineTitle'),()=>show(onlineList))),
+        el('div','pair as-pair',button('plain',[icon('eye'),el('span','',t('asYear',{n:1}))],()=>viewAs(1)),button('plain',[icon('eye'),el('span','',t('asYear',{n:2}))],()=>viewAs(2)))),button('exit',t('exit'),()=>show(home)));
   }
-  const board=()=>{const p=progress(),s=PracticeCore.load(Store.get('prac.'+num));return Board.view({el,button,t,spot,mine:[C.isTest(num)?num:+num,p.words,s.stage,s.level,p.quizzes,myLook(),s.right||0],leave:()=>show(home)})};
+  // a teacher sees the game as a first-year (1) or second-year (2) student, or goes back to their own view (0)
+  function viewAs(y){if(!staff())return;Tour.stop(false);Store.set('as.'+num,y);show(home)}
+  const board=()=>{const p=progress(),s=PracticeCore.load(Store.get('prac.'+num));return Board.view({el,button,t,spot,mine:[C.isTest(num)?num:+num,p.words,s.stage,s.level,p.quizzes,myLook(),s.right||0],year:teacher()?null:String(year()),leave:()=>show(home)})};
   function ready(){
     return el('div','ready',spot('READY',heroCanvas(myLook(),'big-hero')),el('div','card',pop('h1','',t('warnTitle')),el('p','',t('warn')),button('main',t('go'),begin),button('plain',t('back'),()=>show(home))));
   }
@@ -475,7 +493,7 @@
     if(starting)return;starting=true;
     try{
       const{hour}=now(),fresh=again,date=fresh?nearDay(now().date):now().date;again=false;
-      if(C.isSecond(num)||Store.quiz(num,date)&&!fresh||date<C.FIRST||date>C.LAST)return show(home);
+      if(second()||Store.quiz(num,date)&&!fresh||date<C.FIRST||date>C.LAST)return show(home);
       const id=num+'-'+date+'-'+Math.random().toString(36).slice(2,10);
       const q={id,hour,qs:C.makeQuiz(num,date,WORDS,SENTENCES),ans:[],started:new Date().toISOString()};
       const msg={act:'start',id,num,date,hour,at:q.started};
