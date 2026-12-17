@@ -92,7 +92,7 @@ const Practice=(()=>{
   function view(ui){
     const{el,button,t,lang,meanings,pop,leave,all}=ui,s=P.s;
     const canvas=el('canvas','');canvas.width=ST_W;canvas.height=ST_H;canvas.setAttribute('aria-hidden','true');
-    const pen=canvas.getContext('2d'),img=pen.createImageData(ST_W,ST_H),px=new Uint32Array(img.data.buffer),seen={};
+    const pen=canvas.getContext('2d'),seen={};let img=pen.createImageData(ST_W,ST_H),px=new Uint32Array(img.data.buffer);
     const num=h=>seen[h]||(seen[h]=(255<<24|parseInt(h.slice(5),16)<<16|parseInt(h.slice(3,5),16)<<8|parseInt(h.slice(1,3),16))>>>0);
     const mark=el('div','marker');mark.dataset.hero=''; // where Flow lands the travelling character
     const bar=cls=>{const i=el('i','');return Object.assign(el('div','bar '+cls,i),{fill:i})};
@@ -195,11 +195,31 @@ const Practice=(()=>{
       fitted=false;fit()
     }
 
+    // The fight is ST_W wide. When its box is taller than that (a square box on a sideways tablet or a computer), the picture
+    // grows taller rather than being cut at the sides, where the hero and the monster stand: the scene sits at the bottom and
+    // the sky goes on above it. A wider box is cut at the top, as before. The marker follows the hero's real place.
+    let tall=ST_H,shape='';
+    function stretch(){
+      const w=arena.clientWidth,h=arena.clientHeight;if(!w||!h)return;
+      const H=Math.max(ST_H,Math.min(ST_H*3,Math.round(ST_W*h/w))),cut=H>ST_H?1:Math.round(ST_W*h/w/ST_H*1000)/1000; // cut: the share of the scene's height in view when the top is cut
+      if(H+'/'+cut===shape)return;shape=H+'/'+cut;
+      if(H!==tall){tall=H;canvas.height=H;img=pen.createImageData(ST_W,H);px=new Uint32Array(img.data.buffer)}
+      mark.style.bottom=(ST_H-ST_G-6)/(H>ST_H?H:ST_H*cut)*100+'%';mark.style.height=58/(H>ST_H?H:ST_H*cut)*100+'%';
+    }
+    // the sky above the scene: its top colour carried up, with stars on a night sky and snow falling through
+    function sky(g,t){
+      const top=ST_H<tall?tall-ST_H:0;if(!top)return 0;const n={};let c=g[0][0];for(const v of g[0])if((n[v]=(n[v]||0)+1)>n[c])c=v;
+      const k=num(c),dark=(k&255)+(k>>8&255)+(k>>16&255)<330;px.fill(k,0,top*ST_W);
+      const dot=(x,y,col)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&x<ST_W&&y>=0&&y<top)px[y*ST_W+x]=num(col)};
+      if(dark)for(let i=0;i<Math.round(top*ST_W/260);i++)dot(fxRand(i,40)*ST_W,fxRand(i,41)*top,(i+Math.floor(t/18))%7?(i%3?'#6f8fd0':'#b9cdf0'):'#ffffff');
+      for(let i=0;i<Math.round(top/4);i++){const v=.35+fxRand(i,52)*.5;dot(fxRand(i,50)*ST_W+Math.sin(t/14+i)*4,(fxRand(i,51)*top+t*v)%top,v>.6?'#ffffff':'#b9cdf0')}
+      return top;
+    }
     let shown=0,wiped=P.wipe;
     function paint(){
-      fit();
+      fit();stretch();
       const g=Stage.frame({area:area(),wait:1,events:still?[]:P.ev,hide:mark.style.visibility==='hidden',empty:still&&!P.mon},still?0:P.t,P.look,P.kind||'snowball');numbers(g);
-      for(let y=0,i=0;y<ST_H;y++)for(let x=0;x<ST_W;x++)px[i++]=num(g[y][x]);pen.putImageData(img,0,0);
+      const top=sky(g,still?0:P.t);for(let y=0,i=top*ST_W;y<ST_H;y++)for(let x=0;x<ST_W;x++)px[i++]=num(g[y][x]);pen.putImageData(img,0,0);
       const m=P.mon;size(life.fill,P.life/R.maxHp(s));size(foe.fill,m?m.hp/m.max:0);put(foeName,m?named(m.kind)[lang]:'');foe.style.visibility=m?'':'hidden';rage.hidden=!m||!m.boss;if(m&&m.boss)size(rage.fill,P.owed?1:m.charge/R.BOSS_WAIT);P.rest=!shelf.hidden||P.phase==='wrong';
       if(P.wipe!==wiped){wiped=P.wipe;arena.classList.remove('swept');void arena.offsetWidth;arena.classList.add('swept')}
       if(typeof Tour!=='undefined'&&Tour.active()){P.rest=true;if(P.deadline){P.paused=P.paused||Math.max(1,P.deadline-Date.now());P.deadline=Date.now()+P.paused}}else P.paused=0; // the clock waits while Mochi explains
