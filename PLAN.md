@@ -492,3 +492,20 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   home and practice), even on a device where that number was used before or if the Sheet had an old save for it.
 - **Second-years' own tours (`home2`, `practice2` in `js/tour.js`):** no quiz; practice is their game, on words 627–1000, any time; the word
   book and practising missed words; a leaderboard and square of second-years only.
+
+## 12/17: make-ups, quiz dates checked by the Sheet (Sheet script version 18)
+
+- **Make-up quiz:** once today's quiz is done (or after 1/10), a yellow button on the home page offers the oldest missed quiz day:
+  "Make-up quiz: 12/23", with how many days were missed under it. A quiz started on its day and never finished is offered the same way
+  ("Finish the quiz from 12/23"). It is that day's own quiz, once only, and pays gold without the days-in-a-row bonus. The Sheet writes
+  "make-up" in Daily's Note, and shows it in yellow in Daily and Summary (writing green for a pass, red for a fail). "Started" is purple now.
+  A make-up for a day already done on another phone is turned away like any second try.
+- **No quiz before its day:** the Sheet compares the quiz's date with Japan's date and refuses one from a day that has not come yet, so
+  setting a phone's clock ahead does not open the next quiz. Five hours of leeway are for students on holiday ahead of Japan. The game
+  says the phone's date looks wrong, and the quiz is not used up. Teachers and test students may take any day.
+- **Every quiz is different:** checked for every pair of the 126 quiz-takers on all 20 days (`tools/test.js`): never the same 15 words,
+  never more than 12 in common (5 on average, 11 at most), and every word of the day is asked to someone, typed by some and a
+  fill-in-the-blank for others.
+- **Stress test (`tools/stress.js`):** the whole vacation for every student at once, then 20,000 broken messages. It found that each quiz
+  start and finish read the whole Daily tab; now only three columns are read.
+

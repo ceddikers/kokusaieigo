@@ -2,7 +2,7 @@
 (()=>{
   const root=document.getElementById('app'),C=QuizCore;
   const word=new Map(WORDS.map(w=>[w.n,w])),sent=new Map(SENTENCES.map(s=>[s.n,s]));
-  let lang=Store.get('lang')||0,num=Store.get('num')||'',view=null,starting=false,again=false,online=0,who=[],touched=Date.now();
+  let lang=Store.get('lang')||0,num=Store.get('num')||'',view=null,starting=false,again=false,makeup=null,notice='',online=0,who=[],touched=Date.now();
   // staff: signed in with a teacher's number. A teacher can see the game as a first- or second-year student sees it
   // (Teacher tools → Student view, kept on the device as 'as.<number>'): then teacher() is false and the game acts as that year's
   // student would, with the teacher's own save. year(): 1 or 2, the year whose game this is (a teacher's own view is the first-years')
@@ -289,13 +289,17 @@
       return el('div','day'+(d===date?' now':'')+(r&&(r.done||r.fin)?' done':'')+(d===C.FIRST||+dd===1?' month':''),el('span','',el('i','',+m+'/'),+dd),el('b','',r&&(r.done||r.fin)?[Scene.star(true,''),el('span','',r.done?r.score:'')]:r?'…':''));
     }));
     const me=heroCanvas(myLook(),'big-hero',cheer===true&&'victory');if(cheer===true)view=()=>home();
+    // a missed quiz day (or one started and never finished) can be taken later; the Sheet marks it as a make-up
+    const md=d=>{const[,m,dd]=d.split('-');return +m+'/'+ +dd},missed=two||teacher()?[]:C.days.filter(d=>d<date&&(r=>!r||!r.done&&!r.elsewhere&&!r.fin)(Store.quiz(num,d)));
+    const late=missed.length&&!quizFirst(date,q)&&button('plain makeup',[icon('scroll'),el('span','',t(Store.quiz(num,missed[0])?'makeupCont':'makeup',{d:md(missed[0])})),missed.length>1&&el('small','',t('makeupN',{n:missed.length}))],()=>startMakeup(missed[0]));
+    if(late)late.dataset.tour='makeup';const note=notice&&pop('p','bad',t(notice));notice='';
     // on a quiz day everything else waits until today's quiz is done (not for teachers)
     const locked=quizFirst(date,q),shut=b=>{if(locked){b.disabled=true;b.classList.add('locked');const i=b.querySelector('.icon');if(i)i.replaceWith(icon('lock'));const sm=b.querySelector(':scope>small');if(sm)sm.remove()}return b};
     // the big button is what to do now: the quiz first, then practice
     let soon=null;if(go){go.dataset.tour='quiz';soon=shut(tile('atk',t('practice'),practise,t('practiceRange',{r:pr})));soon.dataset.tour='practice'}else{go=big('atk',t('practice'),t(two?'practiceRange':'practiceWords',{r:pr}),practise);go.dataset.tour='practice'}
     const mark=(b,k)=>{b.dataset.tour=k;return b};
     return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),shut(button('sqgo shopgo',[icon('bag'),el('span','',t('shop'))],()=>show(shop))),shut(button('sqgo',[icon('home'),el('span','',t('squareGo'))],square))),badge(),
-      el('div','menu',teacher()?button('mini teach',t('teachTools'),()=>show(teach)):locked&&msg==='about'?el('p','tag lock',t('quizFirst')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,
+      el('div','menu',note,teacher()?button('mini teach',t('teachTools'),()=>show(teach)):locked&&msg==='about'?el('p','tag lock',t('quizFirst')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,late,
         el('div','tiles',soon||seen,
           mark(shut(tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()},num);show(board)})),'ranks'),
           mark(shut(tile('scroll',t('tileWords'),()=>show(book))),'words'),
@@ -490,11 +494,14 @@
         el('p','tag'+(note?'':' quiet'),note?t('teachGot'):''),el('div','pair',button('plain',t('classTitle'),()=>{seeDay(nearDay(now().date))}),button('plain',t('hardTitle'),()=>{seeHard('all')})),el('div','pair',button('plain',t('mailTitle'),()=>{show(mailbox);fetchMail()}),button('plain',t('onlineTitle'),()=>show(onlineList))),
         el('div','pair as-pair',button('plain',[icon('eye'),el('span','',t('asYear',{n:1}))],()=>viewAs(1)),button('plain',[icon('eye'),el('span','',t('asYear',{n:2}))],()=>viewAs(2)))),button('exit',t('exit'),()=>show(home)));
   }
+  // a make-up: a quiz started before and never finished goes on where it stopped; a missed one starts from the ready page
+  function startMakeup(d){const r=Store.quiz(num,d);if(r&&!r.done){r.late=true;Store.saveQuiz(num,d,r);return show(question,d)}makeup=d;show(ready)}
   // a teacher sees the game as a first-year (1) or second-year (2) student, or goes back to their own view (0)
   function viewAs(y){if(!staff())return;Tour.stop(false);Store.set('as.'+num,y);show(home)}
   const board=()=>{const p=progress(),s=PracticeCore.load(Store.get('prac.'+num));return Board.view({el,button,t,spot,mine:[C.isTest(num)?num:+num,p.words,s.stage,s.level,p.quizzes,myLook(),s.right||0],year:teacher()?null:String(year()),leave:()=>show(home)})};
   function ready(){
-    return el('div','ready',spot('READY',heroCanvas(myLook(),'big-hero')),el('div','card',pop('h1','',t('warnTitle')),el('p','',t('warn')),button('main',t('go'),begin),button('plain',t('back'),()=>show(home))));
+    const[,m,d]=(makeup||'').split('-');
+    return el('div','ready',spot('READY',heroCanvas(myLook(),'big-hero')),el('div','card',pop('h1','',makeup?t('makeupTitle',{d:+m+'/'+ +d}):t('warnTitle')),el('p','',t(makeup?'makeupWarn':'warn')),button('main',t('go'),begin),button('plain',t('back'),()=>{makeup=null;show(home)})));
   }
   function waiting(){
     return el('div','ready',spot('READY',heroCanvas(myLook(),'big-hero')),el('div','card',el('p','big',t('wait'))));
@@ -502,15 +509,16 @@
   async function begin(){
     if(starting)return;starting=true;
     try{
-      const{hour}=now(),fresh=again,date=fresh?nearDay(now().date):now().date;again=false;
-      if(second()||Store.quiz(num,date)&&!fresh||date<C.FIRST||date>C.LAST)return show(home);
+      const{hour}=now(),fresh=again,late=makeup,date=late||(fresh?nearDay(now().date):now().date);again=false;makeup=null;
+      if(second()||Store.quiz(num,date)&&!fresh||date<C.FIRST||date>C.LAST||late&&late>=now().date)return show(home);
       const id=num+'-'+date+'-'+Math.random().toString(36).slice(2,10);
-      const q={id,hour,qs:C.makeQuiz(num,date,WORDS,SENTENCES),ans:[],started:new Date().toISOString()};
-      const msg={act:'start',id,num,date,hour,at:q.started};
+      const q={id,hour,qs:C.makeQuiz(num,date,WORDS,SENTENCES),ans:[],started:new Date().toISOString(),...late?{late:true}:{}};
+      const msg={act:'start',id,num,date,hour,at:q.started,...late?{makeup:true}:{}};
       Store.saveQuiz(num,date,q); // locked from this moment, even if the page is closed
       if(SHEET_URL){
         show(waiting);
-        try{const r=await Store.post(msg,8000);if(r.taken){Store.saveQuiz(num,date,{elsewhere:true});return show(home)}}
+        try{const r=await Store.post(msg,8000);if(r.taken){Store.saveQuiz(num,date,{elsewhere:true});return show(home)}
+          if(r.error==='early'){Store.saveQuiz(num,date,null);notice='earlyDate';return show(home)}} // the phone's date is ahead of Japan's
         catch(e){Store.queue({...msg,late:true})} // no signal: carry on, and tell the Sheet later
       }
       show(question,date);
@@ -564,14 +572,14 @@
   function finish(date,q){
     q.done=true;q.score=q.qs.filter((c,i)=>right(c,q.ans[i])).length;setTimeout(()=>Sound.play(q.score>=9?'win':'done'),350);
     // the quiz pays into practice: gold, more for a high score and for days in a row (PracticeCore.quizReward)
-    const streak=C.streak(date,d=>{if(d===date)return true;const r=Store.quiz(num,d);return!!(r&&(r.done||r.fin))}),P=Practice.peek(),mine=P&&P.num===num;
+    const streak=q.late?1:C.streak(date,d=>{if(d===date)return true;const r=Store.quiz(num,d);return!!(r&&(r.done||r.fin))}),P=Practice.peek(),mine=P&&P.num===num;
     const s=mine?P.s:PracticeCore.load(Store.get('prac.'+num)),pay=PracticeCore.quizReward(s,date,q.score,q.qs.length,streak);if(pay){q.pay=pay;Store.set('prac.'+num,s)}
-    Store.queue({act:'finish',id:q.id,num,date,hour:q.hour,at:new Date().toISOString(),started:q.started,
+    Store.queue({act:'finish',id:q.id,num,date,hour:q.hour,at:new Date().toISOString(),started:q.started,...q.late?{makeup:true}:{},
       items:q.qs.map((c,i)=>({w:word.get(c.n).w,ok:right(c,q.ans[i]),a:c.k==='type'?q.ans[i]:word.get(q.ans[i]).w}))});
     send();
   }
   // what the quiz paid into practice, and what tomorrow's quiz would add
-  function paid(r,date){const more=C.days.indexOf(date)>=0&&date<C.LAST&&r.times<PracticeCore.QUIZ_PAY.most;
+  function paid(r,date,late){const more=!late&&C.days.indexOf(date)>=0&&date<C.LAST&&r.times<PracticeCore.QUIZ_PAY.most;
     return el('div','reward',el('p','gold-line',icon('gold'),el('b','',t('quizGold',{g:r.gold.toLocaleString()}))),r.each!=null&&el('p','soft',t('quizRight',{n:r.right,g:r.each.toLocaleString()})+(r.extra?' · '+t('quizBonus',{g:r.extra.toLocaleString()}):'')),
       r.streak>1&&el('p','',icon('star'),t('quizStreak',{n:r.streak,x:r.times})),r.double>0&&el('p','',icon('bell'),t(r.perfect?'quizPerfect':'quizHigh',{d:r.double})),
       more&&el('p','soft',t('quizTomorrow',{x:Math.min(PracticeCore.QUIZ_PAY.most,r.times+PracticeCore.QUIZ_PAY.step)})))}
@@ -580,7 +588,7 @@
     const sentLine=el('p','soft sent',t(!SHEET_URL?'noSheet':Store.waiting(q.id)?'saving':'saved'));if(SHEET_URL)sentLine.dataset.id=q.id;
     const stars=q.score>=12?3:q.score>=9?2:q.score>0?1:0;
     return el('div','result',spot(q.score>=9?'CLEAR':'FIGHT',heroCanvas(myLook(),'big-hero',q.score>=9&&'victory')),el('section','card center',el('div','stars',[0,1,2].map(k=>Scene.star(k<stars,''))),pop('h1','',t(q.score>=12?'great':q.score>=9?'good':'keep')),
-        el('p','score',t('score',{s:q.score})),q.pay&&paid(q.pay,date),sentLine),
+        el('p','score',t('score',{s:q.score})),q.pay&&paid(q.pay,date,q.late),sentLine),
       miss.length>0&&el('section','card review',pop('h2','slab-title',t('missed')),el('div','misses',miss.map(([c,a],k)=>{
         const w=word.get(c.n),s=c.k==='blank'&&sent.get(c.n);
         return el('div',k?'miss':'miss at',Object.assign(el('h3','',w.w),{lang:'en'}),Say.button(w.w,t('hear',{x:w.w})),el('p','yours',t('yours',{a:c.k==='type'?a||t('none'):word.get(a).w})),meanings(w),

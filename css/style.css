@@ -515,3 +515,7 @@ main>*{min-height:0;min-width:0}
 .creator .small-btn{bottom:auto;top:.5rem}
 /* tidy line breaks: no lonely last word, and Japanese breaks between phrases, not inside them */
 h1,h2,h3,p,.tag,.sent,.score{text-wrap:balance}:lang(ja) :is(h1,h2,h3,p,.tag,.sent,.lab,small,b){word-break:auto-phrase}
+/* the make-up quiz: yellow, like make-ups in the teachers' Sheet. The icon, then the day, with how many were missed under it */
+.menu .makeup{--f:var(--f-gold);color:#3d2a00;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:.6rem;text-align:left;padding:.55rem .9rem .7rem}
+.menu .makeup .icon{grid-row:span 2;width:1.6rem;height:1.6rem}
+.menu .makeup small{grid-column:2;font-size:.82em;font-weight:700;opacity:.85}

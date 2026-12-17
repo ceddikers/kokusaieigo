@@ -2,6 +2,13 @@
 // It also keeps each student's practice (Progress tab), for the leaderboard and for changing devices.
 // Set-up steps are in SETUP.md. Run setup() once, then deploy as a web app.
 var ZONE = 'Asia/Tokyo';
+// A quiz may not be taken before its day: the date comes from the student's phone, so it is checked against Japan's date.
+// EARLY_HOURS of leeway are for a student on holiday somewhere ahead of Japan (New Zealand is 4 hours ahead in winter).
+var EARLY_HOURS = 5;
+function japanDate(hours) { return Utilities.formatDate(new Date(Date.now() + (hours || 0) * 36e5), ZONE, 'yyyy-MM-dd'); }
+function early(m) { return !apart(m.num) && String(m.date) > japanDate(EARLY_HOURS); }
+// A make-up: a missed day's quiz taken on a later day. Marked 'make-up' in Daily, and shown in yellow in Summary and Daily.
+function makeup(m) { return m.makeup === true && String(m.date) < japanDate(0); }
 var HEAD = ['Student', 'Date', 'Hour', 'Score', 'Status', 'Started', 'Finished', 'Note',
   'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8', 'Q9', 'Q10', 'Q11', 'Q12', 'Q13', 'Q14', 'Q15', 'Received', 'Attempt'];
 var ID_COL = 25, QUESTIONS = 15;
@@ -88,6 +95,8 @@ function setup() {
 // formulas and charts, never results). Formulas only go where the script never writes: row 1 and the columns after the days.
 // Scores: 12-15 pass, in greens from light to dark; 11-0 in reds that grow darker as the score drops.
 var PASS = 12;
+// make-ups are yellow; LATE is true for a Summary cell whose quiz has a 'make-up' row in Daily (same student, same day)
+var YELLOW = '#fff2a8', LATE = 'COUNTIFS(INDIRECT("Daily!A:A"),$A3,INDIRECT("Daily!B:B"),B$2,INDIRECT("Daily!H:H"),"make-up")>0';
 var GREENS = { 12: '#d4efc9', 13: '#9bd88d', 14: '#57b85e', 15: '#1e7d34' };
 function scoreColour(n) { // [background, text]
   if (n >= PASS) return [GREENS[n], n === 15 ? '#ffffff' : '#0b3d17'];
@@ -115,7 +124,7 @@ function decorate() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), days = quizDays(), D = days.length, nums = students(), N = nums.length;
   var last = col(D + 1), redGreen = function (r) { return scale(r, [0, '#e67c73'], [15, '#57bb8a'], [11.5, '#ffe599']); };
 
-  // Summary: score colours, grey for a missed day, yellow for started; each day's average in row 1;
+  // Summary: score colours, grey for a missed day, purple for started, yellow for a make-up; each day's average in row 1;
   // for each student, after the days: days done, average, days passed (12+), days missed
   var s = ss.getSheetByName('Summary'), grid = s.getRange(3, 2, N, D), top = s.getRange(1, 2, 1, D), T = D + 2;
   top.setFormulaR1C1('=IFERROR(ROUND(AVERAGE(R3C:R' + (N + 2) + 'C),1),"")').setFontWeight('bold').setHorizontalAlignment('center');
@@ -130,7 +139,11 @@ function decorate() {
   s.setColumnWidths(2, D, 46);
   s.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(B3="",B$2<TODAY())').setBackground('#d9d9d9').setRanges([grid]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=B3="started"').setBackground('#fce8b2').setFontColor('#7a5900').setRanges([grid]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=B3="started"').setBackground('#e4dcf5').setFontColor('#4a3b7a').setRanges([grid]).build(),
+    // a make-up taken late: yellow, with the score in green for a pass and red for a fail. Read from the Daily tab's notes,
+    // so it stays right however Summary is sorted.
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(ISNUMBER(B3),B3>=' + PASS + ',' + LATE + ')').setBackground(YELLOW).setFontColor('#1e7d34').setBold(true).setRanges([grid]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(ISNUMBER(B3),' + LATE + ')').setBackground(YELLOW).setFontColor('#b3261e').setBold(true).setRanges([grid]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=B$2=TODAY()').setBackground('#e8f0fe').setRanges([s.getRange(2, 2, 1, D)]).build()
   ].concat(scoreRules(grid), [
     redGreen(top), redGreen(s.getRange(3, T + 1, N, 1)),
@@ -139,13 +152,14 @@ function decorate() {
   ]));
   s.setTabColor('#57bb8a');
 
-  // Daily: the same score colours, right answers in green and wrong ones in red, second tries in orange
+  // Daily: the same score colours, right answers in green and wrong ones in red, second tries in orange, make-ups in yellow
   var d = ss.getSheetByName('Daily'), qs = d.getRange('I2:W'), rows = d.getRange('A2:H');
   d.setConditionalFormatRules(scoreRules(d.getRange('D2:D')).concat([
     SpreadsheetApp.newConditionalFormatRule().whenTextEndsWith('○').setFontColor('#1e7d34').setRanges([qs]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenTextContains('×').setFontColor('#b3261e').setBackground('#fdecea').setRanges([qs]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=ISNUMBER(SEARCH("SECOND TRY",$H2))').setBackground('#fbd3a5').setRanges([rows]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('started').setBackground('#fce8b2').setRanges([d.getRange('E2:E')]).build()
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=ISNUMBER(SEARCH("make-up",$H2))').setBackground(YELLOW).setRanges([rows]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('started').setBackground('#e4dcf5').setRanges([d.getRange('E2:E')]).build()
   ]));
   d.setTabColor('#4a86e8');
 
@@ -221,6 +235,7 @@ function doPost(e) {
   if (m.act === 'login') return reply(login(m));
   // everything else written for a student needs their PIN, once they have one
   if (!pinOk(m)) return reply({ ok: false, error: 'pin' });
+  if ((m.act === 'start' || m.act === 'finish') && early(m)) return reply({ ok: false, error: 'early' });
   if (m.act === 'sync') return reply(sync(m));
   if (m.act === 'peek') return reply(peek(m));
   if (m.act === 'mail') return reply(mail(m));
@@ -284,7 +299,7 @@ function start(m) {
   if (f.row) return { ok: true };
   var teacher = isTest(m.num), tried = isTry(m.num);
   if (f.other && !m.late && !teacher) return { ok: true, taken: true };
-  var note = teacher ? TEACHER_NAMES[m.num] + (f.other ? ', again' : '') : tried ? 'test student' : f.other ? 'SECOND TRY (started offline)' : m.late ? 'started offline' : '';
+  var note = teacher ? TEACHER_NAMES[m.num] + (f.other ? ', again' : '') : tried ? 'test student' : f.other ? 'SECOND TRY (started offline)' : makeup(m) ? 'make-up' : m.late ? 'started offline' : '';
   addRow(f.sheet, [numCell(m.num), m.date, +m.hour, '', 'started', when(m.at), '', note, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', when(), m.id], m.num);
   if (!f.other && !teacher && !tried) mark(m, 'started');
   return { ok: true };
@@ -296,6 +311,7 @@ function finish(m) {
   var score = m.items.filter(function (q) { return q.ok === true; }).length;
   var teacher = isTest(m.num), tried = isTry(m.num);
   var note = f.row ? f.note : teacher ? TEACHER_NAMES[m.num] + (f.other ? ', again' : '') : tried ? 'test student' : f.other ? 'SECOND TRY' : '';
+  if (makeup(m) && !teacher && !tried && String(note).indexOf('SECOND TRY') < 0) note = 'make-up';
   var row = [numCell(m.num), m.date, +m.hour, score, 'finished', when(m.started), when(m.at), note]
     .concat(m.items.map(function (q) { return text(q.ok === true ? q.w + ' ○' : q.w + ' × (' + (q.a || '-') + ')'); }), [when(), m.id]);
   if (f.row) f.sheet.getRange(f.row, 1, 1, row.length).setValues([row]); else addRow(f.sheet, row, m.num);

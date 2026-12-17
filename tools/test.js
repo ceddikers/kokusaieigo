@@ -8,12 +8,15 @@ ok('20 quiz days, 12/22 to 1/10, one book part each, covering 401-1400 once',()=
 ok('student numbers',()=>{
   const g=[];for(let i=0;i<10000;i++){const s=String(i).padStart(4,'0');if(C.validNumber(s))g.push(s)}
   A.equal(g.length,246);A(g.includes('2101')&&g.includes('2340')&&!g.includes('2341')&&!g.includes('2100')&&!g.includes('2401')&&C.isSecond('2225')&&!C.isSecond('1101'));A(!g.includes('1225')&&!g.includes('1331')&&!g.includes('1337')&&g.includes('1224'));A(g.includes('0001')&&g.includes('0003')&&g.includes('0004')&&g.includes('0006')&&!g.includes('0007')&&!g.includes('0008')&&!g.includes('0009')&&!g.includes('0000')&&C.TEACHERS['0004']==='Fong'&&!C.isTest('0007')&&C.isTest('0002')&&!C.isTest('1101')&&g.includes('1101')&&g.includes('1340')&&!g.includes('1100')&&g.includes('1141')&&g.includes('1341')&&!g.includes('1142')&&C.isTry('1241')&&!C.isTry('1140')&&!C.isTest('1141'))});
-ok('every student and day: 15 from that day\'s words (8 typed, 7 blank), classmates differ, same when opened again',()=>{
+ok('every student and day: 15 from that day\'s words (8 typed, 7 blank), all different, every word used, same when opened again',()=>{
   const nums=[];for(let i=0;i<10000;i++){const s=String(i).padStart(4,'0');if(C.validNumber(s))nums.push(s)}
   let shared=0,pairs=0;
-  for(const d of C.days){const qs=nums.map(n=>C.makeQuiz(n,d,W,S));
-    for(let i=0;i<qs.length;i+=7)for(let j=i+1;j<qs.length;j+=5){pairs++;if(qs[i].map(x=>x.n).join()===qs[j].map(x=>x.n).join())shared++}}
-  A.equal(shared,0);
+  // every pair of quiz-takers, every day: never the same 15 words, never more than 12 in common, and every word of the day asked to someone
+  const takers=nums.filter(n=>!C.isSecond(n));
+  for(const d of C.days){const qs=takers.map(n=>C.makeQuiz(n,d,W,S)),sets=qs.map(q=>new Set(q.map(x=>x.n))),[lo,hi]=C.RANGES[C.days.indexOf(d)];
+    for(let i=0;i<qs.length;i++)for(let j=i+1;j<qs.length;j++){pairs++;let o=0;for(const x of sets[i])if(sets[j].has(x))o++;if(o>12)shared++}
+    const used=new Set(qs.flat().map(x=>x.n));A.equal(used.size,hi-lo+1,d+': every word is asked to someone')}
+  A.equal(shared,0);A(pairs>150000);
   for(const n of nums){const met=new Set();
     for(const d of C.days){const q=C.makeQuiz(n,d,W,S);
       const[lo,hi]=C.RANGES[C.days.indexOf(d)];A.equal(q.length,15);A.equal(new Set(q.map(x=>x.n)).size,15);A(q.every(x=>x.n>=lo&&x.n<=hi),d);
@@ -35,7 +38,7 @@ ok('every text has English and Japanese',()=>{
   for(const k in T)A(T[k].length===2&&T[k].every(Boolean),k)});
 
 // --- a pretend Sheet
-const{G,tabs,cache}=require('./fake-sheet.js')();
+const{G,tabs,cache,clock}=require('./fake-sheet.js')();
 const send=m=>G.doPost({postData:{contents:JSON.stringify(m)}});
 const st=(num,id,x={})=>({act:'start',num,id,date:'2026-12-26',hour:9,at:'2026-12-26T00:00:00Z',...x});
 const fi=(num,id,good)=>({...st(num,id),act:'finish',items:Array.from({length:15},(_,i)=>({w:'debate',ok:i<good,a:'=1+1'}))});
@@ -106,6 +109,19 @@ ok('second-years: their own tab, no quiz, their own messages, counted with their
   A.deepEqual(box('2101'),['Year 2 hello']);A(box('1102').includes('Year 1 quiz!')&&!box('1102').includes('Year 2 hello'));
   cache.clear();two({act:'peek',num:'2101',idle:0});send({act:'peek',num:'1102',idle:0});send({act:'peek',num:'1103',idle:0});
   A.equal(two({act:'peek',num:'2101',idle:0}).count,1);A.equal(send({act:'peek',num:'1102',idle:0}).count,2);A.equal(send({act:'peek',num:'0001',idle:0}).count,4)});
+ok('sheet: a quiz day that has not come yet is refused, whatever the phone says; a missed day taken later is marked make-up',()=>{
+  const was=clock.t;clock.t=Date.parse('2026-12-27T10:00:00+09:00');const rows=tabs.Daily.c.length,note=id=>tabs.Daily.c.find(r=>r[24]===id)[7];
+  A.equal(send(st('1103','attempt-gggg',{date:'2026-12-28'})).error,'early');A.equal(send({...fi('1103','attempt-gggg',9),date:'2026-12-28'}).error,'early');
+  A.equal(tabs.Daily.c.length,rows);
+  clock.t=Date.parse('2026-12-27T21:00:00+09:00');A(send(st('1103','attempt-gggg',{date:'2026-12-28'})).ok,'a phone a few hours ahead of Japan (on holiday) is let in');
+  clock.t=Date.parse('2026-12-27T10:00:00+09:00');
+  A(send(st('1104','attempt-iiii',{makeup:true})).ok);A.equal(note('attempt-iiii'),'make-up');A(send({...fi('1104','attempt-iiii',13),makeup:true}).ok);
+  A.equal(cell(1104),13);A.equal(note('attempt-iiii'),'make-up');
+  A(send({...st('1105','attempt-jjjj',{date:'2026-12-27'}),makeup:true}).ok);A.equal(note('attempt-jjjj'),'','today\'s quiz is never a make-up');
+  A(send(st('1101','attempt-kkkk',{makeup:true})).taken,'a make-up is not a second try');
+  // a quiz started on its day and finished on a later one becomes a make-up
+  A(send(st('1106','attempt-llll')).ok);A(send({...fi('1106','attempt-llll',12),makeup:true}).ok);A.equal(note('attempt-llll'),'make-up');A.equal(cell(1106),12);
+  clock.t=was});
 ok('setup again: colours, totals and the Dashboard leave results, the leaderboard and the quiz check as they were',()=>{
   const before=JSON.stringify(tabs.Summary.c.slice(2)),b1=JSON.stringify(send({act:'board',num:'0001'}));cache.clear();
   G.setup();A.equal(JSON.stringify(tabs.Summary.c.slice(2)),before);A.equal(tabs.Summary.c[0][0],'Average');A(tabs.Dashboard);

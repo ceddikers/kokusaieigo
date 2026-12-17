@@ -2,7 +2,7 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),A=require('assert');
 // Colours, formulas and charts only change how the Sheet looks: here they are accepted and do nothing.
 // Anything else the pretend Sheet does not have still fails, so a mistake in what the script reads or writes is caught.
-const LOOKS=/^(when|set(?!Value|Values$)|insert(?!Sheet$)|remove|new|add|build$|clear$|getCharts$)/;
+const LOOKS=/^(when|hide|set(?!Value|Values$)|insert(?!Sheet$)|remove|new|add|build$|clear$|getCharts$)/;
 const looks=o=>new Proxy(o,{get:(t,k)=>k in t||typeof k!=='string'||!LOOKS.test(k)?t[k]:k==='getCharts'?()=>[]:()=>looks({})});
 // cost: how many times the script went to the Sheet, and how many cells it read and wrote (tools/stress.js uses it)
 const cost={calls:0,read:0,wrote:0};
@@ -19,11 +19,14 @@ function sheet(){
 module.exports=()=>{
   const tabs={},cache=new Map(),rule=()=>looks({});
   const ss={setSpreadsheetTimeZone(){},getSheetByName:k=>tabs[k]||null,insertSheet:k=>{A(!tabs[k],'the tab exists already');return tabs[k]=sheet()}};
-  const G=vm.createContext({SpreadsheetApp:{getActiveSpreadsheet:()=>ss,newConditionalFormatRule:rule,flush(){},InterpolationType:{NUMBER:'NUMBER'}},Charts:{ChartType:{LINE:'LINE',COLUMN:'COLUMN'}},
+  // the Sheet's clock: the end of the vacation unless a test sets clock.t, so every quiz day has already come
+  const clock={t:Date.parse('2027-01-11T12:00:00+09:00')};
+  class FakeDate extends Date{constructor(...a){a.length?super(...a):super(clock.t)}static now(){return clock.t}}
+  const G=vm.createContext({Date:FakeDate,SpreadsheetApp:{getActiveSpreadsheet:()=>ss,newConditionalFormatRule:rule,flush(){},InterpolationType:{NUMBER:'NUMBER'}},Charts:{ChartType:{LINE:'LINE',COLUMN:'COLUMN'}},
     LockService:{getScriptLock:()=>({tryLock:()=>true,waitLock(){},releaseLock(){}})},
     CacheService:{getScriptCache:()=>({get:k=>cache.get(k)||null,remove:k=>cache.delete(k),getAll:ks=>Object.fromEntries(ks.filter(k=>cache.has(k)).map(k=>[k,cache.get(k)])),put:(k,v)=>{A(v.length<1e5,'too big for the cache');cache.set(k,v)}})},
     Utilities:{formatDate:(d,z,f)=>{const s=new Date(+d+9*36e5).toISOString();return f==='yyyy-MM-dd'?s.slice(0,10):s.slice(0,19).replace('T',' ')}},
     ContentService:{MimeType:{},createTextOutput:t=>({setMimeType:()=>JSON.parse(t)})}});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../sheet/Code.gs'),'utf8'),G);
-  return{G,tabs,cache,cost};
+  return{G,tabs,cache,cost,clock};
 };

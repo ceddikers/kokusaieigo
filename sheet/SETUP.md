@@ -19,10 +19,10 @@ Check it worked: open the web app link in a browser. It shows `"version":18`.
 
 Colours and the Dashboard: running **setup** (again) colours the tabs and makes the Dashboard. It never touches results, and it is
 safe to run any time, also after sorting a tab. To redo only the colours and the Dashboard, run **decorate**.
-- Summary: 12–15 right in greens (15 darkest), 11–0 in reds that grow darker as the score drops, grey for a missed day, yellow for
-  started but not finished, today's date in blue. Row 1 is each day's average; after the days, each student's Done, Average,
+- Summary: 12–15 right in greens (15 darkest), 11–0 in reds that grow darker as the score drops, grey for a missed day, purple for
+  started but not finished, yellow for a make-up (green writing for a pass, red for a fail), today's date in blue. Row 1 is each day's average; after the days, each student's Done, Average,
   Passed (12+) and Missed.
-- Daily: the same score colours, right answers in green, wrong ones in red, second tries in orange.
+- Daily: the same score colours, right answers in green, wrong ones in red, second tries in orange, make-ups in yellow.
 - Progress tabs: words mastered in greens, stage in blues.
 - Dashboard (the first tab): today at a glance, each day class by class with the pass rate, a chart of each class's average,
   a chart of the pass rate, and the top ten of each year by words mastered.
@@ -47,4 +47,4 @@ Leave the Look, Rev and Save columns alone: they are the student's saved game.
 so they never appear in `Daily` or `Summary`. Running **setup** makes the tab; it also makes itself the first time a
 second-year signs in.
 
-In `Summary`, red means a missed day, yellow means started but not finished.
+In `Summary`, red means a missed day, purple means started but not finished, yellow means a make-up.
