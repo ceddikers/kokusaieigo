@@ -59,13 +59,14 @@ const PracticeCore=(()=>{
   const guarded=s=>!!s.help.save&&s.guard>=HELP.save.n(s.help.save);
   function useGuard(s){if(!guarded(s))return false;s.guard=0;return true}
 
-  // a word's stars: the 2nd needs 10 minutes since the last star, the 3rd most of a day, so cramming is not enough
+  // a word's stars: the 2nd needs 10 minutes since the last star, the 3rd most of a day, so cramming is not enough.
+  // A wrong answer takes one star away and starts the wait again, but a word with all 3 stars is mastered and keeps them.
   const WAIT=[0,10*60e3,18*3600e3];
   const stars=(s,n)=>(s.words[n]||[0])[0],mastered=s=>Object.values(s.words).filter(w=>w[0]>=MAX_STARS).length;
   function learn(s,n,ok,at){
     const w=s.words[n]||(s.words[n]=[0,0]);s.seen=s.seen.filter(x=>x!==n).concat([n]).slice(-50);
     if(ok){if(w[0]<MAX_STARS&&at-w[1]>=WAIT[w[0]]){w[0]++;w[1]=at}s.again=s.again.filter(a=>a[0]!==n)}
-    else{w[0]=Math.max(0,w[0]-1);w[1]=at;w[2]=(w[2]||0)+1;s.again=s.again.filter(a=>a[0]!==n).concat([[n,s.asked||0]]).slice(-30)}
+    else{if(w[0]<MAX_STARS){w[0]=Math.max(0,w[0]-1);w[1]=at}w[2]=(w[2]||0)+1;s.again=s.again.filter(a=>a[0]!==n).concat([[n,s.asked||0]]).slice(-30)}
   }
   // what one answer changes; returns what to celebrate
   function answer(s,q,ok,streak,at){
