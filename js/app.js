@@ -380,7 +380,7 @@
   // today's quests: what each asks, how far along, and what it pays; all 3 done opens a chest
   function questList(){
     const{date}=now(),s=myPrac(),Q=questFor(s,date),K=PracticeCore.QUESTS,short=n=>n<1e4?String(n):n<1e6?Math.floor(n/1e3)+'k':(n/1e6).toFixed(1)+'m';
-    const pic={quiz:'scroll',answer:'clock',right:'word',streak:'spd',monsters:'atk',stars:'star',skill:'bell',buy:'bag'},n=Q.list.filter(x=>x[2]).length;
+    const pic={quiz:'scroll',answer:'clock',right:'word',streak:'spd',monsters:'atk',stars:'star',skill:'bell',buy:'gold'},n=Q.list.filter(x=>x[2]).length;
     const row=(cls,ic,text,got,goal,paid,gold,hint)=>{const bar=el('i');bar.style.width=Math.round(100*Math.min(1,got/goal))+'%';
       return el('li',cls+(paid?' done':''),el('span','qi',icon(ic)),el('div','qt',el('b','',text),hint&&el('p','qh',hint),el('div','bar',bar),el('small','',paid?t('questPaid'):got+' / '+goal)),el('span','qg',icon('gold'),short(gold)))};
     return el('div','board book quests',spot('QUESTS',heroCanvas(myLook(),'big-hero')),el('section','card',el('h1','',t('quests')),el('p','soft',t('questsNote')),
