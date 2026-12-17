@@ -64,7 +64,7 @@ const TEXT={
  elsewhere:["Today's quiz was already started on another device with this number.",'この番号では、今日の小テストがすでに別の端末で始められています。'],
  doneElse:["Done for today! You took today's quiz on another device.",'今日の小テストは、別の端末で受け終わっています。'],
  review:["See today's answers",'今日の答えを見る'],
- days:['Your quiz days','小テストの記録'],
+ days:['Your quiz days','小テストの記録'],daysDone:['{n} of {m} done','{m}回中{n}回'],allDays:['All days','すべて見る'],lessDays:['Show less','閉じる'],
  practice:['Practice','練習'],practiceRange:['Words {r}','単語 {r}'],practiceWords:['Next words: {r}','次の単語：{r}'],practiceHow:['Beat monsters with words','単語でモンスターを追い払おう'],
  ask_ej:['What does it mean?','意味はどれですか？'],ask_je:['Which word is it?','どの単語ですか？'],ask_blank:['Fill the blank','空所に入る単語は？'],ask_type:['Type the word','英単語を入力'],
  answerIt:['Answer','答える'],timeUp:["Time's up!",'時間切れ！'],wordStars:['{n} of 3 stars','星3つ中{n}つ'],

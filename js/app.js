@@ -284,14 +284,16 @@
     else if(q&&q.elsewhere)msg=q.fin?'doneElse':'elsewhere';
     else if(q&&q.done){msg='doneToday';seen=tile('scroll',t('tileAnswers'),()=>show(result,date));seen.setAttribute('aria-label',t('review'))}
     else{msg='about';go=big('scroll',t(q?'cont':'start'),t('short'),()=>q?show(question,date):show(ready))}
-    const strip=!two&&el('div','days',C.days.map(d=>{
+    // on a phone only the week around today shows; "All days" opens the rest (a computer shows all 20 in one row)
+    const at=Math.max(0,C.days.indexOf(date)>=0?C.days.indexOf(date):date>C.LAST?C.days.length-1:0),from=Math.max(0,Math.min(at-3,C.days.length-7));
+    const strip=!two&&el('div','days',C.days.map((d,i)=>{
       const r=Store.quiz(num,d),[,m,dd]=d.split('-');
-      return el('div','day'+(d===date?' now':'')+(r&&(r.done||r.fin)?' done':'')+(d===C.FIRST||+dd===1?' month':''),el('span','',el('i','',+m+'/'),+dd),el('b','',r&&(r.done||r.fin)?[Scene.star(true,''),el('span','',r.done?r.score:'')]:r?'…':''));
+      return el('div','day'+(i<from||i>=from+7?' far':'')+(d===date?' now':'')+(r&&(r.done||r.fin)?' done':'')+(d===C.FIRST||+dd===1?' month':''),el('span','',el('i','',+m+'/'),+dd),el('b','',r&&(r.done||r.fin)?[Scene.star(true,''),el('span','',r.done?r.score:'')]:r?'…':''));
     }));
     const me=heroCanvas(myLook(),'big-hero',cheer===true&&'victory');if(cheer===true)view=()=>home();
     // a missed quiz day (or one started and never finished) can be taken later; the Sheet marks it as a make-up
     const md=d=>{const[,m,dd]=d.split('-');return +m+'/'+ +dd},missed=two||teacher()?[]:C.days.filter(d=>d<date&&(r=>!r||!r.done&&!r.elsewhere&&!r.fin)(Store.quiz(num,d)));
-    const late=missed.length&&!quizFirst(date,q)&&button('plain makeup',[icon('scroll'),el('span','',t(Store.quiz(num,missed[0])?'makeupCont':'makeup',{d:md(missed[0])})),missed.length>1&&el('small','',t('makeupN',{n:missed.length}))],()=>startMakeup(missed[0]));
+    const late=missed.length>0&&!quizFirst(date,q)&&button('plain makeup',[icon('scroll'),el('span','',t(Store.quiz(num,missed[0])?'makeupCont':'makeup',{d:md(missed[0])})),missed.length>1&&el('small','',t('makeupN',{n:missed.length}))],()=>startMakeup(missed[0]));
     if(late)late.dataset.tour='makeup';const note=notice&&pop('p','bad',t(notice));notice='';
     // on a quiz day everything else waits until today's quiz is done (not for teachers)
     const locked=quizFirst(date,q),shut=b=>{if(locked){b.disabled=true;b.classList.add('locked');const i=b.querySelector('.icon');if(i)i.replaceWith(icon('lock'));const sm=b.querySelector(':scope>small');if(sm)sm.remove()}return b};
@@ -304,7 +306,9 @@
           mark(shut(tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()},num);show(board)})),'ranks'),
           mark(shut(tile('scroll',t('tileWords'),()=>show(book))),'words'),
           mark(shut(tile('shirt',t('tileDress'),()=>show(creator,myLook(),'style'))),'dress'))),
-      strip&&el('section','ribbon card',el('h2','',t('days')),strip));
+      strip&&(()=>{const done=C.days.filter(d=>(r=>r&&(r.done||r.fin))(Store.quiz(num,d))).length,sec=el('section','ribbon card'),
+        more=button('mini more',t('allDays'),()=>{const all=sec.classList.toggle('all');more.textContent=t(all?'lessDays':'allDays')});
+        sec.append(el('div','dayhead',el('h2','',t('days')),el('small','',t('daysDone',{n:done,m:C.days.length})),more),strip);return sec})());
   }
 
   // practice keeps to the next quiz's words (see QuizCore.practiceRange)

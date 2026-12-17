@@ -561,3 +561,12 @@ h1,h2,h3,p,.tag,.sent,.score{text-wrap:balance}:lang(ja) :is(h1,h2,h3,p,.tag,.se
 .shop .buy{flex-direction:column;gap:.1rem;text-align:center;padding:.15rem .2rem .35rem;font-size:.84rem;line-height:1.1}
 .shop .buy .icon{width:1.15rem;height:1.15rem}.shop .buy small{font-size:.8rem}
 .shop .buy.word .lab>span{font-size:.92em;letter-spacing:-.02em;white-space:nowrap}
+
+/* quiz days: a phone shows the week around today, "All days" opens the rest; a computer shows all 20 */
+.dayhead{display:flex;align-items:center;gap:.5rem;margin-bottom:.3rem}
+.dayhead h2{margin:0!important}
+.dayhead small{color:var(--soft);font-weight:700;font-size:.8rem}
+.dayhead .more{margin-left:auto;padding:.2rem .6rem;font-size:.8rem;min-height:0}
+.day.far{display:none}
+.ribbon.all .day.far,.land .day.far{display:flex}
+.land .dayhead .more{display:none}
