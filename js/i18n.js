@@ -106,7 +106,7 @@ const TEXT={
  shopHave:['Yours','持っている'],shopWearing:['Wearing','着ている'],tourHelp:['How to play','あそびかた'],shopRare:['Super rare','超レア'],
  quizRight:['{n} right × {g} gold','{n}問正解 × {g}ゴールド'],quizBonus:['High score bonus +{g}','高得点ボーナス +{g}'],
  quizGold:['+{g} gold for the shop and practice','ショップと練習で使えるゴールド +{g}'],quizStreak:['{n} days in a row! Gold ×{x}','{n}日連続！ ゴールド×{x}'],quizHigh:['Great score! Double gold for the next {d} monsters','高得点！ 次のモンスター{d}匹はゴールド2倍'],quizPerfect:['Perfect! Double gold for the next {d} monsters','満点！ 次のモンスター{d}匹はゴールド2倍'],quizTomorrow:['Come back tomorrow for gold ×{x}','明日も受けるとゴールド×{x}'],
- great:['Excellent!','すばらしい！'],good:['Good work!','よくできました！'],keep:['Good try! Review these words.','おつかれさま！ 間違えた単語を復習しましょう。'],
+ great:['Excellent!','すばらしい！'],good:['Good work!','よくできました！'],keep:['Good try! Review these words.','おつかれさま！ 間違えた単語を復習しよう。'],
  missed:['Words to review','復習する単語'],yours:['Your answer: {a}','あなたの答え：{a}'],none:['no answer','無回答'],
  nextWord:['Next word','次の単語'],
  home:['Back to start','最初の画面へ'],

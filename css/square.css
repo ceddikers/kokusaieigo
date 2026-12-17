@@ -228,7 +228,7 @@
   .rv-mid{margin:.75rem 1.5rem 1.25rem}.rv-top{max-width:46rem;padding:.75rem 1.5rem 0}
 }
 
-.sled-ask .ask{position:relative}.sq-hint{position:absolute;min-height:0;z-index:1;top:0;right:0;padding:.15rem .7rem .3rem;font-size:.9rem}.sled-ask .choice.out{opacity:.35;text-decoration:line-through}
+.sled-ask .ask{position:relative}.sq-clue{position:absolute;min-height:0;z-index:1;top:0;right:0;padding:.15rem .7rem .3rem;font-size:.9rem}.sled-ask .choice.out{opacity:.35;text-decoration:line-through}
 /* the way out of a game: top left, above the game, the same in every game */
 .sq-out{position:absolute;top:.4rem;left:.4rem;z-index:6;min-height:0;padding:.2rem .65rem .3rem;font-size:.85rem;font-weight:800;color:#fff;background:rgba(10,15,44,.8);border:.125rem solid #8fa9dd;cursor:pointer}
 /* the tops of the games make room for the Leave button */
@@ -243,3 +243,4 @@
 .hm-move{display:grid;grid-template-columns:repeat(4,2.75rem) 1fr 1fr;gap:.4rem;margin:.5625rem 0 .625rem;align-items:stretch}
 .hm-move .hm-wide{grid-column:span 2}.hm-move .sq-step{min-height:2.75rem;font-size:1.3rem;padding:0}.hm-move .plain{min-height:2.75rem;font-size:.9rem;padding:0 .3rem}
 @media (max-width:350px){.hm-move{grid-template-columns:repeat(4,2.4rem) 1fr 1fr;gap:.3rem}.hm-move .plain{font-size:.8rem}}
+@media (min-height:481px){.land .sq-pick.sq-rooms{flex-direction:column;gap:1.4rem}}

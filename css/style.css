@@ -170,7 +170,7 @@ main>*{min-height:0;min-width:0}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
 .choice{display:flex;align-items:center;gap:.5rem;min-height:4rem;padding:.2rem .6rem .6rem;font-size:1.18rem;text-align:left}
 .choice .lab{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.2;text-align:center;padding-right:.3rem}
-.choice:has(.word){container-type:inline-size}.choice .word{overflow-wrap:normal;padding:0;font-size:min(1em,calc((100cqw - 1.85rem)/var(--n)/.56))}.choice:has(.long){padding-left:.4rem;padding-right:.35rem;gap:.25rem}.choice:has(.long) .key{width:1.5rem}
+.choice:has(.word){container-type:inline-size}.choice .word{overflow-wrap:normal;padding:0;font-size:min(1em,calc((100cqw - 1.85rem)/var(--n)/.64))}.choice:has(.long){padding-left:.4rem;padding-right:.35rem;gap:.25rem}.choice:has(.long) .key{width:1.5rem}
 .key{flex:none;display:grid;place-items:center;width:1.65rem;height:1.65rem;font-size:1rem;font-weight:900;color:var(--ink);background:var(--k,#8ce4ff);box-shadow:inset 0 -.2rem 0 rgba(0,0,0,.22),0 0 0 .13rem var(--ink)}
 .k1{--k:#ffd43f}.k2{--k:#7be3a0}.k3{--k:#ffa3c4}
 .choice.on,.choice.good{--f:var(--f-cyan);color:var(--ink)}
@@ -213,7 +213,7 @@ main>*{min-height:0;min-width:0}
 .review{display:flex;flex-direction:column;gap:.4rem}.misses{flex:1;min-height:0;overflow-y:auto}.miss:not(.at){display:none}
 .miss h3{display:inline;font-size:1.35rem;margin-right:.8rem}.yours{display:inline;color:var(--bad);font-size:1rem}.miss .meanings li{font-size:1.1rem;padding:0}.miss .small{font-size:1.05rem;line-height:1.45;margin-top:.2rem}
 .pager{display:flex;align-items:center;justify-content:space-between;min-height:2.9rem;font-size:1.05rem}.pager small{font-size:1rem}
-.land .result{grid-template:minmax(0,1fr) auto auto/minmax(0,.9fr) minmax(0,1fr) minmax(0,1fr);gap:.8rem 1rem}
+.land .result{grid-template:minmax(0,1fr) auto auto/minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:.8rem 1rem}
 .land .result>.spot{grid-area:1/1}.land .result>.center{grid-area:2/1/4/2;align-self:end}.land .result>.review{grid-area:1/2/3/4;padding:1.6rem}.land .result>.plain{grid-area:3/2}.land .result>.main{grid-area:3/3}.land .band{left:calc(50vw + 14rem - var(--bw)/2)}
 .land:has(.result,.creator) .band{left:calc(50vw - 18rem - var(--bw)/2)}.land .creator .band{left:50%;margin-left:calc(var(--bw)/-2)}
 .land .result:not(:has(.review))>.center{grid-area:1/2/3/4;align-self:center}.land .result:not(:has(.review))>.spot{grid-area:1/1/4/2}
@@ -371,7 +371,7 @@ main>*{min-height:0;min-width:0}
 .sq-host{position:fixed;inset:0;z-index:5}
 
 /* quiz first: the rest is shown, but greyed and locked, until today's quiz is done */
-.locked{opacity:.55;filter:saturate(.4)}.spot .sqgo.locked{cursor:default}.tag.lock{color:var(--gold,#ffd23f)}
+.locked{filter:saturate(.2) brightness(.62)}.spot .sqgo.locked{cursor:default}.tag.lock{color:var(--gold,#ffd23f)}
 
 /* the hint after two misses: small, beside the question title, crossing out what it takes away */
 .ask-top .hint{flex:none;min-height:0;align-self:center;margin-left:auto;margin-right:.5rem;padding:.15rem .7rem .3rem;font-size:.95rem}.choice.out{opacity:.35;text-decoration:line-through}
@@ -499,3 +499,7 @@ main>*{min-height:0;min-width:0}
 .ts1 .answer{font-size:1.4rem}.ts2 .answer{font-size:1.6rem}
 .ts1 .practice .choice[lang=en]{font-size:1.25rem}.ts2 .practice .choice[lang=en]{font-size:1.38rem}.ts1 .words-list li{zoom:1.08}.ts2 .words-list li{zoom:1.15}
 @media (prefers-reduced-motion:reduce){.hear.saying{animation:none}}
+[hidden]{display:none!important}
+.creator .small-btn{bottom:auto;top:.5rem}
+/* tidy line breaks: no lonely last word, and Japanese breaks between phrases, not inside them */
+h1,h2,h3,p,.tag,.sent,.score{text-wrap:balance}:lang(ja) :is(h1,h2,h3,p,.tag,.sent,.lab,small,b){word-break:auto-phrase}
