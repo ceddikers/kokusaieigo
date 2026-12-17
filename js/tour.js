@@ -111,7 +111,7 @@ const TOURS={
   // the home screen: what each button is for
   home:[
     {at:'.home .spot',say:['Welcome to Eigo Tango! This is your home. Let me show you around.','英語単語へようこそ！ここがきみのホーム。案内するね。']},
-    {at:'[data-tour=quiz]',say:['Every day from 12/25 to 1/7 there is a quiz of 15 words. Do it first each day! 12 or more right gets 3 stars, and every right answer gives gold.','12/25から1/7まで、毎日15問のクイズがあるよ。毎日まずこれをやろう！12問以上正解で星3つ。正解するたびにゴールドがもらえるよ。']},
+    {at:'[data-tour=quiz]',say:['Every day from 12/22 to 1/10 there is a quiz of 15 words. Do it first each day! 12 or more right gets 3 stars, and every right answer gives gold.','12/22から1/10まで、毎日15問のクイズがあるよ。毎日まずこれをやろう！12問以上正解で星3つ。正解するたびにゴールドがもらえるよ。']},
     {at:'.home .days',say:['Your stars for each quiz day are kept here. Do the quiz every day for a streak and bonus gold!','クイズの日ごとの星がここに残るよ。毎日続けるとボーナスゴールド！']},
     {lock:1,at:'[data-tour=practice]',say:['Practice: answer words to attack monsters! Right answers win gold and take you to new stages and bosses.','れんしゅう：単語に答えてモンスターをたおそう！正解するとゴールドがもらえて、新しいステージやボスに進めるよ。']},
     {lock:1,at:'.home .shopgo',say:['The Shop: spend gold on clothes, pets and super rare ★ items.','ショップ：ゴールドで服やペット、超レア★アイテムが買えるよ。']},

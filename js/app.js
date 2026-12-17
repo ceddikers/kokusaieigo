@@ -265,7 +265,7 @@
     else{msg='about';go=big('scroll',t(q?'cont':'start'),t('short'),()=>q?show(question,date):show(ready))}
     const strip=el('div','days',C.days.map(d=>{
       const r=Store.quiz(num,d),[,m,dd]=d.split('-');
-      return el('div','day'+(d===date?' now':'')+(r&&(r.done||r.fin)?' done':''),el('span','',+m+'/'+ +dd),el('b','',r&&(r.done||r.fin)?[Scene.star(true,''),el('span','',r.done?r.score:'')]:r?'…':''));
+      return el('div','day'+(d===date?' now':'')+(r&&(r.done||r.fin)?' done':'')+(d===C.FIRST||+dd===1?' month':''),el('span','',el('i','',+m+'/'),+dd),el('b','',r&&(r.done||r.fin)?[Scene.star(true,''),el('span','',r.done?r.score:'')]:r?'…':''));
     }));
     const me=heroCanvas(myLook(),'big-hero',cheer===true&&'victory');if(cheer===true)view=()=>home();
     // on a quiz day everything else waits until today's quiz is done (not for teachers)
@@ -499,7 +499,7 @@
       Store.saveQuiz(num,date,q);show(q.done?result:question,date);
     };
     // the character walks from stone to stone towards the star
-    const head=heroCanvas(myLook(),'walker');head.dataset.hero='';const at=(e,k)=>{e.style.left=k*10+'%';return e};
+    const head=heroCanvas(myLook(),'walker');head.dataset.hero='';const at=(e,k)=>{e.style.left=k*100/q.qs.length+'%';return e}; // spread over the path, however many questions there are
     const top=el('div','walk',el('div','path',q.qs.map((_,k)=>at(el('i',k<i?'past':''),k)),Scene.star(true,'goal'),at(head,i))),count10=()=>el('span','q',t('q',{i:i+1,n:q.qs.length}));
     top.setAttribute('aria-hidden','true');
     if(cur.k==='type'){
