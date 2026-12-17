@@ -24,6 +24,7 @@ const randomLook=(allowed=()=>true)=>Object.fromEntries(LOOK_PARTS.map(p=>{const
 const HERO_CROP={full:[13,0,54,58],head:[22,14,24,25],body:[17,14,32,44],hat:[17,6,32,32],gear:[13,0,54,58],eyes:[31,23,13,10]};
 
 // A pet stands to the character's left, feet on the same row: the picture grows PET_PAD pixels to the left for it.
+// It is drawn last, in front of the character, so wings, capes and other back pieces never hide it.
 const PET_PAD=14,PET_FOOT=54;
 const hasPet=look=>!!(look&&look.pet&&typeof PETS!=='undefined'&&PETS[look.pet]);
 // pet: {move,k} for the pet's moment (see js/pets.js)
@@ -34,8 +35,8 @@ function heroPaint(canvas,look,pose,crop='full',pet){
   const[x0,y0,w0,h]=HERO_CROP[crop],side=crop==='full'&&hasPet(look),pad=side?PET_PAD:0,w=w0+pad,p=heroPixels(look,pose);
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;if(crop==='full')canvas.style.aspectRatio=w+'/'+h}
   g.clearRect(0,0,w,h);
-  if(side){const q=petPixels(look.pet,pet?pet.move:'idle',pet?pet.k:0),top=PET_FOOT-(PET_H-1)-y0;q.forEach((r,y)=>r.forEach((c,x)=>dot(x,top+y,c)))}
   for(let y=0;y<h;y++)for(let x=0;x<w0;x++)dot(pad+x,y,p[y0+y][x0+x]);
+  if(side){const q=petPixels(look.pet,pet?pet.move:'idle',pet?pet.k:0),top=PET_FOOT-(PET_H-1)-y0;q.forEach((r,y)=>r.forEach((c,x)=>dot(x,top+y,c)))}
 }
 // A living character: breathes until told to play a move, then goes back to breathing. A pet keeps its own time (and cheers at a win).
 function heroCanvas(look,cls,first){

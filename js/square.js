@@ -335,8 +335,8 @@ const Square=(()=>{
       if(onPond(p.x,p.y,.95)){g.save();g.globalAlpha=.22;g.translate(x,y+1);g.scale(f,-.55);g.drawImage(c,-33,-52);g.restore()} // a reflection in the ice
       else{g.fillStyle='rgba(52,74,132,.42)';g.fillRect(x-9,y-2,19,4);g.fillRect(x-12,y-1,25,2)}
       g.save();g.translate(x,y);g.scale(f,1);
-      if(p.look.pet&&p.look.pet!=='none'){const q=petPic(p.look.pet,name==='walk'||name==='skate'?'hop':name==='wave'||name==='cheer'?'cheer':'idle',tick+p.seed);if(q)g.drawImage(q,-7-PET_W,3-PET_H)} // the pet trots behind
       g.drawImage(c,f<0?-34:-33,-52);
+      if(p.look.pet&&p.look.pet!=='none'){const q=petPic(p.look.pet,name==='walk'||name==='skate'?'hop':name==='wave'||name==='cheer'?'cheer':'idle',tick+p.seed);if(q)g.drawImage(q,-7-PET_W,3-PET_H)} // the pet trots behind, drawn in front of its owner so wings never hide it
       if(name==='eat'){const a=BITE[i][0]-14,b=BITE[i][1]-37;g.fillStyle='#7a4426';g.fillRect(a-1,b-3,8,5);g.fillStyle='#e0a02e';g.fillRect(a,b-2,6,3);g.fillStyle='#ffd25e';g.fillRect(a,b-2,4,1)}
       if(name==='throw'&&i<2){const[a,b]=[[5,-5],[-13,-20]][i];g.fillStyle='#8fa9d6';g.fillRect(a-1,b-1,6,6);g.fillStyle='#ffffff';g.fillRect(a,b,4,4)}
       g.restore();
