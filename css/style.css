@@ -43,7 +43,7 @@ main>*{min-height:0;min-width:0}
 .main:disabled{--f:var(--f-grey);color:#a9b5da;text-shadow:none;cursor:default}
 .plain{--f:var(--f-navy)}
 .lang,.opener,.exit{--f:var(--f-navy);min-height:2.75rem;padding:0 .9rem .25rem;font-size:.98rem}
-.mute,.gear{display:grid;place-items:center;width:2.75rem;padding:0 0 .25rem}
+.mute,.lang.gear{display:grid;place-items:center;width:2.75rem;padding:0 0 .25rem}
 
 /* boxes to type in: a dark slot that lights up */
 .number,.answer{width:100%;min-height:3.5rem;border:solid transparent;border-width:calc(var(--px)*2);border-image:var(--f-slot) 16 fill/calc(var(--px)*2) stretch;border-radius:0;padding:0 .6rem;background:none;color:#fff;caret-color:var(--gold);font-size:1.6rem;font-weight:800;text-align:center;outline:0!important}

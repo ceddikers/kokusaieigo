@@ -7,7 +7,7 @@ ok('20 quiz days, 12/22 to 1/10, one book part each, covering 401-1400 once',()=
   C.RANGES.forEach(([a,b],i)=>{A(b-a+1>=15,i);A.equal(a,i?C.RANGES[i-1][1]+1:401)});A.equal(C.RANGES[19][1],1400)});
 ok('student numbers',()=>{
   const g=[];for(let i=0;i<10000;i++){const s=String(i).padStart(4,'0');if(C.validNumber(s))g.push(s)}
-  A.equal(g.length,123);A(!g.includes('1225')&&!g.includes('1331')&&!g.includes('1337')&&g.includes('1224'));A(g.includes('0001')&&g.includes('0003')&&!g.includes('0004')&&!g.includes('0000')&&C.isTest('0002')&&!C.isTest('1101')&&g.includes('1101')&&g.includes('1340')&&!g.includes('1100')&&g.includes('1141')&&g.includes('1341')&&!g.includes('1142')&&C.isTry('1241')&&!C.isTry('1140')&&!C.isTest('1141'))});
+  A.equal(g.length,243);A(g.includes('2101')&&g.includes('2340')&&!g.includes('2341')&&!g.includes('2100')&&!g.includes('2401')&&C.isSecond('2225')&&!C.isSecond('1101'));A(!g.includes('1225')&&!g.includes('1331')&&!g.includes('1337')&&g.includes('1224'));A(g.includes('0001')&&g.includes('0003')&&!g.includes('0004')&&!g.includes('0000')&&C.isTest('0002')&&!C.isTest('1101')&&g.includes('1101')&&g.includes('1340')&&!g.includes('1100')&&g.includes('1141')&&g.includes('1341')&&!g.includes('1142')&&C.isTry('1241')&&!C.isTry('1140')&&!C.isTest('1141'))});
 ok('every student and day: 15 from that day\'s words (8 typed, 7 blank), classmates differ, same when opened again',()=>{
   const nums=[];for(let i=0;i<10000;i++){const s=String(i).padStart(4,'0');if(C.validNumber(s))nums.push(s)}
   let shared=0,pairs=0;
@@ -88,4 +88,18 @@ ok('board: everyone who has played, quizzes counted, no scores',()=>{
 ok('a save with all 1,000 words fits in a cell',()=>{
   const w={};for(let i=401;i<=1400;i++)w[i]=[3,1766000000000];const s=prac(99999,w);A(s.length<40000,s.length);A(send(sy('1340',0,s)).ok);A.equal(row(1340)[1],1000)});
 ok('the Progress tab makes itself if setup was not run again',()=>{delete tabs.Progress;A.equal(send(sy('1103',0,prac(1))).rev,1);A.equal(tabs.Progress.c.length,121)});
+ok('second-years: their own tab, no quiz, their own messages, counted with their own year',()=>{
+  A(tabs['2年生 Progress']);A.equal(tabs['2年生 Progress'].c.length,121);A.equal(tabs['2年生 Progress'].c[1][0],2101);
+  const reg=send({act:'register',num:'2101',pin:'1234'});A(reg.ok);A.equal(tabs['2年生 Progress'].c[1][10],'1234');A(!tabs.Progress.c.some(r=>r[0]===2101));
+  A.equal(send({act:'login',num:'2101',pin:'1234'}).ok,true);A.equal(send(sy('2101',0)).error,'pin');
+  const two=(m)=>send({...m,pin:'1234'}),r2=()=>tabs['2年生 Progress'].c.find(r=>r[0]===2101);
+  A(two(sy('2101',0)).ok);A(two(sy('2101',0,prac(12,{401:[3,1]}))).ok);A.deepEqual(r2().slice(0,5),[2101,1,4,3,12]);
+  const daily=tabs.Daily.c.length;A.equal(two(st('2101','attempt-ffff')).ok,false);A.equal(two(fi('2101','attempt-ffff',9)).ok,false);A.equal(tabs.Daily.c.length,daily);
+  A(!tabs.Summary.c.some(r=>r[0]===2101));
+  cache.clear();const b=send({act:'board'});A(b.rows.some(r=>r[0]===2101));A(b.rows.some(r=>r[0]===1103));
+  A(send({act:'send',num:'0001',to:'g2',text:'Year 2 hello'}).ok);A(send({act:'send',num:'0001',to:'all',text:'Year 1 quiz!'}).ok);A(send({act:'send',num:'0001',to:'2201',text:'one'}).ok);
+  const box=n=>send({act:'mail',num:n,...n==='2101'?{pin:'1234'}:{}}).mail.map(x=>x.text);
+  A.deepEqual(box('2101'),['Year 2 hello']);A(box('1102').includes('Year 1 quiz!')&&!box('1102').includes('Year 2 hello'));
+  cache.clear();two({act:'peek',num:'2101',idle:0});send({act:'peek',num:'1102',idle:0});send({act:'peek',num:'1103',idle:0});
+  A.equal(two({act:'peek',num:'2101',idle:0}).count,1);A.equal(send({act:'peek',num:'1102',idle:0}).count,2);A.equal(send({act:'peek',num:'0001',idle:0}).count,4)});
 console.log(n+' checks passed');
