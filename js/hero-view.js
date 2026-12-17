@@ -6,6 +6,7 @@ const LOOK_PARTS=[
   {key:'hair',list:Object.keys(HERO_COLOURS.hair),swatch:k=>HERO_COLOURS.hair[k][2]},
   {key:'skin',list:HERO_COLOURS.skin.map((_,i)=>i).sort((a,b)=>HERO_COLOURS.skin[b][3].localeCompare(HERO_COLOURS.skin[a][3])),swatch:k=>HERO_COLOURS.skin[k][2]},
   {key:'eyes',list:Object.keys(HERO_COLOURS.eyes),swatch:k=>HERO_COLOURS.eyes[k]},
+  {key:'shape',list:Object.keys(HERO_EYE_SHAPES),thumb:'eyes'},
   {key:'outfit',list:[...Object.keys(HERO_OUTFITS),...Object.keys(WARDROBE.outfits),...Object.keys(HERO_EARNED)],thumb:'body'},
   // the clothes colour: repaints the free outfits (base = the outfit's own colours); shop and earned clothes keep theirs
   {key:'tint',list:['base',...Object.keys(WARDROBE.tints)],swatch:k=>k==='base'?'conic-gradient(#d9484a 0 25%,#f0c63c 0 50%,#4fb85c 0 75%,#4b8fd6 0)':`linear-gradient(135deg,${WARDROBE.tints[k][3]},${WARDROBE.tints[k][2]} 45%,${WARDROBE.tints[k][1]})`},
@@ -15,12 +16,12 @@ const LOOK_PARTS=[
   {key:'back',list:['none',...Object.keys(WARDROBE.backs),...Object.keys(HERO_BACKS)],thumb:'gear'},
   {key:'pet',list:['none',...Object.keys(typeof PETS!=='undefined'?PETS:{})],thumb:'pet'},
 ];
-const LOOK_START={style:'short',hair:'black',skin:0,eyes:'brown',outfit:'adventurer',tint:'base',hat:'none',face:'none',weapon:'sword',back:'none',pet:'none'};
+const LOOK_START={style:'short',hair:'black',skin:0,eyes:'brown',shape:'round',outfit:'adventurer',tint:'base',hat:'none',face:'none',weapon:'sword',back:'none',pet:'none'};
 // anything missing or no longer offered falls back to the start look, so old saves never break
 const cleanLook=l=>Object.fromEntries(LOOK_PARTS.map(p=>[p.key,l&&p.list.includes(l[p.key])?l[p.key]:LOOK_START[p.key]]));
 // allowed(part,choice) keeps it to what the student has earned
 const randomLook=(allowed=()=>true)=>Object.fromEntries(LOOK_PARTS.map(p=>{const l=p.list.filter(k=>allowed(p.key,k));return[p.key,p.key==='tint'&&Math.random()<.5?'base':l[Math.floor(Math.random()*l.length)]]})); // half the time the outfit's own colours
-const HERO_CROP={full:[13,0,54,58],head:[22,14,24,25],body:[17,14,32,44],hat:[17,6,32,32],gear:[13,0,54,58]};
+const HERO_CROP={full:[13,0,54,58],head:[22,14,24,25],body:[17,14,32,44],hat:[17,6,32,32],gear:[13,0,54,58],eyes:[31,23,13,10]};
 
 // A pet stands to the character's left, feet on the same row: the picture grows PET_PAD pixels to the left for it.
 const PET_PAD=14,PET_FOOT=54;

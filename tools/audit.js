@@ -88,7 +88,7 @@ function check(){
     await fresh('1101',{quiz:done});await shot('result',()=>open('result',DAY));await shot('home',()=>open('home'));
     await shot('settings',async()=>{await open('home');await page.waitForTimeout(900);await page.locator('header .gear').click()});
     await fresh('1101',{quiz:done});
-    for(const tab of['style','hair','skin','eyes','outfit','tint','hat','face','weapon','back','pet'])await shot('look-'+tab,()=>open('creator',{style:'ponytail',hair:'pink',outfit:'wizard',hat:'crown',weapon:'ice',back:'wings'},tab),900);
+    for(const tab of['style','hair','skin','eyes','shape','outfit','tint','hat','face','weapon','back','pet'])await shot('look-'+tab,()=>open('creator',{style:'ponytail',hair:'pink',outfit:'wizard',hat:'crown',weapon:'ice',back:'wings'},tab),900);
     for(const tab of['pet','outfit','hat','face','back','weapon'])await shot('shop-'+tab,()=>open('shop',tab),900);
     await shot('board',()=>open('board'),2500);
     for(const tab of['recent','missed','mastered'])await shot('words-'+tab,()=>open('book',tab),900);

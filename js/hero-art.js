@@ -59,6 +59,17 @@ const HERO_FACES={
   hurt:{eyes:['2...2','.2.2.','2...2','.....'],mouth:['.1']},
   happy:{eyes:['.2..2','.1..1','.2..2','4...4'],mouth:['1.1','.1.']},
 };
+// Eye shapes, chosen in the creator. open is used for calm, shout and happy faces; blink for the blink (hurt stays the same for all).
+// 1 is the eye colour, 2 dark ink, 3 white, 4 blush; the map starts at the face's corner, x and y move it.
+const HERO_EYE_SHAPES={
+  round:{open:HERO_FACES.calm.eyes,blink:HERO_FACES.blink.eyes},
+  big:{open:['.22.22','.31.31','.11.11','4....4'],blink:['......','......','22.22.','4....4']}, // a shine in each eye
+  bold:{open:['..2..2','.21.21','.21.21','4....4'],blink:['......','......','.22.22','4....4']},
+  sharp:{open:['.22.22','..1..1','4....4'],blink:['......','.22.22','4....4']},
+  dot:{open:['.....','.2..2','.2..2','4...4'],blink:HERO_FACES.blink.eyes},
+  smiley:{x:-1,open:['.......','.2...2.','2.2.2.2','.4...4.'],blink:['.......','.......','22..22.','.4...4.']}, // ^ ^
+};
+const eyesFor=(face,shape)=>{const E=HERO_EYE_SHAPES[shape];return!E||face==='hurt'?[HERO_FACES[face].eyes,0]:[face==='blink'?E.blink:E.open,E.x||0]};
 // Earned gear (js/unlocks.js says how). Hats sit on the hair's corner; clip hides the hair above that row.
 const HERO_HATS={
   beanie:{x:1,y:-7,clip:3,map:['......www.......','.....wwwww......','.....WwwwW......','....33344433....','..333334444333..','.22333334444332.','.22233333333322.','2222333333333222','wwwWwwwWwwwWwwwW','WwwwWwwwWwwwWwww'],c:{2:'#22406e',3:'#2f64a6',4:'#4b8fd6',w:'#ffffff',W:'#bcc5d8'}},
@@ -149,7 +160,7 @@ function heroPixels(look={},pose={}){
   const qx=7+hx+(style.x||0),qy=3+hy+(style.y||0);
   if(style.back&&!hood){const B=style.back,n=B.map.length;part(map(B.map,[...hair,C.red[1],C.red[2]],7+hx+B.x,3+hy+B.y,j=>-Math.round(P.cape*j/n*.7)),1)}
   const F=HERO_FACES[P.face];
-  part(map(HERO_MAPS.head,skin,10+hx,5+hy),1);if(!faceItem||!faceItem.hide)part(map(F.eyes,[C.eyes[look.eyes||'brown'],...C.ink.slice(1)],17+hx,12+hy));
+  part(map(HERO_MAPS.head,skin,10+hx,5+hy),1);if(!faceItem||!faceItem.hide){const[E,ex]=eyesFor(P.face,look.shape);part(map(E,[C.eyes[look.eyes||'brown'],...C.ink.slice(1)],17+hx+ex,12+hy))}
   part(map(F.mouth,skin,19+hx,15+hy));
   if(faceItem)part(WARDROBE.put(faceItem.map,faceItem.c,17+hx+faceItem.x,12+hy+faceItem.y));
   part(map(style.front,hair,qx,qy).filter(q=>hood?WARDROBE.OPEN(K,q[0],q[1]):(!hat||hat.clip==null||q[1]>=3+hy+hat.clip)&&(!hat||!hat.trim||q[1]>=3+hy+hat.trim||q[0]>7+hx&&q[0]<23+hx)));
