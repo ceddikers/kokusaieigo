@@ -443,19 +443,15 @@
         teacher()&&button('main write',t('mailWrite'),()=>show(compose,{to:'all',one:'',text:''})),list,turn),
       button('exit',t('exit'),()=>show(home)));
   }
-  // a new message pops up on a student's screen soon after it is sent (the game asks every 20 seconds). Never in a quiz or the
-  // Square: it waits until they leave. Practice waits while it is open. OK marks it read, so the bell stops ringing
+  // a new message shows at the top of the screen for a few seconds, then goes by itself. Nothing stops: it covers nothing you tap.
+  // It stays unread under the bell, to read again. Each message is shown once on this device; never in a quiz (it waits until after)
   function popMail(){
-    if(!num||teacher()||document.querySelector('.mailpop,.prefs')||root.querySelector('.quiz,.square')||Tour.active())return;
-    const read=Store.get('read.'+num)||0,fresh=mails().filter(x=>x.id>read&&x.from!==num).sort((a,b)=>b.id-a.id);if(!fresh.length)return;
-    const back=document.activeElement,done=()=>{Store.set('read.'+num,Math.max(Store.get('read.'+num)||0,...fresh.map(x=>x.id)));box.remove();removeEventListener('keydown',key,true);
-      const c=root.querySelector('.home .mailbtn');if(c)c.replaceWith(mailChip());if(back&&back.isConnected)back.focus({preventScroll:true})};
-    const key=e=>{e.stopPropagation();if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();done()}else if(e.key!=='Tab')e.preventDefault()}; /* no answering underneath */
-    const ok=button('main',t('mailOk'),done),card=el('section','card mailpop-card',el('h1','',icon('bell'),el('span','',t('mailPop'))),
-      el('ol','mails',...fresh.slice(0,3).map(x=>el('li','new',el('div','mhead',el('b','from',nameOf(x.from)),el('span','to',toText(x.to)),el('span','when',shortWhen(x.at))),el('p','text',x.text)))),
-      fresh.length>3&&el('p','soft small',t('mailMore',{n:fresh.length-3})),ok),box=el('div','mailpop',card);
-    card.setAttribute('role','alertdialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label',t('mailPop'));
-    document.body.append(box);addEventListener('keydown',key,true);Sound.play('bell');ok.focus({preventScroll:true});
+    if(!num||teacher()||root.querySelector('.quiz')||document.querySelector('.mailtoast'))return;
+    const said=Math.max(Store.get('said.'+num)||0,Store.get('read.'+num)||0),fresh=mails().filter(x=>x.id>said&&x.from!==num).sort((a,b)=>b.id-a.id);if(!fresh.length)return;
+    const x=fresh[0];Store.set('said.'+num,x.id);
+    const box=el('div','mailtoast',icon('bell'),el('div','',el('b','',nameOf(x.from)),el('p','',x.text),fresh.length>1&&el('small','',t('mailMore',{n:fresh.length-1}))));
+    box.setAttribute('role','status');document.body.append(box);Sound.play('bell');
+    setTimeout(()=>{box.classList.add('gone');setTimeout(()=>box.remove(),450)},Math.min(10e3,4500+x.text.length*55));
   }
   // a teacher writes: to everyone, a class or one student
   // ---- teachers: how each class is doing with one quiz day (Summary in the Sheet), 40 numbers to a class

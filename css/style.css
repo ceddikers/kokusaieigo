@@ -600,10 +600,10 @@ h1,h2,h3,p,.tag,.sent,.score{text-wrap:balance}:lang(ja) :is(h1,h2,h3,p,.tag,.se
 :root:not(.land) .ranking .kinds .group,:root:not(.land) .ranking .years .group{min-height:2.35rem}
 :root:not(.land) .ranking .groups:not(.kinds):not(.years) .group{min-height:2.75rem}
 :root:not(.land) .ranking .me-row{min-height:3rem}
-/* a teacher's message popping up over the game */
-.mailpop{position:fixed;inset:0;z-index:1002;display:grid;place-items:center;padding:.6rem;background:rgba(5,9,30,.72);overflow:auto;animation:popfade .2s ease-out}
-.mailpop-card{width:min(28rem,100%);display:grid;gap:.75rem;color:#fff;max-height:calc(var(--vh,100dvh) - 1.2rem);overflow:auto;animation:popin .28s cubic-bezier(.2,1.4,.4,1)}
-.mailpop-card h1{display:flex;align-items:center;gap:.5rem;margin:0;font-size:1.2rem;color:var(--gold)}.mailpop-card h1 .icon{width:1.5rem;height:1.5rem;flex:none}
-.mailpop-card .mails{flex:none;overflow:visible}.mailpop-card .small{margin:0}.mailpop-card .main{min-height:3rem}
-@keyframes popfade{from{opacity:0}}@keyframes popin{from{transform:scale(.85);opacity:0}}
-@media (prefers-reduced-motion:reduce){.mailpop,.mailpop-card{animation:none}}
+/* a teacher's message: a banner at the top for a few seconds; taps go through it */
+.mailtoast{position:fixed;z-index:1002;top:max(.6rem,env(safe-area-inset-top));left:50%;width:min(30rem,calc(100vw - 1.2rem));display:flex;gap:.6rem;align-items:flex-start;padding:.6rem .9rem .7rem;background:rgba(14,24,70,.95);border:.16rem solid var(--gold);box-shadow:0 .3rem 0 rgba(5,9,30,.55);color:#fff;pointer-events:none;transform:translateX(-50%);animation:toastin .35s ease-out;transition:opacity .4s,transform .4s}
+.mailtoast .icon{width:1.4rem;height:1.4rem;flex:none;margin-top:.1rem}.mailtoast>div{min-width:0}
+.mailtoast b{color:var(--gold);font-size:.92rem}.mailtoast p{margin:.1rem 0 0;font-size:1rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.mailtoast small{display:block;margin-top:.2rem;color:var(--soft);font-size:.8rem}.mailtoast.gone{opacity:0;transform:translate(-50%,-1rem)}
+@keyframes toastin{from{opacity:0;transform:translate(-50%,-1rem)}}
+@media (prefers-reduced-motion:reduce){.mailtoast{animation:none;transition:opacity .4s}.mailtoast.gone{transform:translateX(-50%)}}
