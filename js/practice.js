@@ -249,7 +249,7 @@ const Practice=(()=>{
       const top=sky(g,still?0:P.t);for(let y=0,i=top*ST_W;y<ST_H;y++)for(let x=0;x<ST_W;x++)px[i++]=num(g[y][x]);pen.putImageData(img,0,0);
       const m=P.mon;size(life.fill,P.life/R.maxHp(s));size(foe.fill,m?m.hp/m.max:0);put(foeName,m?named(m.kind)[lang]:'');foe.style.visibility=m?'':'hidden';rage.hidden=!m||!m.boss;if(m&&m.boss)size(rage.fill,P.owed?1:m.charge/R.BOSS_WAIT);P.rest=!!panel||P.phase==='wrong';
       if(P.wipe!==wiped){wiped=P.wipe;arena.classList.remove('swept');void arena.offsetWidth;arena.classList.add('swept')}
-      if(typeof Tour!=='undefined'&&Tour.active()){P.rest=true;if(P.deadline){P.paused=P.paused||Math.max(1,P.deadline-Date.now());P.deadline=Date.now()+P.paused}}else P.paused=0; // the clock waits while Mochi explains
+      if(typeof Tour!=='undefined'&&Tour.active()||document.querySelector('.mailpop')){P.rest=true;if(P.deadline){P.paused=P.paused||Math.max(1,P.deadline-Date.now());P.deadline=Date.now()+P.paused}}else P.paused=0; // the clock waits while Mochi explains
       clock.style.visibility=P.noClock?'hidden':'';const left=P.deadline?(P.deadline-Date.now())/(P.q.time*1000):1;size(clock.fill,left);clock.classList.toggle('run',!!P.deadline);clock.classList.toggle('ice',P.phase==='ask'&&!!P.ice);clock.classList.toggle('low',!!P.deadline&&left<.3);
       if(P.deadline&&left<=0)done(null);
       if(P.news.length&&P.t>shown){const[k,v]=P.news.shift();Sound.play({levelUp:'level',stageUp:'stage',newArea:'win',newGear:'gear',newSkill:'gear',bossLost:'lost',rest:'lost'}[k]);toast.textContent=t(k,Object.fromEntries(Object.entries(v).map(([a,b])=>[a,Array.isArray(b)?b[lang]:b])));toast.classList.remove('in');void toast.offsetWidth;toast.classList.add('in');shown=P.t+44}

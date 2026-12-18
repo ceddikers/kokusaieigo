@@ -39,6 +39,7 @@
     draw(same?'step':first?'enter fresh':'enter');scrollTo(0,0);
     same?Flow.walk(root):go(myLook());
     if(fn===home)setTimeout(sync,700); // after practice has saved itself
+    setTimeout(()=>{if(last===fn&&fn!==mailbox)popMail()},1200); // a message that came during a quiz or in the Square shows now
     if(!same){Tour.stop(false);clearTimeout(tourWait);tourWait=setTimeout(()=>{if(last===fn)tour(false)},900)} // once the screen has walked in
   }
   // ---- the guided tours (js/tour.js): each screen's tour shows once per student on this device; the ? shows it again
@@ -193,7 +194,7 @@
     if(!SHEET_URL||!num||!Store.get('pin.'+num)||document.hidden||root.querySelector('.quiz'))return;
     let r=null;try{r=await Store.post({act:'peek',num,idle:Math.round((Date.now()-touched)/1000)},8000)}catch(e){return}
     if(!r||!r.ok||typeof r.count!=='number')return;
-    if(r.mail&&r.mail!==Store.get('mailrev.'+num))fetchMail();
+    if(r.mail&&r.mail!==Store.get('mailrev.'+num))fetchMail();else popMail();
     const was=online+JSON.stringify(who);online=r.count;who=Array.isArray(r.who)?r.who.filter(x=>Array.isArray(x)&&C.validNumber(String(x[0]))):[];
     if(typeof r.rev==='number'&&r.rev!==Sync.rev(num)&&Store.get('look.'+num)&&!playing()&&!root.querySelector('.creator'))return sync(false,true);
     if(was!==online+JSON.stringify(who)){const c=root.querySelector('.home .online');if(c){const n=onlineChip();c.replaceWith(n)}else if(root.querySelector('.online.board'))draw()}
@@ -415,6 +416,7 @@
     if(!r||!r.ok||!Array.isArray(r.mail))return;
     Store.set('mail.'+num,r.mail.filter(x=>x&&x.id&&typeof x.text==='string'));Store.set('mailrev.'+num,r.rev);
     const c=root.querySelector('.home .mailbtn');if(c)c.replaceWith(mailChip());else if(root.querySelector('.mailbox'))draw();
+    if(!root.querySelector('.mailbox'))popMail();
   }
   // the bell on the home picture: rings while something is unread
   function mailChip(){
@@ -440,6 +442,20 @@
       el('section','card',el('h1','',t('mailTitle')),el('p','soft',t(teacher()?'mailNoteT':'mailNote')),note&&el('p','tag sent',t(note)),
         teacher()&&button('main write',t('mailWrite'),()=>show(compose,{to:'all',one:'',text:''})),list,turn),
       button('exit',t('exit'),()=>show(home)));
+  }
+  // a new message pops up on a student's screen soon after it is sent (the game asks every 20 seconds). Never in a quiz or the
+  // Square: it waits until they leave. Practice waits while it is open. OK marks it read, so the bell stops ringing
+  function popMail(){
+    if(!num||teacher()||document.querySelector('.mailpop,.prefs')||root.querySelector('.quiz,.square')||Tour.active())return;
+    const read=Store.get('read.'+num)||0,fresh=mails().filter(x=>x.id>read&&x.from!==num).sort((a,b)=>b.id-a.id);if(!fresh.length)return;
+    const back=document.activeElement,done=()=>{Store.set('read.'+num,Math.max(Store.get('read.'+num)||0,...fresh.map(x=>x.id)));box.remove();removeEventListener('keydown',key,true);
+      const c=root.querySelector('.home .mailbtn');if(c)c.replaceWith(mailChip());if(back&&back.isConnected)back.focus({preventScroll:true})};
+    const key=e=>{e.stopPropagation();if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();done()}else if(e.key!=='Tab')e.preventDefault()}; /* no answering underneath */
+    const ok=button('main',t('mailOk'),done),card=el('section','card mailpop-card',el('h1','',icon('bell'),el('span','',t('mailPop'))),
+      el('ol','mails',...fresh.slice(0,3).map(x=>el('li','new',el('div','mhead',el('b','from',nameOf(x.from)),el('span','to',toText(x.to)),el('span','when',shortWhen(x.at))),el('p','text',x.text)))),
+      fresh.length>3&&el('p','soft small',t('mailMore',{n:fresh.length-3})),ok),box=el('div','mailpop',card);
+    card.setAttribute('role','alertdialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label',t('mailPop'));
+    document.body.append(box);addEventListener('keydown',key,true);Sound.play('bell');ok.focus({preventScroll:true});
   }
   // a teacher writes: to everyone, a class or one student
   // ---- teachers: how each class is doing with one quiz day (Summary in the Sheet), 40 numbers to a class

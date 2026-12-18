@@ -5,7 +5,7 @@ const TEXT={
  soundOn:['Sound: on','音：オン'],soundOff:['Sound: off','音：オフ'],
  tagline:['Winter word adventure','冬休みの英単語アドベンチャー'],
  signin:['Type your student number','学籍番号を入力してください'],
- mailTitle:['Messages','お知らせ'],mailNote:['From your teachers','先生からのお知らせ'],mailNoteT:['Students can read messages but cannot reply.','生徒は読むだけで、返信はできません。'],
+ mailTitle:['Messages','お知らせ'],mailPop:['A message from your teacher','先生からのお知らせ'],mailOk:['OK','OK'],mailMore:['{n} more in Messages (the bell)','ほかに{n}件（ベルのボタンで見られます）'],mailNote:['From your teachers','先生からのお知らせ'],mailNoteT:['Students can read messages but cannot reply.','生徒は読むだけで、返信はできません。'],
  mailEmpty:['No messages yet.','お知らせはまだありません。'],mailWrite:['Write a message','メッセージを書く'],mailNew:['New message','新しいメッセージ'],
  toAll:['Year 1','1年全員'],toYear2:['Year 2','2年全員'],toClass:['1-{n}','1年{n}組'],toOne:['One student','1人'],toAllL:['to all of Year 1','1年全員へ'],toYear2L:['to all of Year 2','2年全員へ'],toClassL:['to class 1-{n}','1年{n}組へ'],toYou:['only to you','あなたへ'],toNum:['to {n}','{n}へ'],
  mailText:['Your message (up to 300 letters)','メッセージ（300文字まで）'],mailSend:['Send','送信'],mailSending:['Sending…','送信中…'],cancel:['Cancel','やめる'],
