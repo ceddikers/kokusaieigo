@@ -649,6 +649,14 @@
   // a page left open overnight shows the new day when it is looked at again
   document.addEventListener('visibilitychange',()=>{if(document.hidden)sync(true);else{send();sync();if(root.querySelector('.days'))draw()}});
   setInterval(()=>{if(!document.hidden&&playing())sync()},4*60e3);
+  // a new version on the site: GitHub gives every file the time of its last update, so a time newer than this page's means the game
+  // changed. The page then reloads itself, but only on the home screen (or sign-in) after 15 seconds untouched: never in a quiz, practice or game
+  let builtAt=Date.parse(document.lastModified),stale=false;if(!(builtAt>0))builtAt=null;
+  const newer=async()=>{if(stale||document.hidden)return;let r;try{r=await fetch('index.html?v='+Date.now(),{method:'HEAD',cache:'no-store'})}catch(e){return}
+    const at=Date.parse(r.headers.get('Last-Modified')||'');if(!r.ok||!(at>0))return;if(builtAt==null)builtAt=at;else if(at>builtAt+60e3)stale=true};
+  setInterval(newer,5*60e3);setTimeout(newer,20e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newer()});
+  setInterval(()=>{if(stale&&!document.hidden&&(last===home||last===signIn)&&!Tour.active()&&Date.now()-touched>15e3)location.reload()},5000);
+  if(local&&par.has('audit'))window.updateCheck={newer,state:()=>({builtAt,stale}),pretend:at=>{builtAt=at}};
   // tools/audit.js opens any screen by name to check its layout. Only on this computer, and only with ?audit in the address.
   if(local&&par.has('audit'))window.auditShow=(k,...a)=>{const f={signIn,numberCard,pinCard,choosePin,confirmNumber,creator,shop,home,book,onlineList,mailbox,compose,teach,classes,hardWords,ready,question,result,board}[k];if(!f)throw Error('no screen '+k);show(f,...a)};
 })();
