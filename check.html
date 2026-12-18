@@ -112,7 +112,7 @@ a{color:#7fd8ff}
     if(done<checks.length)return;
     var badNeed=[],badSq=[],i,c,lines=['Eigo Tango connection check — '+new Date().toString(),'Address: '+location.href,'Browser: '+navigator.userAgent,''];
     for(i=0;i<checks.length;i++){c=checks[i];lines.push((c.ok?'OK   ':'FAIL ')+c.name+': '+c.note);if(!c.ok)(c.need?badNeed:badSq).push(c.name)}
-    lines.push('','If something is blocked, please allow: birusensei.github.io, script.google.com, script.googleusercontent.com, www.gstatic.com, identitytoolkit.googleapis.com, securetoken.googleapis.com, '+DBHOST);
+    lines.push('','If something is blocked, please allow: ceddikers.github.io, script.google.com, script.googleusercontent.com, www.gstatic.com, identitytoolkit.googleapis.com, securetoken.googleapis.com, '+DBHOST);
     out.value=lines.join('\n');
     sum.firstChild.nodeValue=badNeed.length?'✗ The game cannot work here: '+badNeed.join(', ')+'. Show the text below to your teacher or IT staff. / このままではゲームが動きません。下の文を先生やIT担当の人に見せてください。'
       :badSq.length?'✓ The game works here, but the village square does not ('+badSq.join(', ')+'). / ゲームは動きますが、広場は使えません。'
