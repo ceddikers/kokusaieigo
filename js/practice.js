@@ -132,13 +132,11 @@ const Practice=(()=>{
     // what it does at this level, and at the next once it is owned: "Damage 70% → 80% of your hit", "Chance 7.5% → 8%"
     const gain=(A,l)=>t(kind(A),{n:l?percent(A.power(l))+' → '+percent(A.power(l+1)):percent(A.power(1))}),
       luckOf=(A,k,l)=>A.big?t('chance',{n:odds(R.bigChance(s,k))}):A.chance?t('chance',{n:l&&A.chance(l+1)>A.chance(l)?pc(A.chance(l))+' → '+pc(A.chance(l+1)):pc(A.chance(l||1))}):t('chanceFire');
-    // Watch: plays the passive in the fight above, for show only (no damage, no gold)
-    function watch(k){const A=PASSIVES[k];if(still||P.scene>P.t)return;if(A.big)P.ev=P.ev.filter(e=>e[1]!=='pass');P.ev.push([P.t,'pass',k,passiveTier(s.pass[k]||1)]);callOut(k);
-      P.busy=Math.max(P.busy,P.t+A.len);P.free=Math.max(P.free,P.t+(A.big?A.len:22));P.auto=Math.max(P.auto,P.free+8);if(A.big)P.scene=P.t+A.len;Sound.play(A.big?'big':'sparkle')}
+    /* no preview: a passive is seen once it is bought (the still picture stays) */
     function picture(A,k){const c=el('canvas','thumb'),[at,x0,y0]=A.thumb,W=56,H=48,g=Stage.frame({events:[[0,'pass',k,A.big?1:2]]},at,P.look,'snowball'),p=c.getContext('2d');c.width=W;c.height=H;c.setAttribute('aria-hidden','true');for(let y=0;y<H;y++)for(let x=0;x<W;x++){p.fillStyle=g[y0+y][x0+x];p.fillRect(x,y,1,1)}return c}
     function fill(){
       rows=Object.entries(PASSIVES).map(([k,A])=>{const lv=el('small','lv'),now=el('span','gain'),luck=el('span','gain chance'),price=el('span',''),what=el('small','what'),b=button('buy',[what,el('span','cost',icon('gold'),price)],()=>{if(R.buyPass(s,k)){Sound.play('buy');P.show=k;save();side()}});
-        const pic=button('see',[picture(A,k),el('span','play',icon('play'))],()=>watch(k));pic.setAttribute('aria-label',t('watch',{x:A.name[lang]}));pic.title=t('watch',{x:A.name[lang]});
+        const pic=el('div','see',picture(A,k));
         return{k,A,lv,now,luck,price,what,b,row:el('div','passive',pic,el('div','about',el('h3','',A.name[lang],lv),el('p','',t('pass_'+k)),luck,now),b)}});
       helpers=Object.keys(R.HELP).map(k=>{const lv=el('small','lv'),now=el('span','gain'),price=el('span',''),b=button('buy',[icon('gold'),price],()=>{if(R.buyHelp(s,k)){Sound.play('buy');save();side()}});
         return{k,lv,now,price,b,row:el('div','passive',el('div','thumb help',icon({time:'clock',ice:'frost',save:'shield'}[k])),el('div','about',el('h3','',t('help_'+k),lv),el('p','',t('helps_'+k)),now),b)}});
