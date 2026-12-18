@@ -8,10 +8,10 @@ const PracticeCore=(()=>{
   function load(s){const f=fresh();if(!s||typeof s!=='object')return f;for(const k of Object.keys(f))if(s[k]!=null&&typeof s[k]===typeof f[k])f[k]=Array.isArray(f[k])?(Array.isArray(s[k])?s[k]:f[k]):typeof f[k]==='object'?{...f[k],...s[k]}:s[k];
     if('hp'in f.up){for(let i=0;i<(f.up.hp|0);i++)f.gold+=Math.round(18*Math.pow(1.24,i));delete f.up.hp} // the Health upgrade became Attack speed: its gold comes back
     return f}
-  // two devices, one student: the one with more questions answered leads, and for every word the newer stars count
+  // two devices, one student: the one with more questions answered leads; for every word the most stars and right answers count
   function merge(a,b){
     a=load(a);b=load(b);const[lead,other]=(b.asked||0)>(a.asked||0)||(b.asked||0)===(a.asked||0)&&(b.at||0)>(a.at||0)?[b,a]:[a,b],out=load(JSON.parse(JSON.stringify(lead)));
-    for(const[n,w]of Object.entries(other.words)){const v=out.words[n];if(!Array.isArray(w)||!(w[0]>=0&&w[1]>=0))continue;const miss=Math.max(w[2]||0,Array.isArray(v)&&v[2]||0),keep=!Array.isArray(v)||w[1]>v[1]?w:v;out.words[n]=miss?[keep[0],keep[1],miss]:[keep[0],keep[1]]}
+    for(const[n,w]of Object.entries(other.words)){const v=Array.isArray(out.words[n])?out.words[n]:[0,0];if(!Array.isArray(w)||!(w[0]>=0&&w[1]>=0))continue;const most=i=>Math.max(w[i]||0,v[i]||0),miss=most(2),right=most(3);out.words[n]=right?[most(0),most(1),miss,right]:miss?[most(0),most(1),miss]:[most(0),most(1)]}
     out.seen=[...other.seen.filter(n=>!out.seen.includes(n)),...out.seen].slice(-50);
     for(const k in other.beat)out.beat[k]=Math.max(out.beat[k]||0,other.beat[k]||0);
     if((other.sq.at||0)>(out.sq.at||0))out.sq=other.sq; // the village square: the newer nickname and room
@@ -69,14 +69,15 @@ const PracticeCore=(()=>{
   const guarded=s=>!!s.help.save&&s.guard>=HELP.save.n(s.help.save);
   function useGuard(s){if(!guarded(s))return false;s.guard=0;return true}
 
-  // a word's stars: the 2nd needs 10 minutes since the last star, the 3rd most of a day, so cramming is not enough.
-  // A wrong answer takes one star away and starts the wait again, but a word with all 3 stars is mastered and keeps them.
-  const WAIT=[0,10*60e3,18*3600e3];
+  // a word's stars come from its right answers: 2 for the 1st star, 4 for the 2nd, 6 for the 3rd (mastered). Stars are never lost;
+  // a wrong answer only counts as a miss and brings the word back soon. words[n]: [stars, when the last star came, misses, right answers]
+  const STAR_AT=[0,2,4,6];
   const stars=(s,n)=>(s.words[n]||[0])[0],mastered=s=>Object.values(s.words).filter(w=>w[0]>=MAX_STARS).length;
+  const rights=(s,n)=>{const w=s.words[n];return w?Math.max(w[3]||0,STAR_AT[w[0]]||0):0}; /* stars from before counting: as many right answers as they need */
   function learn(s,n,ok,at){
     const w=s.words[n]||(s.words[n]=[0,0]);s.seen=s.seen.filter(x=>x!==n).concat([n]).slice(-50);
-    if(ok){if(w[0]<MAX_STARS&&at-w[1]>=WAIT[w[0]]){w[0]++;w[1]=at}s.again=s.again.filter(a=>a[0]!==n)}
-    else{if(w[0]<MAX_STARS){w[0]=Math.max(0,w[0]-1);w[1]=at}w[2]=(w[2]||0)+1;s.again=s.again.filter(a=>a[0]!==n).concat([[n,s.asked||0]]).slice(-30)}
+    if(ok){const c=rights(s,n)+1;w[2]=w[2]||0;w[3]=c;const st=STAR_AT.filter(x=>x&&c>=x).length;if(st>w[0]){w[0]=st;w[1]=at}s.again=s.again.filter(a=>a[0]!==n)}
+    else{w[2]=(w[2]||0)+1;s.again=s.again.filter(a=>a[0]!==n).concat([[n,s.asked||0]]).slice(-30)}
   }
   // what one answer changes; returns what to celebrate
   /* a practice day: DAY_RIGHT right answers on one day (the day the quests belong to, set by the page) */
@@ -172,6 +173,6 @@ const PracticeCore=(()=>{
     if(!Q.chest&&Q.list.every(it=>it[2])){Q.chest=1;const gold=Math.round(monsterGold(s.stage)*CHEST);s.gold+=gold;if(api.onQuest)api.onQuest('chest',gold)}
   }
   const questPay=(s,k)=>Math.round(monsterGold(s.stage)*(k==='chest'?CHEST:QUESTS[k].pay));
-  const api={DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
+  const api={DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,STAR_AT,stars,rights,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
 })();
 if(typeof module!=='undefined')module.exports=PracticeCore;

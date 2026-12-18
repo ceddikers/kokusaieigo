@@ -93,8 +93,9 @@ on the choice buttons. Missed words and gear are shown a page at a time. With th
 - A right answer is the "click": a big word strike worth about ten normal hits.
 - Question kinds are mixed, the same kinds as the quiz and more: type the word from the Japanese, fill the blank
   in a sentence from 4 choices, and quick meaning picks (English to Japanese, Japanese to English).
-- **Each word has a mastery level** (0 to 3 stars). It rises with right answers spread over time and drops on a
-  miss. Weak words show up more often.
+- **Each word has a mastery level** (0 to 3 stars). Since 12/18 it comes from right answers alone: 2 for the 1st star,
+  4 for the 2nd, 6 for the 3rd (it was time waits: 10 minutes, then a day, which first-years rarely reached because the
+  day's words change). Stars are never lost; a miss only counts as a miss. Weak words show up more often.
 
 **The streak**
 - Every right answer in a row adds to the streak. A higher streak means **more damage and more gold**.
@@ -200,10 +201,10 @@ on the choice buttons. Missed words and gear are shown a page at a time. With th
 **Built 12/14:** `js/board.js` (the screen), `js/sync.js` (saving), `sheet/Code.gs` version 3.
 - The top three stand on blocks; everyone else is in pages. Ties on words go by stage, then level. A student's own
   place is always in view. Tabs for everyone, Class 1 (11xx), Class 2 (12xx) and Class 3 (13xx) show each group's total words.
-- 3 stars on a word takes about a day, so on 12/25 nearly everyone has 0 words and the order comes from stages.
+- 3 stars on a word took about a day (before 12/18), so on 12/25 nearly everyone had 0 words and the order came from stages.
 - Practice and looks save to the `Progress` tab: on opening the page, going home, leaving the page, and every 4
   minutes in practice. Typing the same number on another device brings them back. If two devices both played, the one
-  with more questions answered leads, and every word keeps its newest stars.
+  with more questions answered leads, and every word keeps the most stars and right answers of the two.
 - Quizzes done on another device show a star without the score.
 - Try it with made-up students: `node tools/serve.js`, then http://localhost:5190/?sheet=test
 
