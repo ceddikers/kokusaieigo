@@ -62,6 +62,11 @@ ok('daily quests: 3 a day, the quiz first on a first-year quiz day, each paid on
   P.questAdd(s,'quiz');P.questAdd(s,'quiz');for(let i=0;i<30;i++)P.won(s,'fox');P.questAdd(s,'streak',5,true);P.questAdd(s,'streak',3,true);assert.equal(s.quest.list[2][1],5);
   P.questAdd(s,'streak',9,true);assert.deepEqual(paid,['quiz','monsters','streak','chest']);assert.equal(s.quest.chest,1);P.questAdd(s,'monsters');assert.equal(paid.length,4);P.onQuest=null;
   assert(s.gold>g0);assert.equal(P.questDay(s,'2026-12-26','1306',true),s.quest);assert.equal(P.questDay(s,'2026-12-27','1306',true).chest,0);assert.deepEqual(P.load({gold:1}).quest,{})});
+ok('practice days: 15 right answers on one day count once (second-years earn the quiz gear with them)',()=>{
+  const s=P.fresh(),q={n:W[0].n,k:'choice'},right=n=>{for(let i=0;i<n;i++)P.answer(s,q,true,1,0)};
+  right(20);assert.equal(s.pdays,0); // no day set yet: nothing counts
+  P.questDay(s,'2026-12-26','2105',false);right(14);P.answer(s,q,false,0,0);assert.equal(s.pdays,0);right(1);assert.equal(s.pdays,1);right(40);assert.equal(s.pdays,1);
+  P.questDay(s,'2026-12-27','2105',false);right(15);assert.equal(s.pdays,2);assert.equal(P.load({gold:1}).pdays,0)});
 ok('Health became Attack speed: old saves get their Health gold back; speed stops at the top level',()=>{const s=P.load({gold:5,up:{atk:1,hp:2}});assert.equal(s.gold,5+18+22);assert(!('hp'in s.up));assert.equal(s.up.spd,0);assert.equal(P.load(JSON.parse(JSON.stringify(s))).gold,45);
   assert.equal(P.swing(s),28);s.up.spd=P.SPD_MAX;assert.equal(P.swing(s),10);s.gold=1e9;assert(!P.buy(s,'spd'));assert.equal(P.cost(s,'spd'),Infinity);assert.equal(P.hitBy(s,true),20)});
 ok('a right answer hits for 2 times the attack, more with the Answer upgrade, and never beats a new monster alone; old saves get the new parts',()=>{const s=P.fresh();assert.equal(P.answerX(s),2);assert.equal(P.wordHit(s,0),Math.round(P.attack(s)*2*P.mult(0)));

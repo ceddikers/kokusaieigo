@@ -591,3 +591,4 @@ h1,h2,h3,p,.tag,.sent,.score{text-wrap:balance}:lang(ja) :is(h1,h2,h3,p,.tag,.se
 .questlist li.done .qt small{color:var(--gold)}
 .questlist li.chest{background:rgba(60,40,10,.45)}
 .questlist .qh{margin:.15rem 0 0;font-size:.78rem;line-height:1.35;color:var(--soft)}
+.creator .daynote{margin:.3rem 0 .1rem;font-size:.8rem;text-align:center}

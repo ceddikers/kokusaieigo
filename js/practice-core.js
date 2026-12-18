@@ -3,7 +3,7 @@
 const PracticeCore=(()=>{
   const PER_STAGE=5,MAX_STARS=3,TIME={pick:15,type:20};
   const SKILLS={frost:{level:3,need:6},cocoa:{level:5,need:8},bell:{level:8,need:12},blizzard:{level:12,need:10},fort:{level:16,need:10}}; // unlock level, right answers to charge
-  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,spd:0,gold:0,word:0},charge:{frost:0,cocoa:0,bell:0,blizzard:0,fort:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false,help:{},guard:0,seen:[],at:0,sq:{},paid:[],own:[],spent:0,quest:{}}); // words[n]: [stars, when, times missed]; seen: the last 50 words asked, newest last
+  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,spd:0,gold:0,word:0},charge:{frost:0,cocoa:0,bell:0,blizzard:0,fort:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false,help:{},guard:0,seen:[],at:0,sq:{},paid:[],own:[],spent:0,quest:{},pday:{d:'',n:0},pdays:0}); /* pdays: practice days, a day with DAY_RIGHT right answers (second-years earn the quiz gear with these) */ // words[n]: [stars, when, times missed]; seen: the last 50 words asked, newest last
   // old or damaged saves fall back to a fresh value for anything missing
   function load(s){const f=fresh();if(!s||typeof s!=='object')return f;for(const k of Object.keys(f))if(s[k]!=null&&typeof s[k]===typeof f[k])f[k]=Array.isArray(f[k])?(Array.isArray(s[k])?s[k]:f[k]):typeof f[k]==='object'?{...f[k],...s[k]}:s[k];
     if('hp'in f.up){for(let i=0;i<(f.up.hp|0);i++)f.gold+=Math.round(18*Math.pow(1.24,i));delete f.up.hp} // the Health upgrade became Attack speed: its gold comes back
@@ -79,10 +79,13 @@ const PracticeCore=(()=>{
     else{if(w[0]<MAX_STARS){w[0]=Math.max(0,w[0]-1);w[1]=at}w[2]=(w[2]||0)+1;s.again=s.again.filter(a=>a[0]!==n).concat([[n,s.asked||0]]).slice(-30)}
   }
   // what one answer changes; returns what to celebrate
+  /* a practice day: DAY_RIGHT right answers on one day (the day the quests belong to, set by the page) */
+  const DAY_RIGHT=15;
+  function practiceDay(s){const d=s.quest&&s.quest.day;if(!d)return;if(!s.pday||s.pday.d!==d)s.pday={d,n:0};if(++s.pday.n===DAY_RIGHT)s.pdays=(s.pdays||0)+1}
   function answer(s,q,ok,streak,at){
     const out={levels:0,skills:[]},had=stars(s,q.n);learn(s,q.n,ok,at);s.asked=(s.asked||0)+1;
     questAdd(s,'answer');if(stars(s,q.n)>had)questAdd(s,'stars');questAdd(s,'streak',streak,true);
-    if(!ok)return out;questAdd(s,'right');
+    if(!ok)return out;questAdd(s,'right');practiceDay(s);
     s.right++;s.guard=Math.min(99,s.guard+1);for(const k of bigOwned(s))s.heat[k]=(s.heat[k]||0)+1;s.fed=true;s.best=Math.max(s.best,streak);s.xp+=q.k==='type'?2:1;
     for(const k in SKILLS)if(s.level>=SKILLS[k].level)s.charge[k]=Math.min(SKILLS[k].need,s.charge[k]+1);
     while(s.xp>=need(s.level)){s.xp-=need(s.level);s.level++;out.levels++;for(const k in SKILLS)if(SKILLS[k].level===s.level){out.skills.push(k);s.charge[k]=SKILLS[k].need}}
@@ -169,6 +172,6 @@ const PracticeCore=(()=>{
     if(!Q.chest&&Q.list.every(it=>it[2])){Q.chest=1;const gold=Math.round(monsterGold(s.stage)*CHEST);s.gold+=gold;if(api.onQuest)api.onQuest('chest',gold)}
   }
   const questPay=(s,k)=>Math.round(monsterGold(s.stage)*(k==='chest'?CHEST:QUESTS[k].pay));
-  const api={QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
+  const api={DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,stars,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
 })();
 if(typeof module!=='undefined')module.exports=PracticeCore;

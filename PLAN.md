@@ -474,7 +474,8 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - **Their own tab:** saves and PINs are in `2年生 Progress` (Sheet script version 15), not in `Progress`.
 - **Messages:** "Year 1" and classes 1-1 to 1-3 reach first-years only; "Year 2" reaches every second-year; one number
   works for either year. The "playing" count a student sees is their own year's.
-- **Still to decide:** the 8 gear pieces earned by quizzes (second-years can't earn them).
+- **Quiz gear for second-years (12/18):** they earn the 8 quiz pieces with practice days instead: a day with 15 right answers
+  in practice counts once (`pdays` in the save, `PracticeCore.DAY_RIGHT`). My look says "3 practice days" and explains a practice day.
 
 ## 12/17: the years apart, student view, more teachers
 

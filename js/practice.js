@@ -17,7 +17,7 @@ const Practice=(()=>{
     P.timed=false;P.deadline=0;
   }
   const save=()=>Store.set('prac.'+P.num,P.s);
-  const progress=()=>({quizzes:P.quizzes,words:R.mastered(P.s),stage:P.s.stage,beat:P.s.beat});
+  const progress=()=>({quizzes:P.quizzes==null?P.s.pdays||0:P.quizzes,words:R.mastered(P.s),stage:P.s.stage,beat:P.s.beat});
   // runs a change and announces any gear it earned
   function earning(fn){const had=UNLOCKS.filter(u=>isUnlocked(u,progress()));const r=fn();for(const u of UNLOCKS)if(isUnlocked(u,progress())&&!had.includes(u)&&!P.s.told.includes(u.key)){P.s.told.push(u.key);P.news.push(['newGear',{x:u.name}])}return r}
 

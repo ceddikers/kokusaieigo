@@ -113,7 +113,7 @@ const TEXT={
   quests:['Quests','クエスト'],questsN:['Quests {n}/3','クエスト {n}/3'],questsNote:['New quests every day. Each one pays gold, and doing all 3 opens a chest.','毎日新しいクエスト。クリアでゴールド、3つ全部で宝箱！'],
   questPaid:['Done! Gold paid','クリア！ゴールド獲得'],questChest:['All 3 done: bonus chest','3つクリア：ボーナス宝箱'],questNew:['New quests tomorrow.','明日また新しいクエストが出ます。'],
   questDone:['Quest done! +{g} gold','クエスト達成！+{g}ゴールド'],chestOpen:['Chest! +{g} gold','宝箱！+{g}ゴールド'],
-  q_quiz:["Finish today's quiz",'今日の小テストを終える'],q_answer:['Answer {n} words in practice','練習で{n}問答える'],q_right:['Get {n} answers right in practice','練習で{n}問正解する'],
+  pdayNote:['A practice day: 15 right answers in practice on one day.','練習1日：その日に練習で15問正解すること。'],q_quiz:["Finish today's quiz",'今日の小テストを終える'],q_answer:['Answer {n} words in practice','練習で{n}問答える'],q_right:['Get {n} answers right in practice','練習で{n}問正解する'],
   q_streak:['Get {n} right in a row in practice','練習で{n}問連続で正解する'],q_monsters:['Beat {n} monsters','モンスターを{n}体倒す'],q_stars:['Earn {n} word stars','単語の星を{n}個集める'],qh_stars:['Answer a word correctly several times to build up its stars (up to 3).','同じ単語に何回か正解すると、その単語の星がたまります（最大3つ）。'],
   q_skill:['Use a skill {n} times','スキルを{n}回使う'],q_buy:['Buy {n} upgrades or passives','強化かパッシブを{n}回買う'],
  score:['You got {s} out of 15','15問中{s}問正解'],

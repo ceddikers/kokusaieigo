@@ -153,7 +153,7 @@ const UNLOCKS=[
   {part:'pet',key:'unicorn',name:['Unicorn','ユニコーン'],by:['gold',400],rare:1},
   {part:'pet',key:'kyubi',name:['Nine-tailed fox','九尾のきつね'],by:['gold',400],rare:1},
 ];
-const UNLOCK_TEXT={quizzes:['{n} quizzes','小テスト{n}回'],words:['Master {n} words','{n}語をマスター'],stage:['Stage {n}','ステージ{n}'],beat:['{n} ice foxes','アイスフォックス{n}匹'],gold:['Shop','ショップ']};
+const UNLOCK_TEXT={quizzes:['{n} quizzes','小テスト{n}回'],pdays:['{n} practice days','練習{n}日'],words:['Master {n} words','{n}語をマスター'],stage:['Stage {n}','ステージ{n}'],beat:['{n} ice foxes','アイスフォックス{n}匹'],gold:['Shop','ショップ']};
 // p: {quizzes,words,stage,beat:{fox:..},own:['hat:santa',..]}. Shop pieces are kept as part:key, since a hat and an outfit can share a name
 const isUnlocked=(u,p={})=>{const[k,n,who]=u.by;return k==='gold'?(p.own||[]).includes(u.part+':'+u.key):((k==='beat'?(p.beat||{})[who]:p[k])||0)>=n};
 // the rule still to be met before this choice can be worn, or null

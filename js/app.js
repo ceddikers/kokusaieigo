@@ -199,12 +199,14 @@
   setInterval(peek,20000);setTimeout(peek,2500);
 
   // what the student has done so far, for earning gear
-  const progress=()=>{const p=PracticeCore.load(Store.get('prac.'+num));return{quizzes:C.days.filter(d=>{const q=Store.quiz(num,d);return q&&(q.done||q.fin)}).length,words:PracticeCore.mastered(p),stage:p.stage,beat:p.beat,told:p.told,own:p.own}};
+  const progress=()=>{const p=PracticeCore.load(Store.get('prac.'+num));return{quizzes:second()?p.pdays||0:C.days.filter(d=>{const q=Store.quiz(num,d);return q&&(q.done||q.fin)}).length,words:PracticeCore.mastered(p),stage:p.stage,beat:p.beat,told:p.told,own:p.own}};
+  /* how a piece is earned; second-years earn the quiz pieces with practice days */
+  const howTo=u=>UNLOCK_TEXT[u.by[0]==='quizzes'&&second()?'pdays':u.by[0]][lang].replace('{n}',u.by[1]);
   const myLook=()=>cleanLook(Store.get('look.'+num));
   // the dress-up screen: the character stays in view, one tab for each kind of choice
   function creator(look,tab){
     const me=heroCanvas(look,'big-hero'),tabs=el('div','tabs'),grid=el('div','grid');
-    const got=progress(),locked=(p,k)=>teacher()?null:lockOn(p,k,got);
+    const got=progress(),locked=(p,k)=>teacher()?null:lockOn(p,k,got),dayNote=el('p','soft daynote',t('pdayNote'));
     let page=null,cap=8; // as many choices as fit, the last place turning the page, so the screen never scrolls; opens on the page with the one being worn
     const cells=()=>{const g=getComputedStyle(grid),rh=parseFloat(g.gridAutoRows),gap=parseFloat(g.rowGap)||0,h=grid.clientHeight;return h&&rh?Math.max(2,Math.floor((h+gap+1)/(rh+gap)))*4:cap};
     function fill(){
@@ -216,16 +218,17 @@
       if(page===null)page=many?Math.floor(Math.max(0,all.indexOf(look[part.key]))/per):0;page%=pages;
       grid.replaceChildren(...(many?all.slice(page*per,page*per+per):all).map(k=>{
         const name=LOOK_NAMES[part.key][k][lang],on=look[part.key]===k,lock=locked(part.key,k),b=button('pick'+(on?' on':''),'',()=>{look={...look,[part.key]:k};view=()=>creator(look,tab);me.wear(look);fill()});
-        const label=nameSpan(lock?UNLOCK_TEXT[lock.by[0]][lang].replace('{n}',lock.by[1]):name);
+        const label=nameSpan(lock?howTo(lock):name);
         if(part.thumb){const c=el('canvas','hero');heroPaint(c,{...look,[part.key]:k},{},part.thumb);c.setAttribute('aria-hidden','true');b.append(c,label)}
         else{const s=el('i','swatch');s.style.background=part.swatch(k);b.append(s,label)}
         if(lock){b.disabled=true;b.classList.add('locked')}
         b.setAttribute('aria-pressed',on);return b;
       }),...(many?[Object.assign(button('pick more',[el('b','',(page+1)+' / '+pages),el('span','',t('more'))],()=>{page++;fill()}),{style:'grid-area:'+cap/4+'/4'})]:[]));
+      dayNote.hidden=!(second()&&(many?all.slice(page*per,page*per+per):all).some(k=>{const l=locked(part.key,k);return l&&l.by[0]==='quizzes'}));
     }
     fill();new ResizeObserver(()=>{const c=cells();if(c!==cap){cap=c;page=null;fill()}}).observe(grid);
     return el('div','creator card',spot('STYLE',me,button('plain small-btn',t('surprise'),()=>{look=randomLook((p,k)=>!locked(p,k));view=()=>creator(look,tab);me.wear(look);fill()})),
-      el('div','',pop('h1','',t('make')),tabs,grid,button('main',t('looksGood'),()=>{Store.set('look.'+num,look);show(home,true)})));
+      el('div','',pop('h1','',t('make')),tabs,grid,dayNote,button('main',t('looksGood'),()=>{Store.set('look.'+num,look);show(home,true)})));
   }
 
   // the shop: pieces bought with practice gold. They show in My look only once bought; free and study pieces are in My look.
@@ -249,14 +252,14 @@
       grid.replaceChildren(...(many?all.slice(page*per,page*per+per):all).map(u=>{
         const mine=has(u),on=trying===u,b=button('pick'+(on?' on':'')+(mine?' owned':'')+(u.by[0]==='gold'?'':' earn')+(u.rare?' rare':''),'',()=>{trying=on?null:u;me.wear(trying?{...look,[u.part]:u.key}:look);fill()});
         const c=el('canvas','hero');heroPaint(c,{...look,[u.part]:u.key},{},part.thumb);c.setAttribute('aria-hidden','true');
-        const tag=mine?el('small','have',t(wearing(u)?'shopWearing':'shopHave')):u.by[0]==='gold'?el('small','cost',icon('gold'),fmt(price(u))):el('small','how',UNLOCK_TEXT[u.by[0]][lang].replace('{n}',u.by[1]));
+        const tag=mine?el('small','have',t(wearing(u)?'shopWearing':'shopHave')):u.by[0]==='gold'?el('small','cost',icon('gold'),fmt(price(u))):el('small','how',howTo(u));
         b.append(c,nameSpan(u.name[lang]),tag);if(u.rare)b.append(el('i','rare-tag','★'),el('i','rare-shine'));if(u.rare)b.setAttribute('aria-label',t('shopRare')+': '+u.name[lang]);b.setAttribute('aria-pressed',on);return b}),
         ...(many?[Object.assign(button('pick more',[el('b','',(page+1)+' / '+pages),el('span','',t('more'))],()=>{page++;fill()}),{style:'grid-area:'+cap/4+'/4'})]:[]));
       // the big button: buy what is tried on, wear it, or go home
       const u=trying,gold=load().gold;let main;note.textContent='';note.className='shop-note';
       if(!u)main=button('main',t('shopDone'),()=>show(home));
       else if(has(u))main=wearing(u)?button('main',t('shopDone'),()=>show(home)):button('main',t('shopWear',{x:u.name[lang]}),()=>{look={...look,[u.part]:u.key};Store.set('look.'+num,look);sync(true,true);me.wear(look);me.play('victory');fill()});
-      else if(u.by[0]!=='gold'){main=button('main',t('shopEarn'),()=>{});main.disabled=true;note.textContent=t('shopHow',{x:UNLOCK_TEXT[u.by[0]][lang].replace('{n}',u.by[1])})}
+      else if(u.by[0]!=='gold'){main=button('main',t('shopEarn'),()=>{});main.disabled=true;note.textContent=t('shopHow',{x:howTo(u)})}
       else{const c=price(u);main=button('main buy-btn',[icon('gold'),el('span','',t('shopBuy',{n:fmt(c)}))],()=>{
           if(!put(v=>PracticeCore.buyWear(v,u.part+':'+u.key,u.by[1]))){Sound.play('wrong');return fill()}
           look={...look,[u.part]:u.key};Store.set('look.'+num,look);sync(true,true);Sound.play('buy');me.wear(look);me.play('victory');fill();note.textContent=t('shopGot',{x:u.name[lang]});note.className='shop-note good'});
@@ -322,7 +325,7 @@
   const questFor=(s,date)=>PracticeCore.questDay(s,date,num,!teacher()&&!second()&&date>=C.FIRST&&date<=C.LAST),myPrac=()=>{const P=Practice.peek();return P&&P.num===num?P.s:PracticeCore.load(Store.get('prac.'+num))};
   // only: a list of word numbers to practise instead of the next quiz's words (the words a student got wrong)
   const practise=only=>{const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return show(home);const[a,b]=rangeOf(num,date),mine=Array.isArray(only)&&only.length?new Set(only):null;
-    Practice.open(num,myLook(),progress().quizzes,mine?WORDS.filter(w=>mine.has(w.n)):WORDS.filter(w=>w.n>=a&&w.n<=b),mine?mine.size:0);questFor(Practice.peek().s,date);show(practice)};
+    Practice.open(num,myLook(),second()?null:progress().quizzes,mine?WORDS.filter(w=>mine.has(w.n)):WORDS.filter(w=>w.n>=a&&w.n<=b),mine?mine.size:0);questFor(Practice.peek().s,date);show(practice)};
   // ---- the village square: meeting others live through Firebase (js/live.js). Its files load the first time it is opened.
   // Only the nickname, look, mastered words and stage go out, never the student number. Gold is practice gold; nickname and room
   // are kept in the practice save (sq), so they follow the student to other devices.
