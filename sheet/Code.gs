@@ -171,6 +171,7 @@ function decorate() {
     ]);
     p.setTabColor('#8e7cc3');
   });
+  practiceLooks(practiceTab());
 
   dashboard(ss, days, last);
 }
@@ -218,12 +219,56 @@ function dashboard(ss, days, last) {
   };
   top('Progress', end + 2, 1, 'Most words mastered: Year 1');
   top(SECOND_TAB, end + 2, 5, 'Most words mastered: Year 2');
+
+  // Practice, from the Practice tab: today; questions answered each day, class by class, with a chart; the most practice
+  // in the last 7 days in each year; and the first-years' quiz scores beside how much they practise.
+  var p = practiceTab(), P = end + 16, pdays = Math.max(p.getLastColumn(), PDAY) - PDAY + 1, A = 'Practice!$A$2:$A';
+  var head = function (r, c, v) { b.getRange(r, c, 1, v.length).setValues([v]).setFontWeight('bold').setBackground('#1b2550').setFontColor('#ffffff'); };
+  var todays = 'OFFSET(' + A + ',0,MATCH(TODAY(),Practice!$1:$1,0)-1)';
+  b.getRange(P, 1).setValue('Practice').setFontSize(16).setFontWeight('bold');
+  b.getRange(P + 1, 1).setFormula('=IFERROR("Today: "&COUNTIF(' + todays + ',">0")&" students practised, "&TEXT(SUM(' + todays + '),"#,##0")&" questions answered","No practice yet")').setFontSize(12);
+  var ph = P + 3, CL = [[1, 1], [1, 2], [1, 3], [2, 1], [2, 2], [2, 3]];
+  head(ph, 1, ['Day'].concat(CL.map(function (x) { return x[0] + '-' + x[1]; }), ['Everyone']));
+  var rows = [];
+  for (var i = 0; i < pdays; i++) {
+    var c = col(PDAY + i), r = 'Practice!' + c + '$2:' + c, R = ph + 1 + i;
+    rows.push(['=Practice!' + c + '$1'].concat(CL.map(function (x) {
+      var lo = x[0] * 1000 + x[1] * 100 + 1;
+      return '=IF($A' + R + '>TODAY(),"",SUMIFS(' + r + ',' + A + ',">=' + lo + '",' + A + ',"<=' + (lo + 39) + '"))';
+    }), ['=IF($A' + R + '>TODAY(),"",SUM(' + r + '))']));
+  }
+  b.getRange(ph + 1, 1, pdays, 8).setFormulas(rows).setHorizontalAlignment('center');
+  b.getRange(ph + 1, 1, pdays, 1).setNumberFormat('m/d');
+  b.insertChart(b.newChart().setChartType(Charts.ChartType.LINE).addRange(b.getRange(ph, 1, pdays + 1, 7)).setPosition(ph, 10, 0, 0)
+    .setOption('title', 'Practice questions answered each day (year-class)').setOption('vAxis', { minValue: 0 }).setOption('width', 560).setOption('height', 300)
+    .setOption('colors', ['#4a86e8', '#e06666', '#f6b26b', '#6aa84f', '#8e7cc3', '#46bdc6']).setOption('pointSize', 4).build());
+
+  var tt = Math.max(ph + pdays + 2, ph + 17), most = function (colN, lo, title) {
+    b.getRange(tt, colN).setValue(title).setFontWeight('bold');
+    head(tt + 1, colN, ['Student', 'Last 7 days', 'Practice days']);
+    b.getRange(tt + 2, colN).setFormula('=IFERROR(ARRAY_CONSTRAIN(SORT(FILTER({Practice!A2:A,Practice!B2:B,Practice!E2:E},Practice!A2:A>=' + lo + ',Practice!A2:A<=' + (lo + 239) + ',Practice!B2:B>0),2,FALSE),10,3),"No one yet")');
+  };
+  most(1, 1101, 'Most practice, last 7 days: Year 1');
+  most(5, 2101, 'Most practice, last 7 days: Year 2');
+
+  // the first-years split in two by practice questions answered (Progress tab), each half's average quiz score
+  var ones = students().length, av = col(D + 3), S = 'Summary!$A$3:$A$' + (ones + 2), AV = 'Summary!$' + av + '$3:$' + av + '$' + (ones + 2), cmp = tt + 14;
+  var amt = 'IFERROR(VLOOKUP(' + S + ',Progress!$A:$E,5,FALSE),0)', M = '$B$' + (cmp + 4), half = function (op) { return 'FILTER(' + AV + ',ISNUMBER(' + AV + '),' + amt + op + M + ')'; };
+  b.getRange(cmp, 1).setValue('Practice and quiz scores (Year 1)').setFontWeight('bold');
+  head(cmp + 1, 1, ['Group', 'Students', 'Average quiz score']);
+  b.getRange(cmp + 2, 1, 3, 3).setFormulas([
+    ['="Practised more: "&TEXT(' + M + ',"#,##0")&"+ questions"', '=ARRAYFORMULA(IFERROR(COUNT(' + half('>=') + '),0))', '=ARRAYFORMULA(IFERROR(ROUND(AVERAGE(' + half('>=') + '),1),"–"))'],
+    ['="Practised less: under "&TEXT(' + M + ',"#,##0")', '=ARRAYFORMULA(IFERROR(COUNT(' + half('<') + '),0))', '=ARRAYFORMULA(IFERROR(ROUND(AVERAGE(' + half('<') + '),1),"–"))'],
+    ['Middle student\'s practice questions', '=ARRAYFORMULA(IFERROR(MEDIAN(FILTER(' + amt + ',ISNUMBER(' + AV + '))),0))', '']
+  ]).setHorizontalAlignment('center');
+  b.getRange(cmp + 2, 1, 3, 1).setHorizontalAlignment('left').setWrap(true);
+  b.getRange(cmp + 4, 1, 1, 2).setFontColor('#666666');
   b.setFrozenRows(3);
   b.setColumnWidths(1, 8, 92);
   b.setTabColor('#ffd23f');
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 19 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 20 }); }
 
 function doPost(e) {
   var m;
@@ -243,6 +288,8 @@ function doPost(e) {
   if (m.act === 'unsend') return reply(unsend(m));
   if (m.act === 'today') return reply(today(m));
   if (m.act === 'hard') return reply(hard(m));
+  if (m.act === 'students') return reply(roster());
+  if (m.act === 'profile') return reply(profile(m.who));
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return reply({ ok: false, retry: true });
   try { return reply(m.act === 'start' ? start(m) : finish(m)); }
@@ -256,6 +303,8 @@ function valid(m) {
   if (m.act === 'today') return isTest(m.num) && quizDays().indexOf(m.date) >= 0;
   if (m.act === 'hard') return isTest(m.num) && (m.date === 'all' || quizDays().indexOf(m.date) >= 0);
   if (m.act === 'send') return isTest(m.num) && typeof m.text === 'string' && /^(all|c[123]|g2|\d{4})$/.test(String(m.to));
+  if (m.act === 'students') return isTest(m.num);
+  if (m.act === 'profile') return isTest(m.num) && (/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.who)) || isSecond(m.who)) && !gone(m.who);
   if (m.act === 'unsend') return isTest(m.num) && /^\d{10,16}$/.test(String(m.id));
   if (m.act === 'register') return m.pin === undefined || /^\d{4}$/.test(String(m.pin));
   if (m.act === 'login') return /^\d{4}$/.test(String(m.pin));
@@ -526,7 +575,104 @@ function sync(m) {
   s.getRange(r, 1, 1, PROGRESS.length).setValues([[numCell(m.num), Math.min(words, 1000), whole(o.stage, 1), whole(o.level, 1),
     whole(o.asked, 0), whole(o.right, 0), when(), tidyLook(m.look), rev + 1, m.save]]);
   CacheService.getScriptCache().put('rev.' + m.num, String(rev + 1), 21600);
+  practiceLog(m.num, o, whole(row[4], 0));
   return { ok: true, rev: rev + 1, days: days };
+}
+
+// ---- the Practice tab: a calendar of practice. One row for every student of both years and one column for each day,
+// from the day the tab was made. Each sync adds the questions answered since the last sync to today's cell, so a day's
+// cell is how many practice questions that student answered that day (blank: none). Days before the tab was made are not known.
+// A: Student · B: last 7 days · C: quests done today (of 3) · D: accuracy (right answers of all answered) · E: practice days
+// (days with 15+ right answers) · F, G: hidden, written by the script (the day of the quests, how many are done) · H on: the days.
+// B and C are formulas kept in row 1, so sorting the tab never moves them.
+var PRACTICE_TAB = 'Practice', PDAY = 8, PRACTICE_HEAD = ['Student', 'Last 7 days', 'Quests today', 'Accuracy', 'Practice days', 'Quest day', 'Quests done'];
+function dateOf(s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function practiceTab() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), p = ss.getSheetByName(PRACTICE_TAB);
+  if (p) return p;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    p = ss.getSheetByName(PRACTICE_TAB);
+    if (p) return p;
+    p = ss.insertSheet(PRACTICE_TAB);
+    // from today to the last quiz day (later days are added when someone practises on them)
+    var days = [], first = japanDate(0), last = quizDays().slice(-1)[0], nums = students().concat(seconds());
+    for (var t = Date.parse(first + 'T00:00:00Z'); t <= Math.max(Date.parse(last + 'T00:00:00Z'), Date.parse(first + 'T00:00:00Z')); t += 864e5) days.push(new Date(t).toISOString().slice(0, 10));
+    room(p, PDAY + days.length);
+    p.getRange(1, 1, 1, PRACTICE_HEAD.length).setValues([PRACTICE_HEAD]);
+    p.getRange(1, PDAY, 1, days.length).setValues([days.map(dateOf)]);
+    p.getRange(2, 1, nums.length, 1).setValues(nums.map(function (n) { return [n]; }));
+    p.setFrozenRows(1);
+    p.setFrozenColumns(5);
+    practiceLooks(p);
+    return p;
+  } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
+}
+// A new tab has 26 columns: make sure there are enough
+function room(p, cols) { var have = p.getMaxColumns(); if (have < cols) p.insertColumnsAfter(have, cols - have); }
+// The column of one day (found once, then kept for 6 hours). A day after the last column gets a new column.
+function practiceCol(p, date) {
+  var c = CacheService.getScriptCache(), key = 'pcol.' + date, kept = +c.get(key);
+  if (kept >= PDAY) return kept;
+  var find = function () {
+    var w = p.getLastColumn(), head = p.getRange(1, 1, 1, w).getValues()[0];
+    for (var i = PDAY - 1; i < w; i++) if (day(head[i]) === date) return i + 1;
+    return -w;
+  };
+  var at = find();
+  if (at < 0) {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      at = find();
+      if (at < 0) { at = Math.max(PDAY, 1 - at); room(p, at); p.getRange(1, at).setValue(dateOf(date)).setNumberFormat('m/d').setFontWeight('bold'); practiceLooks(p); }
+    } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
+  }
+  c.put(key, String(at), 21600);
+  return at;
+}
+// After a student's sync: their accuracy, practice days and quests, and the questions answered since last time, written
+// in one go from D to today's column. before: the questions answered that the Progress tab had. Teachers and test numbers
+// are left out. The student's row is remembered for 6 hours and checked each time, as teachers may sort the tab.
+function practiceLog(num, o, before) {
+  if (apart(num)) return;
+  var p = practiceTab(), c = CacheService.getScriptCache(), at = practiceCol(p, japanDate(0)), r = +c.get('prow.' + num) || 0, v = null;
+  if (r > 1) { v = p.getRange(r, 1, 1, at).getValues()[0]; if (String(v[0]) !== String(num)) v = null; }
+  if (!v) {
+    r = rowOf(p, num);
+    if (!r) { r = p.getLastRow() + 1; p.getRange(r, 1).setValue(+num); }
+    v = p.getRange(r, 1, 1, at).getValues()[0];
+    c.put('prow.' + num, String(r), 21600);
+  }
+  var asked = whole(o.asked, 0), right = Math.min(asked, whole(o.right, 0)), more = Math.max(0, Math.min(3000, asked - before));
+  var q = o.quest && Array.isArray(o.quest.list) && /^\d{4}-\d\d-\d\d$/.test(String(o.quest.day)) ? o.quest : null;
+  var done = q ? q.list.filter(function (x) { return Array.isArray(x) && x[2]; }).length : 0;
+  p.getRange(r, 4, 1, at - 3).setValues([[asked ? Math.round(right / asked * 100) / 100 : '', whole(o.pdays, 0), q ? dateOf(q.day) : '', Math.min(3, done)]
+    .concat(v.slice(PDAY - 1, at - 1), [more ? (+v[at - 1] || 0) + more : v[at - 1]])]);
+}
+// Formulas, colours and hidden columns. Run when the tab is made, when a day is added, and by decorate().
+function practiceLooks(p) {
+  var w = Math.max(p.getLastColumn(), PDAY), L = col(w), days = p.getRange(2, PDAY, 999, w - PDAY + 1);
+  p.getRange(1, 2).setFormula('={"Last 7 days";ARRAYFORMULA(IF(A2:A="","",MMULT(IFERROR(H2:' + L + '*1,0),TRANSPOSE(--(H1:' + L + '1>=TODAY()-6)))))}');
+  p.getRange(1, 3).setFormula('={"Quests today";ARRAYFORMULA(IF(A2:A="","",IF(F2:F=TODAY(),G2:G,"")))}');
+  p.getRange(1, 1, 1, w).setFontWeight('bold').setBackground('#1b2550').setFontColor('#ffffff').setHorizontalAlignment('center');
+  p.getRange(1, PDAY, 1, w - PDAY + 1).setNumberFormat('m/d');
+  p.getRange('D2:D').setNumberFormat('0%');
+  p.getRange('F2:F').setNumberFormat('m/d');
+  p.getRange(2, 1, 999, w).setHorizontalAlignment('center');
+  p.setColumnWidths(2, 4, 96);
+  p.setColumnWidths(PDAY, w - PDAY + 1, 44);
+  p.hideColumns(6, 2);
+  p.setConditionalFormatRules([
+    scale(days, [0, '#ffffff'], [150, '#1e7d34'], [40, '#b7e1a1']),
+    scale(p.getRange('B2:B'), [0, '#ffffff'], [600, '#1e7d34'], [150, '#b7e1a1']),
+    SpreadsheetApp.newConditionalFormatRule().whenNumberEqualTo(3).setBackground('#57b85e').setFontColor('#ffffff').setBold(true).setRanges([p.getRange('C2:C')]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenNumberBetween(1, 2).setBackground('#fff2a8').setRanges([p.getRange('C2:C')]).build(),
+    scale(p.getRange('D2:D'), [0.5, '#e67c73'], [0.95, '#57bb8a'], [0.75, '#ffe599']),
+    scale(p.getRange('E2:E'), [0, '#ffffff'], [20, '#8e7cc3'])
+  ]);
+  p.setTabColor('#f6b26b');
 }
 
 // For teachers: one quiz day, class by class. done / started: who finished it or began it; joined: who has signed up.
@@ -616,6 +762,63 @@ function board() {
   });
   var out = { ok: true, rows: rows };
   try { cache.put('board', JSON.stringify(out), 60); } catch (x) { } // too big to keep: it is simply read again
+  return out;
+}
+// For teachers: every student who has signed up or played, both years. Each row is [number, words mastered, stage, level,
+// questions answered, right answers, last played (ms, 0 = never), look (or null), quizzes done, practice in the last 7 days].
+// Kept for a minute.
+function roster() {
+  var cache = CacheService.getScriptCache(), kept = cache.get('roster');
+  if (kept) return JSON.parse(kept);
+  var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Summary'), done = {}, week = {}, seen = {}, rows = [];
+  s.getRange(3, 1, students().length, quizDays().length + 1).getValues().forEach(function (r) {
+    done[r[0]] = r.slice(1).filter(function (v) { return typeof v === 'number'; }).length;
+  });
+  // practice in the last 7 days, added up here from the day columns (not read from column B, which is a formula)
+  var p = practiceTab(), n = p.getLastRow() - 1, w = p.getLastColumn(), from = japanDate(-6 * 24), to = japanDate(0);
+  if (n > 0 && w >= PDAY) {
+    var all = p.getRange(1, 1, n + 1, w).getValues(), keep = [];
+    all[0].forEach(function (h, i) { var d = day(h); if (i >= PDAY - 1 && d >= from && d <= to) keep.push(i); });
+    for (var i = 1; i <= n; i++) week[all[i][0]] = keep.reduce(function (a, k) { return a + (+all[i][k] || 0); }, 0);
+  }
+  [progressTab(), progressTab(SECOND_TAB)].forEach(function (t) {
+    t.getRange(2, 1, Math.max(1, t.getLastRow() - 1), 9).getValues().forEach(function (r) {
+      if (!(r[8] > 0) || apart(r[0]) || gone(r[0])) return;
+      var look = null; try { look = JSON.parse(r[7]); } catch (x) { }
+      seen[r[0]] = 1;
+      rows.push([+r[0], +r[1] || 0, +r[2] || 1, +r[3] || 1, +r[4] || 0, +r[5] || 0, played(r[6]), look, done[r[0]] || 0, week[r[0]] || 0]);
+    });
+  });
+  Object.keys(pins()).forEach(function (k) { if (!seen[k] && !apart(k) && !gone(k)) rows.push([+k, 0, 1, 1, 0, 0, 0, null, done[k] || 0, 0]); });
+  var out = { ok: true, rows: rows };
+  try { cache.put('roster', JSON.stringify(out), 60); } catch (x) { }
+  return out;
+}
+// Last played, as the time in ms (the Sheet may have turned the text into a date)
+function played(v) {
+  if (Object.prototype.toString.call(v) === '[object Date]') return v.getTime() || 0;
+  var t = Date.parse(String(v).replace(' ', 'T') + '+09:00');
+  return t > 0 ? t : 0;
+}
+// For teachers: one student's page. save: their practice (as the game keeps it), quiz: their score for each quiz day
+// ('' none, 'started'), practice: [day, questions answered] for each day in the Practice tab up to today.
+function profile(num) {
+  var t = progressTab(num), r = rowOf(t, num), out = { ok: true, num: +num, save: null, look: null, last: 0, quiz: [], practice: [] };
+  if (r) {
+    var row = t.getRange(r, 1, 1, PROGRESS.length).getValues()[0];
+    out.save = row[9] ? String(row[9]) : null; out.last = played(row[6]);
+    try { out.look = row[7] ? JSON.parse(row[7]) : null; } catch (x) { }
+  }
+  if (!isSecond(num)) {
+    var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Summary'), q = rowOf(s, num);
+    if (q) out.quiz = s.getRange(q, 2, 1, quizDays().length).getValues()[0].map(function (v) { return typeof v === 'number' || v === 'started' ? v : ''; });
+  }
+  var p = practiceTab(), k = rowOf(p, num), w = p.getLastColumn(), today = japanDate(0);
+  if (k && w >= PDAY) {
+    var head = p.getRange(1, PDAY, 1, w - PDAY + 1).getValues()[0], vals = p.getRange(k, PDAY, 1, w - PDAY + 1).getValues()[0];
+    head.forEach(function (h, i) { var d = day(h); if (/^\d{4}-\d\d-\d\d$/.test(d) && d <= today) out.practice.push([d, +vals[i] || 0]); });
+    out.practice.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+  }
   return out;
 }
 // Sheets turns date text into real dates, so both kinds are compared as text.

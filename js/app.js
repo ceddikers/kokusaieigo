@@ -187,7 +187,7 @@
   const playing=()=>!!root.querySelector('.practice');
   // sends progress quietly; if another device had something newer, the home screen shows it
   // a screen that only shows things is drawn again when something new came from another device
-  const redraw=()=>{if(root.querySelector('.home,.book:not(.compose),.online,.teach'))draw()};
+  const redraw=()=>{if(root.querySelector('.home,.book:not(.compose):not(.roll):not(.pupil),.online,.teach'))draw()};
   const sync=(keep,force)=>num&&Store.get('look.'+num)&&Sync.run(num,playing,20000,keep,force).then(news=>{if(news)redraw()});
   // every 20 seconds while the game is on screen: who is playing, and whether another device saved something
   async function peek(){
@@ -500,6 +500,61 @@
       el('div','groups',tab(0),tab(1),tab(2),tab(3)),body,more),
       button('exit',t('teachTitle'),()=>show(teach)));
   }
+  // ---- teachers: every student who has signed up, the most recently active first, and one student's page. Only reads what
+  // the games already send the Sheet, so the students see nothing of it. Playing now comes from peek (who), the rest from the Sheet.
+  const roll={rows:null,at:0,busy:false,error:false,year:'1',cls:'',by:'recent'},pupil={num:'',data:null,error:false};
+  async function seeRoll(force){
+    if(roll.busy||!force&&roll.rows&&Date.now()-roll.at<60e3)return;
+    roll.busy=true;roll.error=false;let r=null;try{r=await Store.post({act:'students',num},20000)}catch(e){}
+    roll.busy=false;if(r&&r.ok&&Array.isArray(r.rows)){roll.rows=r.rows;roll.at=Date.now()}else roll.error=!roll.rows;
+    if(root.querySelector('.roll'))draw();
+  }
+  const ago=ms=>{if(!(ms>0))return t('rollNever');const m=Math.max(1,Math.round((Date.now()-ms)/60e3));return m<60?t('rollMin',{n:m}):m<1440?t('rollHour',{n:Math.round(m/60)}):m<2880?t('rollDay1'):t('rollDay',{n:Math.floor(m/1440)})};
+  const liveOf=n=>who.find(x=>x[0]===String(n));
+  const stateOf=(n,last)=>{const w=liveOf(n);return w?w[2]<60?['now',t('onlineActive')]:['open',t('rollOpen')]:['',ago(last)]};
+  const headOf=look=>{const c=el('canvas','hero head');heroPaint(c,cleanLook(look),{},'hat');c.setAttribute('aria-hidden','true');return c};
+  function rollList(){
+    if(!roll.error)seeRoll(); /* after a failure, only the teacher screen's button asks again */
+    const{year,cls,by}=roll,mine=(roll.rows||[]).filter(r=>String(r[0])[0]===year&&(!cls||String(r[0])[1]===cls));
+    const when=r=>{const w=liveOf(r[0]);return w?(w[2]<60?4e13:3e13):r[6]||0};
+    const order=by==='week'?(a,b)=>b[9]-a[9]||when(b)-when(a):by==='words'?(a,b)=>b[1]-a[1]||b[3]-a[3]:(a,b)=>when(b)-when(a)||a[0]-b[0];
+    const tab=(on,label,go)=>{const b=button('group'+(on?' on':''),label,()=>{go();show(rollList)});b.setAttribute('aria-pressed',on);return b};
+    const sorts=['recent','week','words'],sort=button('group sort',t('rollSort',{x:t({recent:'rollRecent',week:'rollWeek',words:'rollWords'}[by])}),()=>{roll.by=sorts[(sorts.indexOf(by)+1)%3];show(rollList)});
+    const top=el('div','groups roll-top',['1','2'].map(y=>tab(year===y,t('yearN',{n:y}),()=>{roll.year=y;roll.cls=''})),sort);
+    const classes=el('div','groups',['','1','2','3'].map(c=>tab(cls===c,[el('span','',c?t('classN',{n:c}):t('everyone')),el('small','',String((roll.rows||[]).filter(r=>String(r[0])[0]===year&&(!c||String(r[0])[1]===c)).length))],()=>{roll.cls=c})));
+    const line=r=>{const[k,said]=stateOf(r[0],r[6]),right=by==='week'?[el('b','',r[9].toLocaleString()),el('small','',t('rollQs'))]:[el('b','',r[1]),el('small','',t('rollStars'))];
+      return el('li','',button('rrow'+(k?' '+k:''),[headOf(r[7]),el('b','who',String(r[0])),el('span','st',said),el('span','more',t('level',{n:r[3]})),el('span','words',right)],()=>openPupil(r[0])))};
+    const list=el('ol','ranks roll-list',roll.error?el('li','empty',t('classFail')):!roll.rows?el('li','empty',t('classLoading')):mine.length?[...mine].sort(order).map(line):el('li','empty',t('onlineEmpty')));
+    return el('div','board book classes roll',el('section','card',el('h1','',t('rollTitle')),el('p','soft',t('rollNote')),top,classes,list),button('exit',t('teachTitle'),()=>show(teach)));
+  }
+  async function openPupil(n){
+    n=String(n);pupil.num=n;pupil.data=null;pupil.error=false;show(pupilPage);let r=null;
+    try{r=await Store.post({act:'profile',num,who:n},20000)}catch(e){}
+    if(pupil.num!==n)return;if(r&&r.ok)pupil.data=r;else pupil.error=true;if(root.querySelector('.pupil'))draw();
+  }
+  function pupilPage(){
+    const d=pupil.data,n=pupil.num,row=(roll.rows||[]).find(r=>String(r[0])===n),look=d&&d.look||row&&row[7];
+    let s=null;try{s=d&&d.save?PracticeCore.load(JSON.parse(d.save)):null}catch(e){}
+    const[k,said]=stateOf(n,d?d.last:row&&row[6]),stat=(label,v)=>el('div','pstat',el('small','',label),el('b','',String(v)));
+    const head=el('div','phead',el('h1','',n),el('span','st'+(k?' '+k:''),said));
+    if(!d)return el('div','board book pupil',spot('STUDENT',heroCanvas(cleanLook(look),'big-hero')),el('section','card',head,el('p','soft mid',t(pupil.error?'classFail':'classLoading'))),button('exit',t('rollTitle'),()=>show(rollList)));
+    const today=now().date,q=s&&s.quest&&s.quest.day===today&&Array.isArray(s.quest.list)?s.quest.list.filter(x=>x[2]).length:0;
+    const words=s?Object.values(s.words):[],stats=el('div','pstats',stat(t('pLevel'),s?s.level:'–'),stat(t('pStage'),s?s.stage:'–'),stat(t('pMastered'),words.filter(w=>w[0]>=3).length),
+      stat(t('pSeen'),words.length),stat(t('pAsked'),s?s.asked.toLocaleString():0),stat(t('pAcc'),s&&s.asked?Math.round(s.right/s.asked*100)+'%':'–'),stat(t('pDays'),s&&s.pdays||0),stat(t('pQuests'),q+' / 3'));
+    // the days in the Practice tab, the last 14 at most: one bar each
+    const upto=d.practice.filter(x=>x[0]<=today),days=upto.slice(-14),most=Math.max(1,...days.map(x=>x[1])),week=upto.slice(-7).reduce((a,x)=>a+x[1],0);
+    const bars=el('div','pbars',days.map(([dd,c])=>{const[,m,dy]=dd.split('-'),bar=el('i','');bar.style.height=Math.max(c?6:0,Math.round(c/most*100))+'%';
+      const b=el('div','pbar'+(dd===today?' today':''),el('span','',c||''),el('div','pcol',bar),el('small','',+m+'/'+ +dy));b.title=dd+': '+c;return b}));
+    const practice=el('section','pbox',el('h2','',t('pWeek')),days.length?[bars,el('p','soft',t('pWeekN',{n:week}))]:el('p','soft',t('pWeekNone')));
+    // quiz scores, first-years only: each quiz day so far
+    const sofar=C.days.map((x,i)=>[x,d.quiz[i]]).filter(([x])=>x<=today),got=sofar.map(x=>x[1]).filter(v=>typeof v==='number');
+    const quiz=n[0]==='1'&&el('section','pbox',el('h2','',t('pQuiz'),got.length?el('small','',t('pQuizAvg',{n:Math.round(got.reduce((a,b)=>a+b,0)/got.length*10)/10})):null),
+      sofar.length?el('div','pquiz',sofar.map(([x,v])=>{const[,m,dy]=x.split('-'),c=el('span','pq '+(typeof v==='number'?(v>=12?'pass':'fail'):v==='started'?'started':'missed'),el('b','',typeof v==='number'?String(v):v==='started'?'…':'–'),el('small','',+m+'/'+ +dy));return c})):el('p','soft',t('pQuizNone')));
+    // the words they miss most in practice
+    const byN=new Map(WORDS.map(w=>[String(w.n),w])),weak=s?Object.entries(s.words).filter(([w,v])=>v[2]>0&&byN.has(w)).sort((a,b)=>b[1][2]-a[1][2]||a[1][0]-b[1][0]).slice(0,6):[];
+    const missed=el('section','pbox',el('h2','',t('pWeak')),weak.length?el('div','pweak',weak.map(([w,v])=>{const x=byN.get(w);return el('div','pw',el('b','',x.w),el('span','soft',PracticeCore.brief(x)),el('span','pn',t('pWeakN',{n:v[2]})),el('span','pst','★'.repeat(v[0])+'☆'.repeat(3-v[0])))})):el('p','soft',t(s?'pWeakNone':'pNoSave')));
+    return el('div','board book pupil',spot('STUDENT',heroCanvas(cleanLook(look),'big-hero')),el('section','card',head,el('div','pscroll',stats,practice,quiz||null,missed)),button('exit',t('rollTitle'),()=>show(rollList)));
+  }
   function compose(st,error){
     const pick=(k,label)=>{const b=button('group'+(st.to===k?' on':''),label,()=>{st.to=k;show(compose,st)});b.setAttribute('aria-pressed',st.to===k);return b};
     const to=el('div','groups to',pick('all',t('toAll')),pick('c1',t('toClass',{n:1})),pick('c2',t('toClass',{n:2})),pick('c3',t('toClass',{n:3})),pick('g2',t('toYear2')),pick('one',t('toOne')));
@@ -527,8 +582,7 @@
     const gold=button('main',t('teachGold'),()=>{const s=PracticeCore.load(Store.get('prac.'+num));s.gold+=5000;s.at=Date.now();Store.set('prac.'+num,s);Practice.reset();sync();show(teach,true)});
     return el('div','board book teach',spot('TEACHER',heroCanvas(myLook(),'big-hero',note&&'victory')),
       el('section','card',el('h1','',t('teachTitle')+' · '+nameOf(num)),el('p','soft',t('teachNote')),redo,gold,
-        el('p','tag'+(note?'':' quiet'),note?t('teachGot'):''),el('div','pair',button('plain',t('classTitle'),()=>{seeDay(nearDay(now().date))}),button('plain',t('hardTitle'),()=>{seeHard('all')})),el('div','pair',button('plain',t('mailTitle'),()=>{show(mailbox);fetchMail()}),button('plain',t('onlineTitle'),()=>show(onlineList))),
-        el('div','pair as-pair',button('plain',[icon('eye'),el('span','',t('asYear',{n:1}))],()=>viewAs(1)),button('plain',[icon('eye'),el('span','',t('asYear',{n:2}))],()=>viewAs(2)))),button('exit',t('exit'),()=>show(home)));
+        el('p','tag'+(note?'':' quiet'),note?t('teachGot'):''),el('div','pair',button('plain',t('classTitle'),()=>{seeDay(nearDay(now().date))}),button('plain',t('hardTitle'),()=>{seeHard('all')})),el('div','pair three',button('plain',t('rollTitle'),()=>{seeRoll(true);show(rollList)}),button('plain',t('onlineTitle'),()=>show(onlineList)),button('plain',t('mailTitle'),()=>{show(mailbox);fetchMail()})),el('div','pair as-pair',button('plain',[icon('eye'),el('span','',t('asYear',{n:1}))],()=>viewAs(1)),button('plain',[icon('eye'),el('span','',t('asYear',{n:2}))],()=>viewAs(2)))),button('exit',t('exit'),()=>show(home)));
   }
   // a make-up: a quiz started before and never finished goes on where it stopped; a missed one starts from the ready page
   function startMakeup(d){const r=Store.quiz(num,d);if(r&&!r.done){r.late=true;Store.saveQuiz(num,d,r);return show(question,d)}makeup=d;show(ready)}
@@ -670,5 +724,5 @@
   setInterval(()=>{if(stale&&!document.hidden&&(last===home||last===signIn)&&!Tour.active()&&Date.now()-touched>15e3)location.reload()},5000);
   if(local&&par.has('audit'))window.updateCheck={newer,state:()=>({builtAt,stale}),pretend:at=>{builtAt=at}};
   // tools/audit.js opens any screen by name to check its layout. Only on this computer, and only with ?audit in the address.
-  if(local&&par.has('audit'))window.auditShow=(k,...a)=>{const f={signIn,numberCard,pinCard,choosePin,confirmNumber,creator,shop,home,book,onlineList,mailbox,compose,teach,classes,hardWords,ready,question,result,board}[k];if(!f)throw Error('no screen '+k);show(f,...a)};
+  if(local&&par.has('audit'))window.auditShow=(k,...a)=>{const f={signIn,numberCard,pinCard,choosePin,confirmNumber,creator,shop,home,book,onlineList,mailbox,compose,teach,classes,hardWords,rollList,pupilPage,ready,question,result,board}[k];if(!f)throw Error('no screen '+k);show(f,...a)};
 })();

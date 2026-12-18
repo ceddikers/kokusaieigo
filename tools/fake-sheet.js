@@ -13,7 +13,7 @@ function sheet(){
     getValues:()=>(cost.calls++,cost.read+=h*w,Array.from({length:h},(_,i)=>Array.from({length:w},(_,j)=>get(r+i,k+j)))),
     setValues:v=>{cost.calls++;cost.wrote+=h*w;A.equal(v.length,h);v.forEach((row,i)=>{A.equal(row.length,w);row.forEach((x,j)=>put(r+i,k+j,x))});return o},
     setValue:v=>{cost.calls++;cost.wrote++;put(r,k,v);return looks(o)},setFontWeight:()=>looks(o),setNumberFormat:()=>looks(o)};return looks(o)};
-  return looks({c,getRange:(r,...a)=>typeof r==='string'?range(1,1):range(r,...a),getLastRow:()=>(cost.calls++,c.length),appendRow:v=>{cost.calls++;cost.wrote+=v.length;c.push(v.map(real))},
+  return looks({c,getRange:(r,...a)=>typeof r==='string'?range(1,1):range(r,...a),getLastRow:()=>(cost.calls++,c.length),getLastColumn:()=>(cost.calls++,Math.max(0,...c.map(r=>r.length))),getMaxColumns:()=>1e4,appendRow:v=>{cost.calls++;cost.wrote+=v.length;c.push(v.map(real))},
     setFrozenRows(){},setFrozenColumns(){},setConditionalFormatRules(){}});
 }
 module.exports=()=>{

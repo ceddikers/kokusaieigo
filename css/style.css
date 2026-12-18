@@ -607,3 +607,23 @@ h1,h2,h3,p,.tag,.sent,.score{text-wrap:balance}:lang(ja) :is(h1,h2,h3,p,.tag,.se
 .mailtoast small{display:block;margin-top:.2rem;color:var(--soft);font-size:.8rem}.mailtoast.gone{opacity:0;transform:translate(-50%,-1rem)}
 @keyframes toastin{from{opacity:0;transform:translate(-50%,-1rem)}}
 @media (prefers-reduced-motion:reduce){.mailtoast{animation:none;transition:opacity .4s}.mailtoast.gone{transform:translateX(-50%)}}
+/* teachers: the Students list and one student's page (js/app.js rollList, pupilPage) */
+.teach .pair.three{grid-template-columns:repeat(3,minmax(0,1fr))}.teach .pair.three .plain{font-size:.92rem;padding:.5rem .2rem .7rem}
+.board.roll .card{align-self:stretch;min-height:0;gap:.45rem}.roll .card>h1{margin:0}.roll .card>.soft{margin:0;font-size:.85rem}
+.roll .groups{grid-template-columns:repeat(4,minmax(0,1fr))}.roll .roll-top{grid-template-columns:1fr 1fr 1.6fr}.roll .group{min-height:2.6rem;font-size:.9rem}.roll .roll-top .group{min-height:2.35rem}
+.roll-list li{height:auto;padding:0}.roll-list li.empty{height:3rem}
+.rrow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:.6rem;width:100%;height:2.7rem;padding:0 .7rem 0 .3rem;cursor:pointer;font-size:1.02rem}
+.rrow:hover{background:rgba(255,255,255,.06)}.rrow:focus-visible{outline:.15rem solid var(--gold);outline-offset:-.15rem}
+.rrow .head{width:2.2rem;height:2.2rem;flex:none}.rrow .who{flex:none;font-weight:800}.rrow .st{font-size:.86rem;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rrow.now .st,.phead .now{color:#5ff08a}.rrow.open .st,.phead .open{color:#9fd8ff}.rrow .more{flex:none}
+.rrow .words{margin-left:auto;white-space:nowrap;color:var(--gold);flex:none}.rrow .words small{font-size:.72rem;margin-left:.25rem;color:var(--soft)}
+.board.pupil .card{min-height:0;gap:.55rem}.pscroll{flex:1;min-height:0;display:flex;flex-direction:column;gap:.75rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3f5cb8 transparent;padding-right:.15rem}.pscroll>*{flex:none}
+.phead{display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap}.phead h1{margin:0}.phead .st{color:var(--soft);font-weight:700}
+.pstats{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.3rem,1fr));gap:.4rem}
+.pstat{display:flex;flex-direction:column;gap:.1rem;padding:.35rem .55rem .45rem;border-radius:.5rem;background:rgba(98,211,255,.09)}.pstat small{font-size:.74rem;color:var(--soft);font-weight:700}.pstat b{font-size:1.15rem}
+.pbox h2{display:flex;align-items:baseline;gap:.6rem;margin:0 0 .4rem;font-size:1rem;color:var(--gold)}.pbox h2 small{color:var(--soft);font-size:.85rem}.pbox p{margin:.3rem 0 0;font-size:.85rem}
+.pbars{display:flex;gap:.2rem;height:6.5rem}.pbar{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}.pbar span{height:.95rem;font-size:.62rem;color:var(--soft)}
+.pcol{flex:1;width:72%;display:flex;align-items:flex-end;border-radius:.2rem;background:rgba(255,255,255,.05)}.pcol i{display:block;width:100%;border-radius:.2rem;background:#57b85e}.pbar.today i{background:var(--gold)}.pbar small{font-size:.6rem;color:var(--soft);white-space:nowrap}
+.pquiz{display:flex;flex-wrap:wrap;gap:.3rem}.pq{display:flex;flex-direction:column;align-items:center;min-width:2.5rem;padding:.2rem .3rem .25rem;border-radius:.4rem}.pq b{font-size:1rem}.pq small{font-size:.6rem;opacity:.85}
+.pq.pass{background:#1e7d34}.pq.fail{background:#8a2a35}.pq.started{background:#4a3b7a}.pq.missed{background:rgba(255,255,255,.07);color:var(--soft)}
+.pweak{display:grid;gap:.3rem}.pw{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:.6rem;align-items:baseline}.pw .soft{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.85rem}.pw .pn{color:var(--bad);font-size:.82rem}.pw .pst{color:var(--gold);font-size:.8rem;letter-spacing:.05em}

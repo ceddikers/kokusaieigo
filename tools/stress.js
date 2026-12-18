@@ -69,7 +69,7 @@ const biggest=Math.max(...[...tabs.Progress.c,...tabs['2年生 Progress'].c].map
 const before=JSON.stringify([tabs.Summary.c,tabs.Progress.c,tabs['2年生 Progress'].c]),dailyBefore=tabs.Daily.c.length;
 const junk=()=>any([undefined,null,'',0,-1,1e309,NaN,true,[],{},'1101','２１０１',' 1101','1101 ','11O1','0007','0000','9999','2341','1141','__proto__','constructor',
   '=IMPORTXML("http://x","//a")','+1','@x',"'",'x'.repeat(100000),{toString:1},[1,2],'2026-12-25','2027-01-11','2026-12-21','2026-13-01','12/25']);
-const acts=['start','finish','sync','board','peek','register','login','mail','send','unsend','today','hard','setup','decorate','doPost','__proto__',undefined,''];
+const acts=['start','finish','sync','board','peek','register','login','mail','send','unsend','today','hard','students','profile','setup','decorate','doPost','__proto__',undefined,''];
 let crashes=[],answered=0,wrote=[];
 for(let i=0;i<20000;i++){
   const num=r()<.5?any(first.concat(second,teachers)):junk(),m={act:any(acts),num};

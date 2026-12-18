@@ -122,6 +122,27 @@ ok('sheet: a quiz day that has not come yet is refused, whatever the phone says;
   // a quiz started on its day and finished on a later one becomes a make-up
   A(send(st('1106','attempt-llll')).ok);A(send({...fi('1106','attempt-llll',12),makeup:true}).ok);A.equal(note('attempt-llll'),'make-up');A.equal(cell(1106),12);
   clock.t=was});
+ok('practice tab: each sync adds the questions answered since the last one to that day; sorting the tab or a new day breaks nothing',()=>{
+  delete tabs.Practice;cache.clear();const was=clock.t,at=d=>{clock.t=Date.parse(d+'T10:00:00+09:00')};at('2026-12-20');
+  const P=()=>tabs.Practice,col=d=>P().c[0].findIndex(v=>G.day(v)===d),line=()=>P().c.find(r=>r[0]===1210),of=d=>line()[col(d)];
+  const quest={day:'2026-12-20',list:[['answer',40,1],['right',3,0],['buy',2,1]],chest:0};
+  A.equal(send(sy('1210',0,prac(30,{},{right:24,quest,pdays:2}))).rev,1);
+  A.equal(P().c[0].length,7+22);A.equal(P().c.length,241);A.equal(of('2026-12-20'),30);A.deepEqual([line()[3],line()[4],G.day(line()[5]),line()[6]],[0.8,2,'2026-12-20',2]);
+  A.equal(send(sy('1210',1,prac(50))).rev,2);A.equal(of('2026-12-20'),50);
+  at('2026-12-22');send(sy('1210',2,prac(80)));A.equal(of('2026-12-22'),30);A.equal(of('2026-12-20'),50);A.equal(of('2026-12-21'),'');
+  P().c.splice(1,P().c.length-1,...P().c.slice(1).reverse()); // a teacher sorts the tab
+  send(sy('1210',3,prac(90)));A.equal(of('2026-12-22'),40);A.equal(P().c.slice(1).filter(r=>r[col('2026-12-22')]).length,1);
+  send(sy('1210',4,prac(70)));A.equal(of('2026-12-22'),40); // an older device's total: nothing is taken away
+  at('2027-01-12');send(sy('1210',5,prac(75)));A.equal(col('2027-01-12'),7+22);A.equal(of('2027-01-12'),5);
+  A(!P().c.some(r=>r[0]===1141||r[0]==='0001'));
+  // teachers: everyone at a glance, and one student's page
+  cache.clear();A.equal(send({act:'students',num:'1102'}).ok,false);const ro=send({act:'students',num:'0001'});A(ro.ok);
+  const me=ro.rows.find(r=>r[0]===1210);A.equal(me[4],75);A.equal(me[9],5);A(me[6]>0);A.equal(me[7].style,'bob');A(!ro.rows.some(r=>r[0]===1141));
+  const pr=send({act:'profile',num:'0001',who:'1210'});A(pr.ok);A.equal(JSON.parse(pr.save).asked,75);A.equal(pr.quiz.length,C.days.length);
+  A.deepEqual(pr.practice.filter(x=>x[1]),[['2026-12-20',50],['2026-12-22',40],['2027-01-12',5]]);
+  A.equal(send({act:'profile',num:'1102',who:'1210'}).ok,false);A.equal(send({act:'profile',num:'0001',who:'0002'}).ok,false);
+  A(send({act:'profile',num:'0001',who:'2101'}).ok);A.equal(send({act:'profile',num:'0001',who:'2101'}).quiz.length,0);
+  clock.t=was});
 ok('setup again: colours, totals and the Dashboard leave results, the leaderboard and the quiz check as they were',()=>{
   const before=JSON.stringify(tabs.Summary.c.slice(2)),b1=JSON.stringify(send({act:'board',num:'0001'}));cache.clear();
   G.setup();A.equal(JSON.stringify(tabs.Summary.c.slice(2)),before);A.equal(tabs.Summary.c[0][0],'Average');A(tabs.Dashboard);
