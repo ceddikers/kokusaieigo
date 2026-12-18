@@ -301,8 +301,8 @@ main>*{min-height:0;min-width:0}
 .words b{font-weight:900}.words small{font-size:.86rem;margin-left:.2rem}
 .board .card{display:flex;flex-direction:column;gap:.5rem;padding:1rem}.board .kinds{grid-template-columns:1fr 1fr}.kinds .group{display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:2.75rem}.kinds .icon{width:1.15rem;height:1.15rem;flex:none}.kinds .group span{display:inline}.kinds[hidden]{display:none}.squat .board .kinds .group{min-height:2.4rem}.board h1{font-size:1.3rem}.board .card>.soft{margin-top:-.5rem;font-size:.92rem}
 .groups{display:grid;grid-template-columns:1.15fr 1fr 1fr 1fr;gap:.35rem}.group{--f:var(--f-navy);min-height:3.1rem;padding:0 0 .3rem;font-size:.95rem}.group span,.group small{display:block}.group small{font-size:.86rem;font-weight:700;opacity:.85}.group.on{--f:var(--f-cyan);color:var(--ink)}
-.ranks{flex:1;min-height:0;overflow:hidden;margin:0;padding:0;list-style:none}
-.ranks li{height:2.9rem;display:flex;align-items:center;gap:.6rem;padding:0 .7rem 0 .2rem;font-size:1.05rem;border-bottom:.13rem solid #2c3c85}.ranks li:nth-child(odd){background:rgba(98,211,255,.08)}.ranks .empty{justify-content:center;color:var(--soft);border:0;background:none!important}
+.ranks{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3f5cb8 transparent;margin:0;padding:0;list-style:none}
+.ranks li{height:2.55rem;display:flex;align-items:center;gap:.6rem;padding:0 .7rem 0 .2rem;font-size:1.05rem;border-bottom:.13rem solid #2c3c85}.ranks li:nth-child(odd){background:rgba(98,211,255,.08)}.ranks .empty{justify-content:center;color:var(--soft);border:0;background:none!important}
 .place{width:2.2rem;text-align:center;font-weight:900;font-size:1.15rem;flex:none;color:var(--cyan)}.board .head{width:2.5rem;height:2.5rem;flex:none}
 .ranks .who,.me-row .who{display:block;flex:none;font-weight:800}.more,.extra{font-size:.94rem;color:var(--soft);white-space:nowrap}.extra{display:none}.ranks .words,.me-row .words{margin-left:auto;white-space:nowrap;font-size:1.12rem;color:var(--gold)}
 .turn{display:flex;align-items:center;justify-content:center;gap:1rem}.turn .plain{width:4rem;min-height:2.75rem;padding:0 0 .25rem;font-size:1.5rem;line-height:1}.turn .plain:disabled{--f:var(--f-grey);opacity:.6}
@@ -590,3 +590,13 @@ h1,h2,h3,p,.tag,.sent,.score{text-wrap:balance}:lang(ja) :is(h1,h2,h3,p,.tag,.se
 .questlist .qh{margin:.15rem 0 0;font-size:.78rem;line-height:1.35;color:var(--soft)}
 .creator .daynote{margin:.3rem 0 .1rem;font-size:.8rem;text-align:center}
 .quests .card{min-height:0}.quests .questlist{flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin} /* a short phone scrolls the list instead of cutting off the bottom */
+/* the leaderboard on a phone held upright: a lower podium, shorter buttons and no line under the title, so the list has room */
+.ranking .ranks .head{width:2.2rem;height:2.2rem}
+:root:not(.land) .ranking{grid-template-rows:minmax(0,8.6rem) minmax(0,1fr)}
+:root:not(.land) .ranking .stand .hero{height:4.2rem}:root:not(.land) .ranking .stand.p1 .hero{height:5rem}
+:root:not(.land) .ranking .card{gap:.4rem;padding:.8rem .8rem .9rem}
+:root:not(.land) .ranking .card>.soft:not(.old){display:none}
+:root:not(.land) .ranking .card>h1{font-size:1.15rem;margin:0}
+:root:not(.land) .ranking .kinds .group,:root:not(.land) .ranking .years .group{min-height:2.35rem}
+:root:not(.land) .ranking .groups:not(.kinds):not(.years) .group{min-height:2.75rem}
+:root:not(.land) .ranking .me-row{min-height:3rem}
