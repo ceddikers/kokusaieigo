@@ -22,7 +22,7 @@ const QuizCore=(()=>{
   // the teachers' numbers: the quiz is open on any day, they see both years, and they never show on the leaderboard.
   // A number with no name yet ('') is kept for a teacher still to come and can't be signed in: write the name to open it
   // (and the same in sheet/Code.gs, TEACHER_NAMES).
-  const TEACHERS={'0001':'Bill','0002':'Ando','0003':'Ikemoto','0004':'Fong','0005':'Iwasaki','0006':'Jonathan','0007':'','0008':''};
+  const TEACHERS={'0001':'Bill','0002':'Ando','0003':'Ikemoto','0004':'Fong','0005':'Iwasaki','0006':'Jonathan','0007':'Fukui','0008':''};
   // isTest: the teachers' numbers (named ones only). isTry: 1141, 1241, 1341, test students for checking the game; they play like students
   // GONE: students who moved to another school (12/15), so their numbers can't be used
   const GONE=['1225','1331','1337'];

@@ -20,7 +20,7 @@ var PIN_COL = 11, TRIES = 5, LOCK_SECONDS = 600;
 // The teachers' numbers. Their quizzes go to their own Teachers tab, never to Daily or Summary.
 // A number with no name yet ('') is kept for a teacher still to come and is refused: write the name to open it
 // (and the same in js/quiz-core.js, TEACHERS).
-var TEACHER_NAMES = { '0001': 'Bill', '0002': 'Ando', '0003': 'Ikemoto', '0004': 'Fong', '0005': 'Iwasaki', '0006': 'Jonathan', '0007': '', '0008': '' };
+var TEACHER_NAMES = { '0001': 'Bill', '0002': 'Ando', '0003': 'Ikemoto', '0004': 'Fong', '0005': 'Iwasaki', '0006': 'Jonathan', '0007': 'Fukui', '0008': '' };
 // Teachers' rows are at the bottom of Progress, written as text so they keep their zeros,
 // and never show on the leaderboard. Delete those rows when the game is over.
 function isTest(n) { return /^000\d$/.test(String(n)) && !!TEACHER_NAMES[String(n)]; }
@@ -223,7 +223,7 @@ function dashboard(ss, days, last) {
   b.setTabColor('#ffd23f');
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 18 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 19 }); }
 
 function doPost(e) {
   var m;

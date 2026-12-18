@@ -488,7 +488,7 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   teacher's own save: the quiz and its lock (Year 1), the tours, that year's leaderboard, messages and rooms. The badge says "Year 1 view"
   and its button goes back to the teacher's view. Each view's tours show once, like a new student's; ? shows them again. Kept on the
   device as `as.<number>`. A quiz taken in student view still goes to the Teachers tab.
-- **Teachers:** 0004 Fong, 0005 Iwasaki, 0006 Jonathan. 0007 and 0008 are kept for teachers still to come and are refused until named
+- **Teachers:** 0004 Fong, 0005 Iwasaki, 0006 Jonathan, 0007 Fukui (12/18). 0008 is kept for a teacher still to come and is refused until named
   (`TEACHERS` in `js/quiz-core.js` and `TEACHER_NAMES` in `sheet/Code.gs`).
 - **The tutorial after registering:** a student who registers as new always gets Mochi's tours from the start (making the hero, then
   home and practice), even on a device where that number was used before or if the Sheet had an old save for it.
