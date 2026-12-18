@@ -66,7 +66,7 @@ function fitBox(box,least=.55){const e=box.firstElementChild;if(!e||!box.clientH
     if(v&&v.scale>1.02)return;const a=document.activeElement,typing=!!a&&a.tagName==='INPUT'&&!a.readOnly,w=innerWidth,h=Math.round(v?v.height:innerHeight);full[w]=Math.max(full[w]||0,h);
     const up=typing&&h<full[w]*.8;if(!up)tall[w]=[h,innerHeight];const[page,inner]=tall[w]||[full[w],innerHeight],land=w>page;
     const unit=land?Math.max(12.5,Math.min(w/56,page/33,24)):Math.max(12.5,Math.min(w/24.4,page/41.5,22)),put=(k,x)=>root.style.setProperty(k,x);
-    root.style.fontSize=unit.toFixed(2)+'px';root.classList.toggle('land',land);root.classList.toggle('squat',land&&page/unit<30);root.classList.toggle('keys-up',up);for(const n of[260,440])root.classList.toggle('low'+n,up&&h<=n);
+    root.style.fontSize=unit.toFixed(2)+'px';root.classList.toggle('land',land);root.classList.toggle('squat',land&&page/unit<32);root.classList.toggle('keys-up',up);for(const n of[260,440])root.classList.toggle('low'+n,up&&h<=n);
     put('--vh',h+'px');put('--page',page+'px');put('--lost',(up?Math.max(0,inner-innerHeight):0)+'px');
     scrollTo(0,0);put('--vt',up&&v?Math.max(0,Math.round(v.pageTop))+'px':'0px');
   };

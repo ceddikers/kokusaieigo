@@ -129,7 +129,7 @@ main>*{min-height:0;min-width:0}
 .land .home .spot{grid-area:1/2/3/3}.land .home .menu{grid-area:2/1;align-content:center;gap:.8rem}.land .home .ribbon{grid-area:3/1/4/3}
 .land .days{grid-template-columns:repeat(20,minmax(0,1fr));gap:.25rem}.land .day{font-size:.7rem;letter-spacing:-.02em} /* all 20 quiz days in one row */
 .day i{font-style:normal}@media (max-width:740px){.land .day:not(.month) i{display:none}} /* a small phone on its side: the month only where one starts */
-.land:not(.squat) .menu .main{min-height:6.6rem}.land:not(.squat) .menu .words{font-size:2.2rem}.land:not(.squat) .menu .main .icon{width:3.4rem;height:3.4rem}.land:not(.squat) .row{min-height:6rem}.land:not(.squat) .row .icon{width:2.6rem;height:2.6rem}.land:not(.squat) .day{height:3.4rem;font-size:.75rem}
+.land:not(.squat) .menu .main{min-height:5.6rem}.land:not(.squat) .menu .words{font-size:2.2rem}.land:not(.squat) .menu .main .icon{width:3.4rem;height:3.4rem}.land:not(.squat) .row{min-height:5.2rem}.land:not(.squat) .row .icon{width:2.6rem;height:2.6rem}.land:not(.squat) .day{height:3.4rem;font-size:.75rem}
 .squat .home{gap:.45rem 1.2rem}.squat .badge{padding:.45rem .8rem .5rem}.squat .face,.squat .face .hero{width:2.9rem;height:2.9rem}.squat .home .menu{gap:.4rem}.squat .menu .main{min-height:4rem;padding-bottom:.7rem}.squat .menu .words{font-size:1.4rem}.squat .menu .main .icon{width:2.1rem;height:2.1rem}.squat .row{min-height:3.5rem;font-size:1rem;gap:0;padding-bottom:.5rem}.squat .row .icon{width:1.5rem;height:1.5rem}.squat .tag{padding:.2rem .8rem .25rem;font-size:.95rem}
 .squat .home .ribbon{padding:.4rem .9rem .6rem}.squat .ribbon h2{display:none}.squat .day{height:2.5rem}
 
@@ -438,7 +438,7 @@ main>*{min-height:0;min-width:0}
 .land .wear-shop .shop-act{grid-area:3/2}
 .land:not(.squat) .shop-grid .pick .hero{height:3.6rem}.land:not(.squat) .shop-grid .pick{font-size:.85rem}
 .wear-shop .shop-act .main{grid-area:auto}.shop-note{color:#dfe7ff;font-weight:700}
-.shop-grid .pick>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%}
+.shop-grid .pick>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%;padding-bottom:.15em} /* room for the tails of g, p and y */
 /* six tabs in a row: the labels are sized from the row's width, so the longest ("Clothes", "Weapon") always fits */
 .wear-shop .tabs,.creator .tabs{grid-template-columns:repeat(6,minmax(0,1fr));container-type:inline-size}
 .creator .tab,.wear-shop .tab{padding:0 0 .25rem;font-size:min(.85rem,calc((100cqw / 6 - .9rem) / 3.9))}
@@ -569,7 +569,7 @@ h1,h2,h3,p,.tag,.sent,.score{text-wrap:balance}:lang(ja) :is(h1,h2,h3,p,.tag,.se
 .land .dayhead .more{display:none}
 
 /* the quiz's back button: top right of the question card, across from the question number */
-.quiz .qback{position:absolute;top:-.8rem;right:1.2rem;z-index:2;padding:.15rem .7rem;font-size:.85rem;min-height:0}
+.quiz .qback{position:absolute;top:-.75rem;right:1.2rem;z-index:2;height:1.97rem;min-height:0;padding:0 .9rem .2rem;font-size:.95rem} /* the same size as the question number on the left */
 
 /* daily quests: the chip on the home picture (bottom left, across from Shop and Square) and the list */
 .spot .questbtn{position:absolute;left:.5rem;bottom:.6rem;z-index:3;display:flex;align-items:center;gap:.35rem;padding:.3rem .7rem .45rem;font-size:.95rem}
@@ -589,3 +589,4 @@ h1,h2,h3,p,.tag,.sent,.score{text-wrap:balance}:lang(ja) :is(h1,h2,h3,p,.tag,.se
 .questlist li.chest{background:rgba(60,40,10,.45)}
 .questlist .qh{margin:.15rem 0 0;font-size:.78rem;line-height:1.35;color:var(--soft)}
 .creator .daynote{margin:.3rem 0 .1rem;font-size:.8rem;text-align:center}
+.quests .card{min-height:0}.quests .questlist{flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin} /* a short phone scrolls the list instead of cutting off the bottom */

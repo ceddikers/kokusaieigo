@@ -24,7 +24,9 @@
   const KANA_SPLIT={キャンディケイン:5,ネオンバイザー:3,ギャラクシースーツ:6,ネオンストリート:3,シロフクロウ:2,カチューシャ:0,カーディガン:0}; // where the middle guess is wrong (0: never split)
   const kanaBreak=text=>text.replace(/[ァ-ヺー]{6,}/g,run=>{if(run in KANA_SPLIT){const i=KANA_SPLIT[run];return i?run.slice(0,i)+'\u200b'+run.slice(i):run}const a=[...run],mid=Math.ceil(a.length/2),ok=i=>i>1&&i<a.length-1&&!/[ーァィゥェォッャュョヮヵヶ]/.test(a[i]);
     let at=0;for(let d=0;d<a.length&&!at;d++)at=ok(mid-d)?mid-d:ok(mid+d)?mid+d:0;return at?a.slice(0,at).join('')+'\u200b'+a.slice(at).join(''):run});
-  const nameSpan=raw=>{const text=kanaBreak(raw),e=el('span','name',text),w=c=>c.charCodeAt(0)>0x2000?1:/[mwMW]/.test(c)?.85:/[A-Z0-9]/.test(c)?.66:.55;
+  // A Japanese name also gets break points after の and where kana meet kanji or katakana: アザラシの|赤ちゃん, ちび|雪だるま, うさぎ|パジャマ
+  const jaBreak=text=>text.replace(/(.)の(?=..)/g,'$1の\u200b').replace(/([ぁ-ゖ]{2})(?=[一-龯ァ-ヺ])/g,'$1\u200b').replace(/([一-龯])(?=[ァ-ヺ][ァ-ヺー]{2})/g,'$1\u200b');
+  const nameSpan=raw=>{const text=kanaBreak(jaBreak(raw)),e=el('span','name',text),w=c=>c.charCodeAt(0)>0x2000?1:/[mwMW]/.test(c)?.85:/[A-Z0-9]/.test(c)?.66:.55;
     e.style.setProperty('--n',Math.max(3,...text.split(/[\s・、\u200b]+/).map(p=>[...p].reduce((a,c)=>a+w(c),0))).toFixed(2));return e};
 
   // big tilted words: every letter gets its own height (screen readers get the plain words)
