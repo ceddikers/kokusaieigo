@@ -15,7 +15,7 @@ A school account may not offer "Anyone". If so, use a personal Google account fo
 If `Code.gs` changes later: paste the new one in, then **Deploy → Manage deployments → pencil → New version**.
 That keeps the same link.
 
-Check it worked: open the web app link in a browser. It shows `"version":18`.
+Check it worked: open the web app link in a browser. It shows `"version":21`.
 
 Colours and the Dashboard: running **setup** (again) colours the tabs and makes the Dashboard. It never touches results, and it is
 safe to run any time, also after sorting a tab. To redo only the colours and the Dashboard, run **decorate**.
@@ -39,6 +39,10 @@ The square (Firebase): first- and second-years have separate rooms. If `firebase
 Realtime Database → Rules → Publish, or the second-years' rooms won't open.
 
 Messages: teachers' messages are kept in the Messages tab (made the first time one is sent). To hide one, type anything in its Removed column, or remove it from the game.
+
+Resetting a quiz: in the game, a teacher opens Teacher tools → Students → the student, taps the quiz day and presses Reset. The student
+can then take that quiz again (the same words). The old answers stay in Daily with the Status `reset` and count for nothing;
+Summary says `reset` until the student starts again. A reset day that is already past is taken as a make-up.
 
 PINs: column K of the Progress tab (PIN) has the PIN each student chose when they registered. A student who forgets theirs can ask you. To let a number register again (for example if someone else took it), clear that cell; the progress stays.
 
