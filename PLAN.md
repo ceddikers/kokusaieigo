@@ -561,3 +561,17 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   they have one), buy 2 upgrades or passives. Gold is paid the moment a quest is done, with a message on the fight picture.
 - A "Quests 1/3" chip on the home picture (bottom left) opens the list. Kept in the practice save (`quest`), so it syncs with it.
   Rules in js/practice-core.js (QUESTS, questDay, questAdd), checked in tools/test-practice.js.
+
+## 12/22: polish (branch `polish`, not on the website until the teacher says so)
+- A quiz result shown for the first time celebrates (`celebrate` in js/app.js): the stars land one by one with sparks, the score
+  and gold count up, paper falls from 9 right, and 15 out of 15 says "Perfect!". Buttons work all the while. js/cheer.js draws
+  sparks and paper on one sheet over the page that can't be touched; nothing moves the layout, and it is off with reduced motion.
+- Quiz answers play one soft note each, the same for right and wrong. The stone just passed on the path hops.
+- Practice: sparks on a right answer, a hop on the streak, a message for a mastered word and for 10, 25, 50 and 100 in a row.
+- Fixed: the Freeze helper never froze the clock (its line had become part of a comment on 12/16, so those who bought it got
+  nothing); your own name tag in the square had a ✗; the right answer's Japanese was too pale to read; long meanings spilled out
+  of their buttons; the shop's Back button was under the gold; prices, upgrade buttons and the make-up button were cut off.
+- On localhost the square joins only windows on that computer, never the students' rooms (`?online=1` for the real ones).
+- tools/audit.js: `PORT=5191` picks the server; `PART=0/3` runs a third of the screens, so parts can run side by side.
+- After a wrong answer the right meaning has a line of its own (it was squeezed and cut off). Words with very many meanings (last,
+  charge, strike, rest) were cut off on small phones and upright tablets; they now run together (`.dense`) so all of them show.

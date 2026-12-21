@@ -171,7 +171,9 @@ const Practice=(()=>{
     // its parts (after 、), never in the middle of a word. --n is the longest part's width in characters.
     const jaLabel=text=>{const e=el('span','lab ja',text.replace(/([〜～])/g,'$1\u2060')),n=Math.max(...text.split(/[、,]/).map(p=>[...p].reduce((a,c)=>a+(c.charCodeAt(0)<0x2000?.55:1),0)));e.style.setProperty('--n',Math.max(4,n).toFixed(2));return e};
     // the text is made to fit again whenever its room changes, as when a keyboard opens. fitted: the height it was made for
-    let fitted=false;const fit=()=>{const p=ask.querySelector('.prompt');if(p&&p.clientHeight!==fitted&&fitBox(p)){fitted=p.clientHeight;for(const b of ask.querySelectorAll('.choice')){const l=b.querySelector('.lab');l.style.fontSize='';const f=parseFloat(getComputedStyle(l).fontSize),u=parseFloat(getComputedStyle(document.documentElement).fontSize);for(let z=1;z>.6&&(l.offsetHeight>b.clientHeight-u*.55||l.scrollWidth>l.clientWidth+1);z-=.06)l.style.fontSize=f*z+'px'}}},refit=()=>{if(ask.isConnected)fitted=false;else removeEventListener('resize',refit)};addEventListener('resize',refit);
+    let fitted=false;const fit=()=>{const p=ask.querySelector('.prompt');if(p&&p.clientHeight!==fitted&&(p.classList.remove('dense'),fitBox(p))){fitted=p.clientHeight;if(p.scrollHeight>p.clientHeight+1){p.classList.add('dense');fitBox(p)} // too many meanings for a small card: one after another instead of a line each
+      for(const b of ask.querySelectorAll('.choice')){const l=b.querySelector('.lab');l.style.fontSize='';const f=parseFloat(getComputedStyle(l).fontSize),u=parseFloat(getComputedStyle(document.documentElement).fontSize);const parts=l.textContent.split(/[、,]/).length,lines=()=>Math.round(l.offsetHeight/(parseFloat(getComputedStyle(l).lineHeight)||1e9)); // a line for each part, so no word breaks in the middle
+      for(let z=1;z>.6&&(l.offsetHeight>b.clientHeight-u*.55||l.scrollWidth>l.clientWidth+1||z>.76&&f*z>13.8&&lines()>parts);z-=.06)l.style.fontSize=f*z+'px'}}},refit=()=>{if(ask.isConnected)fitted=false;else removeEventListener('resize',refit)};addEventListener('resize',refit);
     const clear=()=>{clearTimeout(P.wait)};
     function next(){
       clear();const pool=P.pool||WORDS,keep=Math.min(8,pool.length-1),n=R.pick(s,pool,keep>0?P.recent.slice(-keep):[],Math.random);P.recent=P.recent.concat(n).slice(-8);P.q=R.question(s,n,WORDS,SENTENCES,Math.random);P.phase='ask';P.hint=null;
@@ -219,7 +221,8 @@ const Practice=(()=>{
       if(P.phase==='wrong'){
         // the answer takes the place of the choices, so the card never changes size
         const b=button('main',t('next'),next),mine=P.given===null?t('timeUp'):P.given===''?'':q.k==='type'?P.given:q.k==='ej'?R.brief(word.get(P.given)):word.get(P.given).w;b.dataset.focus='';
-        reply.replaceChildren(el('div','told',el('p','',mine&&el('span',P.given===null?'late':'mine',mine),el('b','answer-word',q.k==='ej'?R.brief(w):w.w),Say.button(w.w,t('hear',{x:w.w}))),b));
+        const ja=q.k==='ej',word_=el('b','answer-word',ja?R.brief(w).replace(/([〜～])/g,'$1\u2060'):w.w);word_.lang=ja?'ja':'en';
+        reply.replaceChildren(el('div','told'+(ja?'':' short'),mine&&el('p','gave',el('span',P.given===null?'late':'mine',mine)),el('p','right',word_,Say.button(w.w,t('hear',{x:w.w}))),b));
       }
       ask.classList.toggle('ok',P.phase==='right');ask.classList.toggle('no',P.phase==='wrong');if(q.k!=='type'||over)keys.replaceChildren();if(ask.parentNode)ask.parentNode.classList.toggle('keyed',!!keys.firstChild);ask.replaceChildren(...kids);if(P.hint&&!over&&q.k!=='type')hinted();const f=ask.querySelector('[data-focus]');if(f&&ask.isConnected)f.focus({preventScroll:true});
       fitted=false;fit()

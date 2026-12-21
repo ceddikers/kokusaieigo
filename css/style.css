@@ -640,17 +640,33 @@ button.pq{border:0;font:inherit;color:#fff;cursor:pointer;touch-action:manipulat
 .streak.hop{animation:streakhop .35s;transform-origin:0 100%}@keyframes streakhop{40%{transform:scale(1.18) rotate(-2deg)}}
 .stars-left.gained{animation:gained .5s;transform-origin:100% 50%}@keyframes gained{40%{transform:scale(1.5);color:#fff}}
 .ask.ok .choice.good{animation:rightpop .3s}@keyframes rightpop{45%{transform:scale(1.06)}}
-.practice .prompt .meanings li{font-size:1.5rem}.practice .prompt .en{font-size:1.45rem}.word-big{font-size:3rem}
+@media (max-aspect-ratio:1/2){.practice .prompt .meanings li{font-size:1.5rem}.practice .prompt .en{font-size:1.45rem}.word-big{font-size:3rem}}
 .land:not(.squat) .practice .prompt .meanings li{font-size:1.75rem}
 /* the shop's gold sits at the bottom left, so the way back at the top is free */
 .wear-shop .shop-gold{top:auto;bottom:.5rem}
 .meanings .m{word-break:auto-phrase;text-wrap:pretty;line-break:strict}
 /* a phone tall enough for it gives the four upgrades room for their icon and price */
-@media (max-aspect-ratio:1/1) and (min-height:700px){.shop .buy{min-height:3.7rem;padding:.3rem .2rem .55rem}}
+@media (max-aspect-ratio:1/2){.shop .buy{min-height:3.7rem;padding:.3rem .2rem .55rem}}
 .shop-grid .pick{padding-bottom:.35rem}.shop-grid .pick .hero{min-height:1.2rem}
 /* a Japanese answer breaks only after 、 (jaLabel makes each part fit), never between phrases: three lines would not fit its button */
 .choice .lab.ja{word-break:keep-all}
-@media (max-aspect-ratio:1/1) and (min-height:700px){.reply{--h:3.7rem}}
+@media (max-aspect-ratio:1/2){.reply{--h:3.7rem}}
 .menu .makeup{line-height:1.15;align-content:center;padding:.5rem .9rem .85rem}
 /* Japanese on an answer button takes the button's colour: the soft blue of translations could not be read on the bright right answer */
 .choice .lab.ja{color:inherit}
+.land:not(.squat) .shop .buy{min-height:4.5rem;padding:.4rem .3rem .75rem}
+/* after a wrong answer: the right one on a line of its own, as wide as the card. It takes its room from the question above, so
+   the card and the Next button stay where they are */
+.practice .reply:has(.told){height:auto;min-height:calc(var(--h)*2 + .5rem);display:grid}
+.practice .told{display:grid;grid-template:auto auto auto/minmax(0,1fr);align-content:end;gap:.4rem;height:auto}
+.practice .told .gave{display:block;margin:0;text-align:center;font-size:1rem;line-height:1.25;word-break:auto-phrase}
+.practice .told .right{display:flex;align-items:center;justify-content:center;gap:.6rem;margin:0}
+.practice .told .answer-word{flex:0 1 auto;min-width:0;padding:.3rem .8rem .4rem;font-size:1.35rem;line-height:1.3;text-align:center;word-break:auto-phrase;overflow-wrap:anywhere;text-wrap:balance}
+.practice .told .main{height:auto;min-height:3.4rem}
+.land:not(.squat) .practice .told .answer-word{font-size:1.7rem}.squat .practice .told .main{min-height:2.7rem}.squat .practice .told .answer-word{font-size:1.15rem}
+/* two English words fit on one line */
+.practice .told.short{grid-template:minmax(3rem,auto) auto/auto auto;justify-content:center;column-gap:1rem;align-items:center}.practice .told.short .main{grid-column:1/-1;justify-self:stretch;width:100cqw;max-width:none}
+.practice .reply:has(.told){container-type:inline-size}.practice .told.short .gave:only-of-type{grid-column:1/-1}.practice .told.short>.right:first-child{grid-column:1/-1}
+@media (max-width:360px){.practice .told.short .answer-word{font-size:1.15rem}.practice .told.short{column-gap:.5rem}}
+.practice .told.short .answer-word{white-space:nowrap}.practice .told.short .gave{min-width:0;overflow:hidden}
+.practice .prompt.dense .meanings{display:block;line-height:1.3}.practice .prompt.dense .meanings li{display:inline;margin:0 .5em 0 0}.practice .prompt.dense .meanings li>*{display:inline}.practice .prompt.dense .meanings .pos{margin-right:.3em}
