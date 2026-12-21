@@ -619,7 +619,7 @@
   }
 
   function meanings(w){
-    return el('ol','meanings',w.s.map(([p,m])=>el('li','',el('span','pos',POS[p][lang]),el('span','m',m))));
+    return el('ol','meanings',w.s.map(([p,m])=>el('li','',el('span','pos',POS[p][lang]),Object.assign(el('span','m',m),{lang:'ja'}))));
   }
   function question(date){
     const q=Store.quiz(num,date),i=q.ans.length;
@@ -629,12 +629,12 @@
     const back=i>0&&button('mini qback',t('prevQ'),()=>{const Q=Store.quiz(num,date);if(!Q||Q.done||Q.ans.length!==i)return show(question,date);(Q.undo=Q.undo||[])[i-1]=Q.ans.pop();Store.saveQuiz(num,date,Q);show(question,date)});
     const answer=a=>{
       if(Store.quiz(num,date).ans.length!==i)return show(question,date); // already answered in another tab
-      q.ans.push(a);if(q.ans.length===q.qs.length)finish(date,q);
+      q.ans.push(a);Sound.play('step',i);if(q.ans.length===q.qs.length)finish(date,q);
       Store.saveQuiz(num,date,q);show(q.done?result:question,date);
     };
     // the character walks from stone to stone towards the star
     const head=heroCanvas(myLook(),'walker');head.dataset.hero='';const at=(e,k)=>{e.style.left=k*100/q.qs.length+'%';return e}; // spread over the path, however many questions there are
-    const top=el('div','walk',el('div','path',q.qs.map((_,k)=>at(el('i',k<i?'past':''),k)),Scene.star(true,'goal'),at(head,i))),count10=()=>el('span','q',t('q',{i:i+1,n:q.qs.length}));
+    const top=el('div','walk',el('div','path',q.qs.map((_,k)=>at(el('i',k<i?'past'+(k===i-1?' just':''):''),k)),Scene.star(true,'goal'),at(head,i))),count10=()=>el('span','q',t('q',{i:i+1,n:q.qs.length}));
     top.setAttribute('aria-hidden','true');
     if(cur.k==='type'){
       const inp=el('input','answer');
@@ -666,7 +666,7 @@
   const send=()=>Store.flush().then(()=>{const p=root.querySelector('.sent');if(p&&p.dataset.id&&!Store.waiting(p.dataset.id))p.textContent=t('saved')});
   const right=(c,a)=>c.k==='type'?C.typedRight(word.get(c.n),a):a===c.n;
   function finish(date,q){
-    q.done=true;q.score=q.qs.filter((c,i)=>right(c,q.ans[i])).length;setTimeout(()=>Sound.play(q.score>=9?'win':'done'),350);
+    q.done=true;q.score=q.qs.filter((c,i)=>right(c,q.ans[i])).length;cheerFor=q.id; // its result page celebrates once (see celebrate)
     // the quiz pays into practice: gold, more for a high score and for days in a row (PracticeCore.quizReward)
     const streak=q.late?1:C.streak(date,d=>{if(d===date)return true;const r=Store.quiz(num,d);return!!(r&&(r.done||r.fin))}),P=Practice.peek(),mine=P&&P.num===num;
     const s=mine?P.s:PracticeCore.load(Store.get('prac.'+num)),pay=PracticeCore.quizReward(s,date,q.score,q.qs.length,streak);if(pay)q.pay=pay;
@@ -677,21 +677,36 @@
   }
   // what the quiz paid into practice, and what tomorrow's quiz would add
   function paid(r,date,late){const more=!late&&C.days.indexOf(date)>=0&&date<C.LAST&&r.times<PracticeCore.QUIZ_PAY.most;
-    return el('div','reward',el('p','gold-line',icon('gold'),el('b','',t('quizGold',{g:r.gold.toLocaleString()}))),r.each!=null&&el('p','soft',t('quizRight',{n:r.right,g:r.each.toLocaleString()})+(r.extra?' · '+t('quizBonus',{g:r.extra.toLocaleString()}):'')),
+    return el('div','reward',el('p','gold-line',icon('gold'),el('b','',tally('quizGold','g',r.gold))),r.each!=null&&el('p','soft',t('quizRight',{n:r.right,g:r.each.toLocaleString()})+(r.extra?' · '+t('quizBonus',{g:r.extra.toLocaleString()}):'')),
       r.streak>1&&el('p','',icon('star'),t('quizStreak',{n:r.streak,x:r.times})),r.double>0&&el('p','',icon('bell'),t(r.perfect?'quizPerfect':'quizHigh',{d:r.double})),
       more&&el('p','soft',t('quizTomorrow',{x:Math.min(PracticeCore.QUIZ_PAY.most,r.times+PracticeCore.QUIZ_PAY.step)})))}
+  // the first time a result shows: the stars land one by one, then the score and the gold count up. Every button works meanwhile,
+  // and leaving simply ends it. A result looked at again just shows.
+  let cheerFor='';
+  function celebrate(q,page,stars){
+    const at=(ms,f)=>setTimeout(()=>{if(page.isConnected&&!page.closest('.leaving'))f()},ms),fanfare=()=>Sound.play(q.score>=9?'win':'done');
+    if(Cheer.still)return void at(350,fanfare);
+    const lit=[...page.querySelectorAll('.stars canvas.lit')],nums=page.querySelectorAll('.tally');page.classList.add('first');
+    lit.forEach((s,k)=>at(620+k*380,()=>{Sound.play('star',k);Cheer.sparks(s,{n:14})}));
+    const end=620+stars*380;at(end,()=>{fanfare();if(q.score>=9)Cheer.confetti(q.score===q.qs.length?150:q.score>=12?90:50)});
+    at(250,()=>{if(nums[0])Cheer.count(nums[0],q.score,end-250)});
+    if(nums[1])at(250,()=>{const g=nums[1],n=q.pay.gold;g.style.minWidth=g.getBoundingClientRect().width+'px';g.textContent='0';at(end-250+500,()=>Cheer.count(g,n,900,{steps:9,each:k=>Sound.play('coin',k),done:()=>Cheer.sparks(g,{n:10,power:.7})}))});
+  }
+  // a text with one number in it that can count up: the number gets its own box
+  const tally=(k,v,n)=>{const[a,b]=t(k,{[v]:'\u0001'}).split('\u0001');return[a,el('span','tally',n.toLocaleString()),b]};
   function result(date){
     const q=Store.quiz(num,date),miss=q.qs.map((c,i)=>[c,q.ans[i]]).filter(([c,a])=>!right(c,a));
     const sentLine=el('p','soft sent',t(!SHEET_URL?'noSheet':Store.waiting(q.id)?'saving':'saved'));if(SHEET_URL)sentLine.dataset.id=q.id;
     const stars=q.score>=12?3:q.score>=9?2:q.score>0?1:0;
-    return el('div','result',spot(q.score>=9?'CLEAR':'FIGHT',heroCanvas(myLook(),'big-hero',q.score>=9&&'victory')),el('section','card center',el('div','stars',[0,1,2].map(k=>Scene.star(k<stars,''))),pop('h1','',t(q.score>=12?'great':q.score>=9?'good':'keep')),
-        el('p','score',t('score',{s:q.score})),q.pay&&paid(q.pay,date,q.late),sentLine),
+    const page=el('div','result'+(q.score===q.qs.length?' perfect':''),spot(q.score===q.qs.length?'PERFECT':q.score>=9?'CLEAR':'FIGHT',heroCanvas(myLook(),'big-hero',q.score>=9&&'victory')),el('section','card center',el('div','stars',[0,1,2].map(k=>Scene.star(k<stars,''))),pop('h1','',t(q.score===q.qs.length?'perfect':q.score>=12?'great':q.score>=9?'good':'keep')),
+        el('p','score',tally('score','s',q.score)),q.pay&&paid(q.pay,date,q.late),sentLine),
       miss.length>0&&el('section','card review',pop('h2','slab-title',t('missed')),el('div','misses',miss.map(([c,a],k)=>{
         const w=word.get(c.n),s=c.k==='blank'&&sent.get(c.n);
         return el('div',k?'miss':'miss at',Object.assign(el('h3','',w.w),{lang:'en'}),Say.button(w.w,t('hear',{x:w.w})),el('p','yours',t('yours',{a:c.k==='type'?a||t('none'):word.get(a).w})),meanings(w),
           s&&el('p','en small',s.en.replace('____',w.w)),s&&el('p','ja small',s.ja));
       })),el('div','review-acts',miss.length>1&&button('plain pager',[el('span','',t('nextWord')),el('small','','1 / '+miss.length)],e=>{const l=[...root.querySelectorAll('.miss')],k=(l.findIndex(x=>x.classList.contains('at'))+1)%l.length;l.forEach((x,i)=>x.classList.toggle('at',i===k));e.currentTarget.lastChild.textContent=(k+1)+' / '+l.length}),
         button('plain redo',[icon('atk'),el('span','',t('practiseThem'))],()=>practise(miss.map(([c])=>c.n))))),button('main',t('practice'),practise),button('plain',t('home'),()=>show(home)));
+    if(cheerFor===q.id){cheerFor='';celebrate(q,page,stars)}return page;
   }
 
   Scene.page();

@@ -24,10 +24,13 @@ const Live=(()=>{
   // ---- online, through the Firebase Realtime Database: rooms/<room>/<id>/<part> = the part as JSON text.
   // Each phone signs in anonymously (no account, nothing asked) and its id is that sign-in, so it can only write its own record.
   // Its record is removed when it leaves or loses the connection; one that stops beating for 75 seconds is hidden anyway (it beats every 30).
+  // A copy on the teacher's computer stays out of the students' rooms: its square joins only windows on that computer (?online=1 for the real one).
+  const LOCAL=/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)&&!/[?&]online=1/.test(location.search);
   const SDK='https://www.gstatic.com/firebasejs/10.14.1/';
   let started=null,db=null,uid='';
   // resolves to true once this page can use the online square, false if it can't (no settings, blocked, no connection)
   function online(ms=12000){
+    if(LOCAL)return Promise.resolve(true);
     if(typeof FIREBASE==='undefined'||!FIREBASE||!FIREBASE.databaseURL)return Promise.resolve(false);
     const load=f=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=SDK+f;s.onload=ok;s.onerror=no;document.head.append(s)});
     return started||(started=Promise.race([(async()=>{
@@ -37,7 +40,7 @@ const Live=(()=>{
       new Promise(ok=>setTimeout(()=>ok(false),ms))]).catch(e=>{console.warn('square offline',e);return false}).then(ok=>{if(!ok)started=null;return ok}));
   }
   function cloud(room,{quiet=false}={}){
-    if(!db)throw Error('call Live.online() first');
+    if(LOCAL)return tabs(room,{quiet});if(!db)throw Error('call Live.online() first');
     const key=String(room).replace(/[^a-z0-9-]/gi,'-'),id=uid,ref=db.ref('rooms/'+key),me=ref.child(id),others=new Map(),beats=new Map(),fns=new Set(),mine={};
     let off=0,closed=false;const tell=(i,k,v)=>{for(const f of [...fns])f(i,k,v)};
     const clock=db.ref('.info/serverTimeOffset'),tick=s=>{off=+s.val()||0};clock.on('value',tick);

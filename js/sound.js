@@ -27,6 +27,10 @@ const Sound=(()=>{
     gear:s=>[12,16,19,24,28].forEach((n,i)=>s.bell(n,i*.06,.4,.16)),
     lost:s=>[7,4,0].forEach((n,i)=>s.note(n,i*.17,.28,.2,'triangle')),
     win:s=>{[[0,0],[0,.13],[0,.26],[5,.39],[4,.62],[7,.75]].forEach(([n,t],i)=>{s.bell(n+12,t,.4,.22);s.note(n,t,.16,.12,'triangle')});[12,16,19,24].forEach(n=>s.bell(n,.95,1,.13))},
+    step:(s,k=0)=>s.bell(12+UP[Math.round(k*.6)%UP.length],0,.3,.16), // one quiz answer given: the same notes whether it was right or wrong
+    star:(s,k=0)=>{s.air(0,.12,1800,.3);s.note(5,0,.14,.3,'triangle',-10);[12,16,19].forEach((n,i)=>s.bell(n+k*4,.03+i*.05,.5,.18))},
+    coin:(s,k=0)=>s.bell(26+k%3*2,0,.12,.09),
+    mastered:s=>[12,16,19,24,31].forEach((n,i)=>s.bell(n,i*.07,.5,.18)),
     done:s=>[[7,0],[4,.15],[7,.3],[12,.45]].forEach(([n,t])=>s.bell(n+12,t,.5,.18)),
   };
   const hz=n=>261.63*Math.pow(2,n/12);

@@ -169,27 +169,30 @@ const Practice=(()=>{
     // ---- questions
     // a Japanese meaning on an answer button: shrinks a little to stay on one line, and if it must wrap, only between
     // its parts (after 、), never in the middle of a word. --n is the longest part's width in characters.
-    const jaLabel=text=>{const e=el('span','lab ja',text),n=Math.max(...text.split(/[、,]/).map(p=>[...p].reduce((a,c)=>a+(c.charCodeAt(0)<0x2000?.55:1),0)));e.style.setProperty('--n',Math.max(4,n).toFixed(2));return e};
+    const jaLabel=text=>{const e=el('span','lab ja',text.replace(/([〜～])/g,'$1\u2060')),n=Math.max(...text.split(/[、,]/).map(p=>[...p].reduce((a,c)=>a+(c.charCodeAt(0)<0x2000?.55:1),0)));e.style.setProperty('--n',Math.max(4,n).toFixed(2));return e};
     // the text is made to fit again whenever its room changes, as when a keyboard opens. fitted: the height it was made for
-    let fitted=false;const fit=()=>{const p=ask.querySelector('.prompt');if(p&&p.clientHeight!==fitted&&fitBox(p))fitted=p.clientHeight},refit=()=>{if(ask.isConnected)fitted=false;else removeEventListener('resize',refit)};addEventListener('resize',refit);
+    let fitted=false;const fit=()=>{const p=ask.querySelector('.prompt');if(p&&p.clientHeight!==fitted&&fitBox(p)){fitted=p.clientHeight;for(const b of ask.querySelectorAll('.choice')){const l=b.querySelector('.lab');l.style.fontSize='';const f=parseFloat(getComputedStyle(l).fontSize),u=parseFloat(getComputedStyle(document.documentElement).fontSize);for(let z=1;z>.6&&(l.offsetHeight>b.clientHeight-u*.55||l.scrollWidth>l.clientWidth+1);z-=.06)l.style.fontSize=f*z+'px'}}},refit=()=>{if(ask.isConnected)fitted=false;else removeEventListener('resize',refit)};addEventListener('resize',refit);
     const clear=()=>{clearTimeout(P.wait)};
     function next(){
       clear();const pool=P.pool||WORDS,keep=Math.min(8,pool.length-1),n=R.pick(s,pool,keep>0?P.recent.slice(-keep):[],Math.random);P.recent=P.recent.concat(n).slice(-8);P.q=R.question(s,n,WORDS,SENTENCES,Math.random);P.phase='ask';P.hint=null;
-      const mode=Prefs.get().clock;P.q.time=R.seconds(s,P.q)*(mode==='slow'?2:1);P.noClock=mode==='off'; // the ⚙ settings: twice the time, or noneP.ice=P.timed&&R.frozen(s);if(P.ice)Sound.play('sparkle');
+      const mode=Prefs.get().clock;P.q.time=R.seconds(s,P.q)*(mode==='slow'?2:1);P.noClock=mode==='off'; // the ⚙ settings: twice the time, or none
+      P.ice=P.timed&&R.frozen(s);if(P.ice)Sound.play('sparkle');
       P.deadline=0;if(P.timed&&!P.ice&&!P.noClock){const ms=P.q.time*1000;if(!panel)P.deadline=Date.now()+ms+scene();else held=ms}draw();
     }
     function done(given){
       if(P.phase!=='ask'||panel)return;const q=P.q,ok=q.k==='type'?QuizCore.typedRight(word.get(q.n),given||''):given===q.n,late=given===null;
       P.miss=ok?0:(P.miss||0)+1;P.phase=ok?'right':'wrong';Sound.play(ok?'right':late?'late':'wrong',P.streak+1);P.given=given;const kept=!ok&&P.streak>1&&R.useGuard(s);P.streak=ok?P.streak+1:kept?P.streak:0;if(kept)P.news.push(['streakSaved',{n:P.streak}]);if(ok&&P.streak%PASSIVES.fire.every===0)P.fifth=true;P.deadline=0;P.timed=!late;
-      const out=earning(()=>R.answer(s,q,ok,P.streak,Date.now()));save();if(Prefs.get().auto)Say.word(word.get(q.n).w);
+      const had=R.stars(s,q.n),out=earning(()=>R.answer(s,q,ok,P.streak,Date.now()));P.gained=R.stars(s,q.n)>had;save();if(Prefs.get().auto)Say.word(word.get(q.n).w);
       if(out.levels){P.life=R.maxHp(s);P.news.push(['levelUp',{n:s.level}])}for(const k of out.skills)P.news.push(['newSkill',{x:TEXT['skill_'+k]}]);
+      if(P.gained&&R.stars(s,q.n)===3)P.news.push(['wordMastered',{w:word.get(q.n).w}]);if(ok&&[10,25,50,100].includes(P.streak))P.news.push(['streak'+P.streak,{}]);
       if(ok){const hit=R.wordHit(s,P.streak),w=P.queue.find(x=>x[0]==='word');P.life=Math.min(R.maxHp(s),P.life+R.maxHp(s)*.04);w?w[1]+=hit:P.queue.push(['word',hit]);P.wait=setTimeout(()=>{if(ask.isConnected)next()},650)}
       else P.owed=true;
       draw();side();
+      if(ok){Cheer.sparks(ask.querySelector('.choice.good')||ask.querySelector('.answer'),{n:P.streak>=10?16:10,wide:.4,colors:P.streak>=10?Cheer.PARTY:Cheer.GOLD});if(P.gained)Cheer.sparks(ask.querySelector('.stars-left'),{n:8,power:.7});streak.classList.remove('hop');if(P.streak>1){void streak.offsetWidth;streak.classList.add('hop')}}
     }
     function draw(){
       const q=P.q,w=word.get(q.n),over=P.phase!=='ask',S=q.k==='blank'&&sent.get(q.n),kids=[];
-      const star=el('span','stars-left','★'.repeat(R.stars(s,q.n))+'☆'.repeat(3-R.stars(s,q.n)));star.setAttribute('aria-label',t('wordStars',{n:R.stars(s,q.n)}));
+      const star=el('span','stars-left','★'.repeat(R.stars(s,q.n))+'☆'.repeat(3-R.stars(s,q.n)));star.setAttribute('aria-label',t('wordStars',{n:R.stars(s,q.n)}));if(over&&P.gained)star.classList.add('gained');
       // after two misses in a row a hint is offered: two wrong choices go, or more letters of the word show. Its place is kept, so nothing moves
       const tip=button('mini hint',t('hint'),()=>{if(P.phase!=='ask'||P.hint)return;P.hint=q.k==='type'?'letters':QuizCore.shuffle(q.c.filter(n=>n!==q.n),Math.random).slice(0,2);Sound.play('sparkle');tip.disabled=true;hinted()});
       tip.style.visibility=!over&&(P.miss||0)>=2?'':'hidden';tip.disabled=!!P.hint;
@@ -252,7 +255,7 @@ const Practice=(()=>{
       if(typeof Tour!=='undefined'&&Tour.active()){P.rest=true;if(P.deadline){P.paused=P.paused||Math.max(1,P.deadline-Date.now());P.deadline=Date.now()+P.paused}}else P.paused=0; // the clock waits while Mochi explains
       clock.style.visibility=P.noClock?'hidden':'';const left=P.deadline?(P.deadline-Date.now())/(P.q.time*1000):1;size(clock.fill,left);clock.classList.toggle('run',!!P.deadline);clock.classList.toggle('ice',P.phase==='ask'&&!!P.ice);clock.classList.toggle('low',!!P.deadline&&left<.3);
       if(P.deadline&&left<=0)done(null);
-      if(P.news.length&&P.t>shown){const[k,v]=P.news.shift();Sound.play({levelUp:'level',stageUp:'stage',newArea:'win',newGear:'gear',newSkill:'gear',bossLost:'lost',rest:'lost'}[k]);toast.textContent=t(k,Object.fromEntries(Object.entries(v).map(([a,b])=>[a,Array.isArray(b)?b[lang]:b])));toast.classList.remove('in');void toast.offsetWidth;toast.classList.add('in');shown=P.t+44}
+      if(P.news.length&&P.t>shown){const[k,v]=P.news.shift();Sound.play({levelUp:'level',stageUp:'stage',newArea:'win',newGear:'gear',newSkill:'gear',bossLost:'lost',rest:'lost',wordMastered:'mastered',streak10:'sparkle',streak25:'stage',streak50:'gear',streak100:'win'}[k]);toast.textContent=t(k,Object.fromEntries(Object.entries(v).map(([a,b])=>[a,Array.isArray(b)?b[lang]:b])));toast.classList.remove('in');void toast.offsetWidth;toast.classList.add('in');shown=P.t+44}
       side();
     }
     const timer=setInterval(()=>{if(!canvas.isConnected||canvas.closest('.leaving')){clearInterval(timer);clear();save();return}if(document.hidden)return;step();paint()},50);

@@ -498,11 +498,11 @@ main>*{min-height:0;min-width:0}
 .focus{position:absolute;z-index:3;left:.45rem;bottom:.45rem;display:flex;align-items:center;gap:.45rem;max-width:calc(100% - 6rem);padding:.25rem .6rem;border:0;border-radius:.4rem;background:rgba(14,22,60,.85);box-shadow:0 0 0 .13rem var(--gold);color:#fff;font-size:.85rem;font-weight:800;text-align:left;cursor:pointer}
 .focus span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.focus b{color:var(--gold)}
 /* right and wrong are marked with ✓ and ✗ too, not only by colour */
-.choice.good:after,.choice.bad:after{position:absolute;right:.55rem;top:50%;transform:translateY(-58%);font-size:1.25em;font-weight:900;line-height:1}
-.choice.good:after{content:"✓";color:#0b6b3a}.choice.bad:after{content:"✗";color:#ff8fa3}
-.choice.good,.choice.bad{padding-right:1.9rem}
+/* ✓ and ✗ take the number's place, so the word beside them never moves */
+:is(.choice.good,.choice.bad) .key{font-size:0}:is(.choice.good,.choice.bad) .key:after{font-size:1.2rem;font-weight:900;line-height:1}
+.choice.good .key{background:#0b6b3a;color:#fff}.choice.good .key:after{content:"✓"}.choice.bad .key:after{content:"✗";color:#ff8fa3}
 .answer.good+.main:before{filter:none}.typed:has(.answer.good):after{content:"✓";position:absolute;right:.9rem;top:.55rem;color:#7dffa8;font-size:1.6rem;font-weight:900;pointer-events:none}.typed{position:relative}
-.mine:before,.yours:before,.late:before{content:"✗ ";text-decoration:none;display:inline-block;margin-right:.2em;color:var(--bad)}
+.practice .mine:before,.yours:before,.late:before{content:"✗ ";text-decoration:none;display:inline-block;margin-right:.2em;color:var(--bad)}
 .answer-word:before{content:"✓ ";color:#0b6b3a}
 /* text size (⚙): the words to read grow, the game around them stays as it is. Lists split into more pages by themselves */
 .ts1{--tz:1.12}.ts2{--tz:1.25}@media (max-height:700px){.ts1{--tz:1.07}.ts2{--tz:1.14}}
@@ -627,3 +627,28 @@ h1,h2,h3,p,.tag,.sent,.score{text-wrap:balance}:lang(ja) :is(h1,h2,h3,p,.tag,.se
 .pquiz{display:flex;flex-wrap:wrap;gap:.3rem}.pq{display:flex;flex-direction:column;align-items:center;min-width:2.5rem;padding:.2rem .3rem .25rem;border-radius:.4rem}.pq b{font-size:1rem}.pq small{font-size:.6rem;opacity:.85}
 .pq.pass{background:#1e7d34}.pq.fail{background:#8a2a35}.pq.started{background:#4a3b7a}.pq.missed{background:rgba(255,255,255,.07);color:var(--soft)}
 .pweak{display:grid;gap:.3rem}.pw{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:.6rem;align-items:baseline}.pw .soft{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.85rem}.pw .pn{color:var(--bad);font-size:.82rem}.pw .pst{color:var(--gold);font-size:.8rem;letter-spacing:.05em}
+
+/* ---- 12/22 polish: celebrations, roomier practice, and small fixes */
+.cheer{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
+.tally{display:inline-block;text-align:center;font-variant-numeric:tabular-nums}
+.result.first .stars canvas.lit{animation:land .5s cubic-bezier(.3,1.5,.5,1) backwards}.result.first .stars canvas:nth-child(1){animation-delay:.42s}.result.first .stars canvas:nth-child(2){animation-delay:.8s}.result.first .stars canvas:nth-child(3){animation-delay:1.18s}
+@keyframes land{0%{transform:scale(3.2) rotate(-25deg);opacity:0}45%{transform:scale(.8);opacity:1}70%{transform:scale(1.2)}}
+.result.perfect h1{color:#ffe27a}
+.path i.just{animation:stone .5s .25s backwards}@keyframes stone{0%{background:#8fb2e4}40%{transform:translateY(-.5rem) scale(1.25);background:#fff}}
+.streak.hop{animation:streakhop .35s;transform-origin:0 100%}@keyframes streakhop{40%{transform:scale(1.18) rotate(-2deg)}}
+.stars-left.gained{animation:gained .5s;transform-origin:100% 50%}@keyframes gained{40%{transform:scale(1.5);color:#fff}}
+.ask.ok .choice.good{animation:rightpop .3s}@keyframes rightpop{45%{transform:scale(1.06)}}
+.practice .prompt .meanings li{font-size:1.5rem}.practice .prompt .en{font-size:1.45rem}.word-big{font-size:3rem}
+.land:not(.squat) .practice .prompt .meanings li{font-size:1.75rem}
+/* the shop's gold sits at the bottom left, so the way back at the top is free */
+.wear-shop .shop-gold{top:auto;bottom:.5rem}
+.meanings .m{word-break:auto-phrase;text-wrap:pretty;line-break:strict}
+/* a phone tall enough for it gives the four upgrades room for their icon and price */
+@media (max-aspect-ratio:1/1) and (min-height:700px){.shop .buy{min-height:3.7rem;padding:.3rem .2rem .55rem}}
+.shop-grid .pick{padding-bottom:.35rem}.shop-grid .pick .hero{min-height:1.2rem}
+/* a Japanese answer breaks only after 、 (jaLabel makes each part fit), never between phrases: three lines would not fit its button */
+.choice .lab.ja{word-break:keep-all}
+@media (max-aspect-ratio:1/1) and (min-height:700px){.reply{--h:3.7rem}}
+.menu .makeup{line-height:1.15;align-content:center;padding:.5rem .9rem .85rem}
+/* Japanese on an answer button takes the button's colour: the soft blue of translations could not be read on the bright right answer */
+.choice .lab.ja{color:inherit}

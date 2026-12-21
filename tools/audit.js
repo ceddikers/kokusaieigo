@@ -6,8 +6,10 @@ const{chromium}=require('playwright'),fs=require('fs'),path=require('path');
 const OUT=process.argv[2]||path.join(require('os').tmpdir(),'eigo-audit');fs.mkdirSync(OUT,{recursive:true});
 const SIZES={small:[320,568],phone:[375,667],tall:[390,844],big:[430,932],side:[667,375],sidetall:[844,390],tablet:[768,1024],tabside:[1024,768],wide:[1440,900]};
 const pick=(process.argv[3]||Object.keys(SIZES).join(',')).split(',');
-const BASE='http://localhost:5190/?audit&sheet=test&date=2026-12-26&hour=9';
+const BASE='http://localhost:'+(process.env.PORT||5190)+'/?audit&sheet=test&date=2026-12-26&hour=9';
 const DAY='2026-12-26';
+// PART=0/2 and PART=1/2 share the screens between two runs at the same time
+const[PART,PARTS]=(process.env.PART||'0/1').split('/').map(Number);
 
 // what the page checks, run inside the browser
 function check(){
@@ -45,7 +47,7 @@ function check(){
 }
 
 (async()=>{
-  const b=await chromium.launch(),report={};
+  const b=await chromium.launch(),report={};let turn=0;
   for(const size of pick){
     const[w,h]=SIZES[size];const page=await b.newPage({viewport:{width:w,height:h}});const errors=[];
     page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|ERR_|firebase/i.test(m.text()))errors.push(m.text())});
@@ -63,6 +65,7 @@ function check(){
       if(opts.quiz)s('quiz.'+num+'.'+DAY,opts.quiz);
     },{num,DAY,opts});
     const shot=async(name,fn,wait=1300)=>{
+      if(turn++%PARTS!==PART)return;
       try{await fn();await page.waitForTimeout(wait);await page.evaluate(()=>{const s=document.createElement('style');s.id='audit-still';s.textContent='*,*:before,*:after{animation-play-state:paused!important}';document.head.append(s)});
         const found=await page.evaluate(check);await page.screenshot({path:path.join(OUT,size+'-'+name+'.png')});await page.evaluate(()=>{const s=document.getElementById('audit-still');if(s)s.remove()});
         if(found.length)(report[name]=report[name]||{})[size]=found}
@@ -94,7 +97,7 @@ function check(){
     for(const tab of['recent','missed','mastered'])await shot('words-'+tab,()=>open('book',tab),900);
     await shot('messages',()=>open('mailbox'),1500);
     await shot('practice',async()=>{await open('home');await page.waitForTimeout(900);await page.locator('[data-tour=practice]').click()},2500);
-    await shot('practice-wrong',async()=>{const i=page.locator('.practice input.answer');if(await i.count()){await i.fill('zzz');await i.press('Enter')}else await page.locator('.practice .choice').first().click()},900);
+    await shot('practice-wrong',async()=>{if(PARTS>1){await open('home');await page.waitForTimeout(900);await page.locator('[data-tour=practice]').click();await page.waitForTimeout(2500)}const i=page.locator('.practice input.answer');if(await i.count()){await i.fill('zzz');await i.press('Enter')}else await page.locator('.practice .choice').first().click()},900);
     // Japanese
     await fresh('1101',{quiz:done,lang:1});await shot('ja-home',()=>open('home'));await shot('ja-result',()=>open('result',DAY));await shot('ja-shop',()=>open('shop','weapon'),900);
     await shot('ja-practice',async()=>{await open('home');await page.waitForTimeout(900);await page.locator('[data-tour=practice]').click()},2500);
