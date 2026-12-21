@@ -8,6 +8,9 @@ const Sync=(()=>{
   const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])):v);
   // quizzes finished on other devices count for gear and show a star; the score itself stays with the teacher
   function daysFrom(num,days){let n=0;for(const d of days||[]){const q=Store.quiz(num,d);if(!q||q.elsewhere&&!q.fin){Store.saveQuiz(num,d,{elsewhere:true,fin:true});n++}}return n}
+  // quizzes a teacher has reset ([date, the ids of the attempts taken away]): this device forgets them, so the day is open again.
+  // An attempt with another id is a new one, begun since the reset, and stays
+  function resetFrom(num,list){let n=0;for(const[d,ids]of list||[]){const q=Store.quiz(num,d);if(q&&(q.elsewhere||ids.includes(q.id))){Store.saveQuiz(num,d,null);n++}}return n}
   // playing() says a fight is on: then results go out, but nothing that came back is put in place until it is over
   async function go(num,playing,ms,keep,force){
     let news=false;
@@ -17,7 +20,7 @@ const Sync=(()=>{
       const now=num+JSON.stringify(body.look)+body.save;if(now===sent&&Date.now()-at<AGAIN&&!force)return news;force=false;
       const r=await Store.post(body,ms,keep);
       if(!r.ok){if(!r.retry&&r.error!=='pin')off=true;return news} // an older script in the Sheet: stop asking until the page is opened again
-      if(daysFrom(num,r.days))news=true;
+      if(resetFrom(num,r.resets))news=true;if(daysFrom(num,r.days))news=true;
       if(!r.stale){Store.set('sync.'+num,{rev:r.rev,look:JSON.stringify(look)});sent=now;at=Date.now();return news}
       if(playing())return news;
       let theirs=null;try{theirs=JSON.parse(r.save)}catch(e){}

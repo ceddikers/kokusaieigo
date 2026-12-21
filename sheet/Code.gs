@@ -268,7 +268,7 @@ function dashboard(ss, days, last) {
   b.setTabColor('#ffd23f');
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 20 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 21 }); }
 
 function doPost(e) {
   var m;
@@ -290,9 +290,10 @@ function doPost(e) {
   if (m.act === 'hard') return reply(hard(m));
   if (m.act === 'students') return reply(roster());
   if (m.act === 'profile') return reply(profile(m.who));
+  if (m.act === 'reset' && !pins()[String(m.num)]) return reply({ ok: false, error: 'pin' }); // only a teacher who has signed in with a PIN
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return reply({ ok: false, retry: true });
-  try { return reply(m.act === 'start' ? start(m) : finish(m)); }
+  try { return reply(m.act === 'reset' ? reset(m) : m.act === 'start' ? start(m) : finish(m)); }
   finally { SpreadsheetApp.flush(); lock.releaseLock(); }
 }
 
@@ -305,6 +306,7 @@ function valid(m) {
   if (m.act === 'send') return isTest(m.num) && typeof m.text === 'string' && /^(all|c[123]|g2|\d{4})$/.test(String(m.to));
   if (m.act === 'students') return isTest(m.num);
   if (m.act === 'profile') return isTest(m.num) && (/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.who)) || isSecond(m.who)) && !gone(m.who);
+  if (m.act === 'reset') return isTest(m.num) && /^1[123](0[1-9]|[123]\d|40)$/.test(String(m.who)) && !gone(m.who) && quizDays().indexOf(m.date) >= 0;
   if (m.act === 'unsend') return isTest(m.num) && /^\d{10,16}$/.test(String(m.id));
   if (m.act === 'register') return m.pin === undefined || /^\d{4}$/.test(String(m.pin));
   if (m.act === 'login') return /^\d{4}$/.test(String(m.pin));
@@ -337,6 +339,8 @@ function look(m) {
   var who = d.getRange(2, 1, n, 2).getValues(), ids = d.getRange(2, ID_COL, n, 1).getValues();
   for (var i = 0; i < n; i++) {
     if (ids[i][0] === m.id) out.row = i + 2;
+    else if (ids[i][0] === RESET + m.id) out.reset = true;
+    else if (String(ids[i][0]).indexOf(RESET) === 0) continue; // reset by a teacher: it no longer counts
     else if (String(who[i][0]) === String(m.num) && day(who[i][1]) === m.date) out.other = true;
   }
   if (out.row) { var x = d.getRange(out.row, 5, 1, 4).getValues()[0]; out.status = x[0]; out.note = x[3]; }
@@ -345,7 +349,7 @@ function look(m) {
 
 function start(m) {
   var f = look(m);
-  if (f.row) return { ok: true };
+  if (f.row || f.reset) return { ok: true };
   var teacher = isTest(m.num), tried = isTry(m.num);
   if (f.other && !m.late && !teacher) return { ok: true, taken: true };
   var note = teacher ? TEACHER_NAMES[m.num] + (f.other ? ', again' : '') : tried ? 'test student' : f.other ? 'SECOND TRY (started offline)' : makeup(m) ? 'make-up' : m.late ? 'started offline' : '';
@@ -356,7 +360,7 @@ function start(m) {
 
 function finish(m) {
   var f = look(m);
-  if (f.status === 'finished') return { ok: true };
+  if (f.status === 'finished' || f.reset) return { ok: true }; // reset: a phone still finishing the old attempt changes nothing
   var score = m.items.filter(function (q) { return q.ok === true; }).length;
   var teacher = isTest(m.num), tried = isTry(m.num);
   var note = f.row ? f.note : teacher ? TEACHER_NAMES[m.num] + (f.other ? ', again' : '') : tried ? 'test student' : f.other ? 'SECOND TRY' : '';
@@ -365,6 +369,30 @@ function finish(m) {
     .concat(m.items.map(function (q) { return text(q.ok === true ? q.w + ' ○' : q.w + ' × (' + (q.a || '-') + ')'); }), [when(), m.id]);
   if (f.row) f.sheet.getRange(f.row, 1, 1, row.length).setValues([row]); else addRow(f.sheet, row, m.num);
   if (!teacher && !tried && String(note).indexOf('SECOND TRY') < 0) mark(m, score);
+  return { ok: true };
+}
+
+// For teachers: takes away one student's quiz for one day, so they can take it again. Every attempt that day stays in Daily to
+// read, with 'reset' as its Status and RESET before its ID, and counts for nothing. Summary says 'reset' until they start again,
+// and their phone hears of it at its next sync.
+var RESET = 'reset ';
+function reset(m) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), d = ss.getSheetByName('Daily'), n = d.getLastRow() - 1, who = String(m.who), found = 0;
+  if (n > 0) {
+    var a = d.getRange(2, 1, n, 2).getValues(), ids = d.getRange(2, ID_COL, n, 1).getValues();
+    for (var i = 0; i < n; i++) {
+      if (String(a[i][0]) !== who || day(a[i][1]) !== m.date || String(ids[i][0]).indexOf(RESET) === 0) continue;
+      d.getRange(i + 2, 5).setValue('reset');
+      d.getRange(i + 2, 8).setValue('reset by ' + TEACHER_NAMES[m.num] + ', ' + when());
+      d.getRange(i + 2, ID_COL).setValue(RESET + ids[i][0]);
+      found++;
+    }
+  }
+  if (!found) return { ok: false, error: 'none' };
+  mark({ num: who, date: m.date }, 'reset');
+  var c = CacheService.getScriptCache();
+  ['today.' + m.date, 'hard.' + m.date, 'hard.all', 'board', 'roster'].forEach(function (k) { c.remove(k); });
+  c.put('reset.' + who, String(Date.now()), 21600); // an open game hears of it within 20 seconds (peek)
   return { ok: true };
 }
 
@@ -427,6 +455,7 @@ function peek(m) {
   var mine = isTest(m.num) ? who : who.filter(function (x) { return x[0].charAt(0) === String(m.num).charAt(0); });
   var out = { ok: true, rev: +rev, count: mine.length, mail: mailRev() };
   if (isTest(m.num)) out.who = who;
+  else { var again = c.get('reset.' + m.num); if (again) out.reset = again; }
   return out;
 }
 // A new student registers with the PIN they chose. A number that already has one is taken: they continue with it instead.
@@ -564,11 +593,11 @@ function tidyLook(l) {
 // A device says which version (rev) it last saw. If the Sheet has a newer one from another device, nothing is
 // written: the newer one goes back, the game joins the two together and sends again.
 function sync(m) {
-  var s = progressTab(m.num), r = rowFor(s, m.num), days = isSecond(m.num) ? [] : daysDone(m.num);
+  var s = progressTab(m.num), r = rowFor(s, m.num), q = isSecond(m.num) ? { days: [], resets: [] } : quizzes(m.num);
   if (!r) return { ok: false, error: 'no row' };
   var row = s.getRange(r, 1, 1, PROGRESS.length).getValues()[0], rev = +row[8] || 0;
   if (m.save === undefined || +m.rev !== rev) {
-    return { ok: true, stale: true, rev: rev, look: row[7] ? JSON.parse(row[7]) : null, save: row[9] ? String(row[9]) : null, days: days };
+    return { ok: true, stale: true, rev: rev, look: row[7] ? JSON.parse(row[7]) : null, save: row[9] ? String(row[9]) : null, days: q.days, resets: q.resets };
   }
   var o = read(m.save), words = 0;
   for (var k in o.words || {}) if (Array.isArray(o.words[k]) && o.words[k][0] >= 3) words++;
@@ -576,7 +605,7 @@ function sync(m) {
     whole(o.asked, 0), whole(o.right, 0), when(), tidyLook(m.look), rev + 1, m.save]]);
   CacheService.getScriptCache().put('rev.' + m.num, String(rev + 1), 21600);
   practiceLog(m.num, o, whole(row[4], 0));
-  return { ok: true, rev: rev + 1, days: days };
+  return { ok: true, rev: rev + 1, days: q.days, resets: q.resets };
 }
 
 // ---- the Practice tab: a calendar of practice. One row for every student of both years and one column for each day,
@@ -728,13 +757,24 @@ function hard(m) {
   return out;
 }
 
-// The days this student finished. The scores are left out on purpose: they are only for the teacher.
-function daysDone(num) {
+// The days this student finished (the scores are left out on purpose: they are only for the teacher), and the days a teacher
+// has reset that they have not started again, each with the IDs of the attempts taken away: [day, [IDs]].
+// Daily is only read when there is such a day.
+function quizzes(num) {
   var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Summary'), days = quizDays();
   var r = rowOf(s, num);
-  if (!r) return [];
+  if (!r) return { days: [], resets: [] };
   var row = s.getRange(r, 2, 1, days.length).getValues()[0];
-  return days.filter(function (d, i) { return typeof row[i] === 'number'; });
+  var resets = days.filter(function (d, i) { return row[i] === 'reset'; }).map(function (d) { return [d, []]; });
+  if (resets.length) {
+    var t = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Daily'), n = t.getLastRow() - 1;
+    var who = n > 0 ? t.getRange(2, 1, n, 2).getValues() : [], ids = n > 0 ? t.getRange(2, ID_COL, n, 1).getValues() : [];
+    who.forEach(function (x, i) {
+      if (String(x[0]) !== String(num) || String(ids[i][0]).indexOf(RESET) !== 0) return;
+      resets.forEach(function (y) { if (y[0] === day(x[1])) y[1].push(String(ids[i][0]).slice(RESET.length)); });
+    });
+  }
+  return { days: days.filter(function (d, i) { return typeof row[i] === 'number'; }), resets: resets };
 }
 
 // The leaderboard a game may see. First-years and second-years never see each other: a student gets only their own year
@@ -801,7 +841,7 @@ function played(v) {
   return t > 0 ? t : 0;
 }
 // For teachers: one student's page. save: their practice (as the game keeps it), quiz: their score for each quiz day
-// ('' none, 'started'), practice: [day, questions answered] for each day in the Practice tab up to today.
+// ('' none, 'started', 'reset'), practice: [day, questions answered] for each day in the Practice tab up to today.
 function profile(num) {
   var t = progressTab(num), r = rowOf(t, num), out = { ok: true, num: +num, save: null, look: null, last: 0, quiz: [], practice: [] };
   if (r) {
@@ -811,7 +851,7 @@ function profile(num) {
   }
   if (!isSecond(num)) {
     var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Summary'), q = rowOf(s, num);
-    if (q) out.quiz = s.getRange(q, 2, 1, quizDays().length).getValues()[0].map(function (v) { return typeof v === 'number' || v === 'started' ? v : ''; });
+    if (q) out.quiz = s.getRange(q, 2, 1, quizDays().length).getValues()[0].map(function (v) { return typeof v === 'number' || v === 'started' || v === 'reset' ? v : ''; });
   }
   var p = practiceTab(), k = rowOf(p, num), w = p.getLastColumn(), today = japanDate(0);
   if (k && w >= PDAY) {

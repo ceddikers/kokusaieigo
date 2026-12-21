@@ -196,7 +196,8 @@
     if(!r||!r.ok||typeof r.count!=='number')return;
     if(r.mail&&r.mail!==Store.get('mailrev.'+num))fetchMail();else popMail();
     const was=online+JSON.stringify(who);online=r.count;who=Array.isArray(r.who)?r.who.filter(x=>Array.isArray(x)&&C.validNumber(String(x[0]))):[];
-    if(typeof r.rev==='number'&&r.rev!==Sync.rev(num)&&Store.get('look.'+num)&&!playing()&&!root.querySelector('.creator'))return sync(false,true);
+    const undone=r.reset&&r.reset!==Store.get('resetrev.'+num); // a teacher has just reset one of this student's quizzes
+    if((undone||typeof r.rev==='number'&&r.rev!==Sync.rev(num))&&Store.get('look.'+num)&&!playing()&&!root.querySelector('.creator')){if(undone)Store.set('resetrev.'+num,r.reset);return sync(false,true)}
     if(was!==online+JSON.stringify(who)){const c=root.querySelector('.home .online');if(c){const n=onlineChip();c.replaceWith(n)}else if(root.querySelector('.online.board'))draw()}
   }
   setInterval(peek,20000);setTimeout(peek,2500);
@@ -502,7 +503,7 @@
   }
   // ---- teachers: every student who has signed up, the most recently active first, and one student's page. Only reads what
   // the games already send the Sheet, so the students see nothing of it. Playing now comes from peek (who), the rest from the Sheet.
-  const roll={rows:null,at:0,busy:false,error:false,year:'1',cls:'',by:'recent'},pupil={num:'',data:null,error:false};
+  const roll={rows:null,at:0,busy:false,error:false,year:'1',cls:'',by:'recent'},pupil={num:'',data:null,error:false,day:'',note:'',busy:false};
   async function seeRoll(force){
     if(roll.busy||!force&&roll.rows&&Date.now()-roll.at<60e3)return;
     roll.busy=true;roll.error=false;let r=null;try{r=await Store.post({act:'students',num},20000)}catch(e){}
@@ -528,10 +529,20 @@
     return el('div','board book classes roll',el('section','card',el('h1','',t('rollTitle')),el('p','soft',t('rollNote')),top,classes,list),button('exit',t('teachTitle'),()=>show(teach)));
   }
   async function openPupil(n){
-    n=String(n);pupil.num=n;pupil.data=null;pupil.error=false;show(pupilPage);let r=null;
+    n=String(n);Object.assign(pupil,{num:n,data:null,error:false,day:'',note:'',busy:false});show(pupilPage);let r=null;
     try{r=await Store.post({act:'profile',num,who:n},20000)}catch(e){}
     if(pupil.num!==n)return;if(r&&r.ok)pupil.data=r;else pupil.error=true;if(root.querySelector('.pupil'))draw();
   }
+  // takes one quiz away so the student can take it again. The Sheet keeps the old answers in Daily, marked 'reset'
+  async function resetQuiz(n,date,again){
+    const d=pupil.data;pupil.busy=true;again();let r=null;
+    try{r=await Store.post({act:'reset',num,who:n,date},20000)}catch(e){}
+    const ok=r&&r.ok;if(ok){d.quiz[C.days.indexOf(date)]='reset';roll.at=0}
+    if(pupil.data!==d)return;
+    pupil.busy=false;if(ok)pupil.day='';
+    pupil.note=ok?t('pResetDone',{d:md(date),n}):t(!r||r.retry?'classFail':r.error==='none'?'pResetNone':'pResetOld');again();
+  }
+  const md=d=>{const[,m,dd]=d.split('-');return +m+'/'+ +dd};
   function pupilPage(){
     const d=pupil.data,n=pupil.num,row=(roll.rows||[]).find(r=>String(r[0])===n),look=d&&d.look||row&&row[7];
     let s=null;try{s=d&&d.save?PracticeCore.load(JSON.parse(d.save)):null}catch(e){}
@@ -547,9 +558,21 @@
       const b=el('div','pbar'+(dd===today?' today':''),el('span','',c||''),el('div','pcol',bar),el('small','',+m+'/'+ +dy));b.title=dd+': '+c;return b}));
     const practice=el('section','pbox',el('h2','',t('pWeek')),days.length?[bars,el('p','soft',t('pWeekN',{n:week}))]:el('p','soft',t('pWeekNone')));
     // quiz scores, first-years only: each quiz day so far
-    const sofar=C.days.map((x,i)=>[x,d.quiz[i]]).filter(([x])=>x<=today),got=sofar.map(x=>x[1]).filter(v=>typeof v==='number');
-    const quiz=n[0]==='1'&&el('section','pbox',el('h2','',t('pQuiz'),got.length?el('small','',t('pQuizAvg',{n:Math.round(got.reduce((a,b)=>a+b,0)/got.length*10)/10})):null),
-      sofar.length?el('div','pquiz',sofar.map(([x,v])=>{const[,m,dy]=x.split('-'),c=el('span','pq '+(typeof v==='number'?(v>=12?'pass':'fail'):v==='started'?'started':'missed'),el('b','',typeof v==='number'?String(v):v==='started'?'…':'–'),el('small','',+m+'/'+ +dy));return c})):el('p','soft',t('pQuizNone')));
+    // a day with a quiz is a button: it asks, and a second tap resets it. Only this part is drawn again, so the page stays where it is
+    const quiz=n[0]==='1'&&el('section','pbox');
+    function fillQuiz(){
+      const sofar=C.days.map((x,i)=>[x,d.quiz[i]]).filter(([x])=>x<=today),got=sofar.map(x=>x[1]).filter(v=>typeof v==='number'),taken=v=>typeof v==='number'||v==='started';
+      const chip=([x,v])=>{const cls='pq '+(typeof v==='number'?(v>=12?'pass':'fail'):v==='started'?'started':'missed'),kids=[el('b','',typeof v==='number'?String(v):v==='started'?'…':'–'),el('small','',md(x))];
+        if(!taken(v))return el('span',cls,kids);
+        const b=button(cls+(pupil.day===x?' on':''),kids,()=>{if(pupil.busy)return;pupil.day=pupil.day===x?'':x;pupil.note='';fillQuiz()});b.setAttribute('aria-pressed',pupil.day===x);return b};
+      const no=button('mini',t('cancel'),()=>{pupil.day='';pupil.note='';fillQuiz()}),yes=button('mini sure',t(pupil.busy?'pResetting':'pReset'),()=>resetQuiz(n,pupil.day,fillQuiz));no.disabled=yes.disabled=pupil.busy;
+      const said=pupil.note&&el('p','pnote',pupil.note);if(said)said.setAttribute('role','status');
+      quiz.replaceChildren(...[el('h2','',t('pQuiz'),got.length?el('small','',t('pQuizAvg',{n:Math.round(got.reduce((a,b)=>a+b,0)/got.length*10)/10})):null),
+        sofar.length?el('div','pquiz',sofar.map(chip)):el('p','soft',t('pQuizNone')),
+        pupil.day?el('div','preset',el('p','',t('pResetAsk',{d:md(pupil.day),n})),el('div','',no,yes)):null,said||null,
+        !pupil.day&&!said&&sofar.some(x=>taken(x[1]))?el('p','soft',t('pResetHelp')):null].filter(Boolean));
+    }
+    if(quiz)fillQuiz();
     // the words they miss most in practice
     const byN=new Map(WORDS.map(w=>[String(w.n),w])),weak=s?Object.entries(s.words).filter(([w,v])=>v[2]>0&&byN.has(w)).sort((a,b)=>b[1][2]-a[1][2]||a[1][0]-b[1][0]).slice(0,6):[];
     const missed=el('section','pbox',el('h2','',t('pWeak')),weak.length?el('div','pweak',weak.map(([w,v])=>{const x=byN.get(w);return el('div','pw',el('b','',x.w),el('span','soft',PracticeCore.brief(x)),el('span','pn',t('pWeakN',{n:v[2]})),el('span','pst','★'.repeat(v[0])+'☆'.repeat(3-v[0])))})):el('p','soft',t(s?'pWeakNone':'pNoSave')));
@@ -622,13 +645,15 @@
     return el('ol','meanings',w.s.map(([p,m])=>el('li','',el('span','pos',POS[p][lang]),Object.assign(el('span','m',m),{lang:'ja'}))));
   }
   function question(date){
-    const q=Store.quiz(num,date),i=q.ans.length;
+    const q=Store.quiz(num,date);if(!q||!q.ans)return home(); // a teacher reset it while it was open
+    const i=q.ans.length;
     if(i>=q.qs.length)return result(date);
     const cur=q.qs[i],last=i===q.qs.length-1,w=word.get(cur.n),was=(q.undo||[])[i];
     // back: the last answer is taken off (and shown again on its question), as nothing is sent to the Sheet until the end
-    const back=i>0&&button('mini qback',t('prevQ'),()=>{const Q=Store.quiz(num,date);if(!Q||Q.done||Q.ans.length!==i)return show(question,date);(Q.undo=Q.undo||[])[i-1]=Q.ans.pop();Store.saveQuiz(num,date,Q);show(question,date)});
+    const back=i>0&&button('mini qback',t('prevQ'),()=>{const Q=Store.quiz(num,date);if(!Q||!Q.ans)return show(home);if(Q.done||Q.ans.length!==i)return show(question,date);(Q.undo=Q.undo||[])[i-1]=Q.ans.pop();Store.saveQuiz(num,date,Q);show(question,date)});
     const answer=a=>{
-      if(Store.quiz(num,date).ans.length!==i)return show(question,date); // already answered in another tab
+      const Q=Store.quiz(num,date);if(!Q||!Q.ans)return show(home); // a teacher reset it
+      if(Q.ans.length!==i)return show(question,date); // already answered in another tab
       q.ans.push(a);Sound.play('step',i);if(q.ans.length===q.qs.length)finish(date,q);
       Store.saveQuiz(num,date,q);show(q.done?result:question,date);
     };
@@ -695,7 +720,8 @@
   // a text with one number in it that can count up: the number gets its own box
   const tally=(k,v,n)=>{const[a,b]=t(k,{[v]:'\u0001'}).split('\u0001');return[a,el('span','tally',n.toLocaleString()),b]};
   function result(date){
-    const q=Store.quiz(num,date),miss=q.qs.map((c,i)=>[c,q.ans[i]]).filter(([c,a])=>!right(c,a));
+    const q=Store.quiz(num,date);if(!q||!q.qs)return home(); // a teacher reset it while it was on the screen
+    const miss=q.qs.map((c,i)=>[c,q.ans[i]]).filter(([c,a])=>!right(c,a));
     const sentLine=el('p','soft sent',t(!SHEET_URL?'noSheet':Store.waiting(q.id)?'saving':'saved'));if(SHEET_URL)sentLine.dataset.id=q.id;
     const stars=q.score>=12?3:q.score>=9?2:q.score>0?1:0;
     const page=el('div','result'+(q.score===q.qs.length?' perfect':''),spot(q.score===q.qs.length?'PERFECT':q.score>=9?'CLEAR':'FIGHT',heroCanvas(myLook(),'big-hero',q.score>=9&&'victory')),el('section','card center',el('div','stars',[0,1,2].map(k=>Scene.star(k<stars,''))),pop('h1','',t(q.score===q.qs.length?'perfect':q.score>=12?'great':q.score>=9?'good':'keep')),

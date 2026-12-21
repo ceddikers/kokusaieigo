@@ -44,7 +44,9 @@ const QuizCore=(()=>{
   }
   // Capitals, extra spaces, hyphens and full-width letters are forgiven. Spelling is not.
   const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s\-‐-―−ー_]+/g,'');
-  const typedRight=(w,s)=>[w.w,...(w.a||[])].some(a=>norm(a)===norm(s));
+  // The first letter is already on the screen, so some students type only the rest: "evice" for d_____ (device) is right too.
+  // Where more letters are shown (rec____), leaving out all the shown ones is also right.
+  const typedRight=(w,s)=>{const g=norm(s);return!!g&&[w.w,...(w.a||[])].some(a=>{const x=norm(a);return g===x||g===x.slice(1)||g===x.slice(w.h||1)})};
   // the letters shown as a hint: "d _ _ _ _ _"
   function slots(w){const h=w.h||1;let k=0;return[...w.w].map(c=>/[a-z]/i.test(c)?(k++<h?c:'_'):c)}
   const letters=w=>w.w.replace(/[^a-z]/gi,'').length;

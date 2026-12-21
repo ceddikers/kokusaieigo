@@ -28,6 +28,13 @@ ok('typing: capitals, spaces, full-width forgiven; spelling not',()=>{
   A(C.typedRight(by(1347),'muslim')&&C.typedRight(by(1399),'afterwards')&&C.typedRight(by(1399),'afterward')&&C.typedRight(by(1400),'on behalf of'))});
 ok('every listed word is accepted, and no meaning shows it',()=>W.forEach(w=>{
   A(C.typedRight(w,w.w));w.s.forEach(([,m])=>A(!m.toLowerCase().includes(w.w.toLowerCase()),w.w))}));
+ok('marking: the word without its first letter (it is on the screen) is right too, but only spelled correctly',()=>{
+  const d=W.find(w=>w.w==='device'),rec=by(455);
+  for(const s of['device','evice',' Evice '])A(C.typedRight(d,s),s);
+  for(const s of['vice','evise','evic','d','','devic','deevice'])A(!C.typedRight(d,s),s);
+  A.equal(rec.w,'recover');for(const s of['recover','ecover','over'])A(C.typedRight(rec,s),s);for(const s of['cover','ver','rec'])A(!C.typedRight(rec,s),s);
+  A(C.typedRight(by(887),'ending machine'));A(C.typedRight(by(1399),'fterwards'));
+  W.forEach(w=>{A(!C.typedRight(w,''),w.w);A(!C.typedRight(w,w.w[0]),w.w);A(C.typedRight(w,w.w.slice(1)),w.w)})});
 ok('hints',()=>{A.equal(C.slots(by(401)).join(''),'d_____');A.equal(C.slots(by(455)).join(''),'rec____');A.equal(C.slots(by(887)).join(''),'v______ _______')});
 ok('every text has its own name, and every name used in the code exists',()=>{
   const read=f=>fs.readFileSync(path.join(__dirname,'../js',f),'utf8'),src=read('i18n.js'),text=src.slice(0,src.indexOf('const POS')),keys=[...text.matchAll(/(?:^|[\s,{])(\w+):\[(?=['"])/g)].map(m=>m[1]);
@@ -143,6 +150,25 @@ ok('practice tab: each sync adds the questions answered since the last one to th
   A.equal(send({act:'profile',num:'1102',who:'1210'}).ok,false);A.equal(send({act:'profile',num:'0001',who:'0002'}).ok,false);
   A(send({act:'profile',num:'0001',who:'2101'}).ok);A.equal(send({act:'profile',num:'0001',who:'2101'}).quiz.length,0);
   clock.t=was});
+ok('a teacher resets a quiz: the old answers stay but count for nothing, and it can be taken again',()=>{
+  cache.clear();const day='2026-12-26',D=id=>tabs.Daily.c.find(r=>r[24]===id),rs=(o={})=>send({act:'reset',num:'0002',pin:'4826',who:'1207',date:day,...o});
+  A(send(st('1207','attempt-r001')).ok);A(send(fi('1207','attempt-r001',7)).ok);A.equal(cell(1207),7);
+  A.equal(rs().error,'pin','a teacher who never signed in');A(send({act:'register',num:'0002',pin:'4826'}).ok);
+  A.equal(rs({num:'1102',pin:undefined}).ok,false,'a student');A.equal(rs({pin:'0000'}).error,'pin');A.equal(rs({who:'1208'}).error,'none');
+  A.equal(rs({who:'2101'}).ok,false);A.equal(rs({who:'1225'}).ok,false);A.equal(rs({date:'2026-12-21'}).ok,false);A.equal(cell(1207),7);
+  const others=JSON.stringify(tabs.Summary.c.slice(2).filter(r=>r[0]!==1207)),rows=tabs.Daily.c.length;
+  A(rs().ok);A.equal(cell(1207),'reset');A.equal(tabs.Daily.c.length,rows);const old=D('reset attempt-r001');A.equal(old[4],'reset');A.equal(old[3],7);A(/reset by Ando/.test(old[7]));
+  A.equal(rs().error,'none','already reset');A.equal(JSON.stringify(tabs.Summary.c.slice(2).filter(r=>r[0]!==1207)),others);
+  A(send({act:'peek',num:'1207',idle:0}).reset);A(!send({act:'peek',num:'1208',idle:0}).reset);
+  const sync=send(sy('1207',0));A.deepEqual(JSON.parse(JSON.stringify(sync.resets)),[[day,['attempt-r001']]]);A(!sync.days.includes(day));
+  A.equal(send({act:'profile',num:'0002',pin:'4826',who:'1207'}).quiz[4],'reset');
+  // the phone sends the old attempt again: nothing changes
+  A(send(fi('1207','attempt-r001',15)).ok);A(send({...st('1207','attempt-r001'),late:true}).ok);A.equal(cell(1207),'reset');A.equal(tabs.Daily.c.length,rows);
+  A(!send(st('1207','attempt-r002')).taken);A.equal(cell(1207),'started');A.equal(send(sy('1207',0)).resets.length,0);
+  A(send(fi('1207','attempt-r002',13)).ok);A.equal(cell(1207),13);A(!/SECOND/.test(D('attempt-r002')[7]));A(send(st('1207','attempt-r003')).taken);
+  // the reset attempt is left out of the hardest words
+  cache.clear();const t1=send({act:'hard',num:'0002',pin:'4826',date:day}).takers[0];A(rs().ok);A.equal(send({act:'hard',num:'0002',pin:'4826',date:day}).takers[0],t1-1);
+  A(send(fi('1207','attempt-r004',12)).ok);A.equal(cell(1207),12)});
 ok('setup again: colours, totals and the Dashboard leave results, the leaderboard and the quiz check as they were',()=>{
   const before=JSON.stringify(tabs.Summary.c.slice(2)),b1=JSON.stringify(send({act:'board',num:'0001'}));cache.clear();
   G.setup();A.equal(JSON.stringify(tabs.Summary.c.slice(2)),before);A.equal(tabs.Summary.c[0][0],'Average');A(tabs.Dashboard);

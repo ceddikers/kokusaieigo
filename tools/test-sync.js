@@ -32,5 +32,13 @@ function device(bad){
     for(const d of all[n])A.equal((d.Store.get('outbox')||[]).length,0);
     const[a,b]=all[n].map(d=>P.load(d.Store.get('prac.'+n))),sheet=JSON.parse(tabs.Progress.c.find(x=>x[0]===+n)[9]);
     A.deepEqual(a.words,sheet.words,n+': first device and Sheet agree');A.deepEqual(b.words,sheet.words,n+': second device and Sheet agree')}
+  // a teacher resets a quiz: both devices open the day again, and a new attempt is never taken for the old one
+  {const send=m=>G.doPost({postData:{contents:JSON.stringify(m)}}),n=nums[0],date=Q.days[3],[x,y]=[device(0),device(0)],go=async d=>{clock+=6*60e3;return d.Sync.run(n,()=>false,999,false,true)};
+    const old=tabs.Daily.c.find(q=>String(q[0])===n&&G.day(q[1])===date)[24];x.Store.saveQuiz(n,date,{id:old,done:true,score:3,qs:[],ans:[]});
+    await go(y);A(y.Store.quiz(n,date).elsewhere);A(send({act:'register',num:'0001',pin:'4826'}).ok);A(send({act:'reset',num:'0001',pin:'4826',who:n,date}).ok);
+    A(await go(x));A(await go(y));A(!x.Store.quiz(n,date)&&!y.Store.quiz(n,date),'the day is open on both');A(x.Store.quiz(n,Q.days[4]),'other days stay done');
+    x.Store.saveQuiz(n,date,{id:'attempt-new1',qs:[],ans:[]});await go(x);A.equal(x.Store.quiz(n,date).id,'attempt-new1','started without a connection: it stays');
+    A(!send({act:'start',id:'attempt-new1',num:n,date,hour:9,late:true}).taken);A(send({act:'finish',id:'attempt-new1',num:n,date,hour:9,items:Array.from({length:15},()=>({w:'word',ok:true,a:'x'}))}).ok);
+    await go(x);await go(y);A.equal(x.Store.quiz(n,date).id,'attempt-new1');A(y.Store.quiz(n,date).elsewhere&&y.Store.quiz(n,date).fin);A.equal(tabs.Summary.c.find(q=>q[0]===+n)[4],15)}
   console.log('two devices, bad connection: all checks passed ('+rows.length+' quizzes)');
 })().catch(e=>{console.error(e);process.exit(1)});
