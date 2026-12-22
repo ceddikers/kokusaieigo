@@ -719,6 +719,11 @@ html:not(.land) .shop-grid{grid-auto-rows:6.5rem;height:13.5rem}html:not(.land) 
 .menu .two .raidgo{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;gap:0 .4rem;padding-inline:.6rem}.menu .two .raidgo .words{display:contents;font-size:1rem}.menu .two .main.raidgo .icon{width:1.5rem;height:1.5rem}.menu .two .raidgo .words small{grid-column:1/-1;font-size:.8rem;white-space:nowrap}.menu .two .makeup{font-size:.88rem;padding-inline:.6rem;column-gap:.4rem}.menu .two .makeup small{font-size:.93em}.menu .two .makeup .icon{width:1.4rem;height:1.4rem}
 .land:not(.squat) .menu .two .raidgo .words{font-size:1.3rem}.land:not(.squat) .menu .two .main.raidgo .icon{width:2rem;height:2rem}.land:not(.squat) .menu .two .raidgo .words small{font-size:.95rem}.land:not(.squat) .menu .two .makeup{font-size:1rem}.squat .menu .two .raidgo .words{font-size:.9rem}.squat .menu .two .main.raidgo .icon{width:1.3rem;height:1.3rem}.squat .menu .two .raidgo .words small{font-size:.82rem}
 .raidgo.soon{cursor:default}.raidgo.soon small{color:var(--gold)}
+/* the hint a tap on the locked button gives: a bubble over the row, pointing at it; taps go through it */
+.raidrow{position:relative}.raidhint{position:absolute;z-index:5;left:50%;bottom:calc(100% + .45rem);width:max-content;max-width:min(100%,26rem);margin:0;padding:.55rem 1rem .65rem;background:var(--gold);color:var(--ink);font-size:1rem;font-weight:900;line-height:1.4;text-align:center;text-wrap:balance;box-shadow:0 0 0 .19rem var(--ink);pointer-events:none;transform:translateX(-50%);animation:raidhint .22s ease-out}
+.raidhint:after{content:"";position:absolute;left:50%;top:100%;border:.6rem solid transparent;border-top-color:var(--gold);border-bottom:0;transform:translateX(-50%);filter:drop-shadow(0 .19rem 0 var(--ink))}
+.raidrow.two .raidhint:after{left:28%} /* with a make-up quiz beside it: at the boss's half */
+@keyframes raidhint{from{opacity:0;transform:translate(-50%,.5rem)}}
 .main.wintergo{--f:var(--f-cyan);color:var(--ink);text-shadow:none}
 .raidgo .words small{display:flex;align-items:center;gap:.6rem}.raidgo .rhp{flex:1;height:.5rem;background:var(--ink);box-shadow:0 0 0 .1rem #fff}.raidgo .rhp i{display:block;height:100%;background:#ff5b78}
 .gorow .newtag{position:absolute;top:-.5rem;right:-.2rem;z-index:3}

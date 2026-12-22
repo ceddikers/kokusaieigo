@@ -53,20 +53,23 @@ const Raid=(()=>{
     // the chip in the corner: how many are fighting, and what that gives. In the camp: what it would give with this student too
     let crewWas=0;const together=()=>mates.size+1,crew=()=>{const n=together(),p=Math.round(100*(R.raidCrew(n)-1));put(here.lastChild,on?t('raidCrew',{n,p}):t(mates.size?'raidHere':'raidHere0',{n:mates.size,p}));flag(here,'some',on||mates.size);
       if(on&&crewWas&&n>crewWas){Sound.play('sparkle');if(!still){here.classList.remove('up');void here.offsetWidth;here.classList.add('up')}}crewWas=on?n:0};
-    // ---- the class's room. A student in a fight writes who (number, look, how fast they swing) and act (what they just did, all their damage so
+    // ---- the class's room. A student in a fight writes who (a code, look, how fast they swing) and act (what they just did, all their damage so
     // far, and what is wrong with them: i ice, d down, r reading a missed answer). Plain swings are not sent: every screen plays them by itself
+    // The code stands for the student number, which never goes to Firebase itself: the classmates' screens know who is in the class and find the one it fits
+    const codeOf=n=>{let a=0x9e3779b1,b=0x5f356495;for(const c of'eigo-raid-2026-'+n){const k=c.charCodeAt(0);a=Math.imul(a^k,2654435761);b=Math.imul(b^k,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(a>>>0).toString(36)+(b>>>0).toString(36)};
+    const codes=new Map(),numOf=code=>{if(!codes.has(cls+'00'))for(let i=0;i<100;i++){const n=cls+String(i).padStart(2,'0');codes.set(n,1);codes.set(codeOf(n),n)}const n=codes.get(String(code));return typeof n==='string'?n:''};
     const mates=new Map(),ahead={};let room=null,roomOf='',unhear=null,joinAt=0,told=0,said=[],seq=0,trouble_='';
     function join(){
       if(roomOf!==cls)leave();if(room||typeof Live==='undefined'||raidOver()||Date.now()-joinAt<30e3)return;joinAt=Date.now();const want=roomOf=cls;
       Live.online().then(ok=>{if(!ok||over||roomOf!==want||room)return;room=Live.cloud('raid-'+want);unhear=room.on(heard);for(const[i,v]of room.all())if(v.who)heard(i,'who',v.who);if(on)hello()}).catch(()=>{})}
     function leave(){if(unhear)unhear();if(room)room.close();room=unhear=null;roomOf='';joinAt=0;mates.clear();for(const n in ahead)delete ahead[n]}
-    const hello=()=>{if(!room||teacher)return;told=0;said=[];room.set('act',{s:++seq,k:[],t:R.raidSum(s).dmg,m:''});room.set('who',{n:me,l:P.look,w:R.swing(s)})},bye=()=>{if(!room||teacher)return;tell(true);room.set('who',null);room.set('act',null)};
+    const hello=()=>{if(!room||teacher)return;told=0;said=[];room.set('act',{s:++seq,k:[],t:R.raidSum(s).dmg,m:''});room.set('who',{n:codeOf(me),l:P.look,w:R.swing(s)})},bye=()=>{if(!room||teacher)return;tell(true);room.set('who',null);room.set('act',null)};
     // sends what happened since the last time: at once when something did (at most twice a second), else every three seconds
     function tell(now){if(!room||teacher||!on&&!now)return;const m=ice?'i':down?'d':rest()?'r':'',gap=Date.now()-told;if(!now&&gap<(said.length||m!==trouble_?500:3000))return;told=Date.now();trouble_=m;room.set('act',{s:++seq,k:said.splice(0,8),t:R.raidSum(s).dmg,m});said=[]}
     const say_=k=>{if(on&&said.length<8)said.push(k)};
     function heard(id,part,v){
       const c=mates.get(id);if(part===null||part==='who'&&!v)return c&&go(c,id);
-      if(part==='who'){const n=String(v.n);if(!pupil(n)||classOf(n)!==cls||n===me)return;const look=cleanLook(v.l),w=Math.max(6,Math.min(40,+v.w||20));if(c&&c.num===n){if(JSON.stringify(c.look)!==JSON.stringify(look)){c.look=look;c.pics={}}c.w=w;return}
+      if(part==='who'){const n=numOf(v.n);if(!pupil(n)||classOf(n)!==cls||n===me)return;const look=cleanLook(v.l),w=Math.max(6,Math.min(40,+v.w||20));if(c&&c.num===n){if(JSON.stringify(c.look)!==JSON.stringify(look)){c.look=look;c.pics={}}c.w=w;return}
         for(const[i,x]of mates)if(x.num===n||i===id)go(x,i,true);const used=new Set([...mates.values()].map(x=>x.seat)),seat=SEATS.findIndex((_,i)=>!used.has(i));if(seat<0)return;const[x,y]=SEATS[seat];
         mates.set(id,{id,num:n,look,w,seat,x,y,pics:{},seed:seat*37%90,lag:Math.round((1-x/190)*8),act:null,in:-1,owe:0,next:T+20+seat*3%w,todo:[],m:'',s:0});looks[n]=looks[n]||look;order();const a=room.all().get(id);if(a&&a.act)told_(mates.get(id),a.act,true);return}
       if(part==='act'&&v&&c)told_(c,v,false)}
