@@ -132,7 +132,7 @@ const TEXT={
  prefClock:['Practice clock','れんしゅうの時計'],clockOn:['Normal','ふつう'],clockSlow:['Slower','ゆっくり'],clockOff:['No clock','なし'],clockNote:['Slower gives twice the time. With no clock, take as long as you need.','「ゆっくり」は時間が2倍。「なし」は時間制限なしです。'],
  prefAuto:['Read the word aloud after each answer','答えたあとに単語を読み上げる'],prefTry:['Try it','聞いてみる'],prefDone:['Done','とじる'],prefNoVoice:['This device cannot read words aloud.','この端末では読み上げが使えません。'],
  hear:['Hear “{x}”','「{x}」を聞く'],practiseThem:['Practise them','れんしゅうする'],practiseMine:['Practise these {n} words','この{n}語をれんしゅう'],focusN:['My mistakes: {n} words','まちがえた単語：{n}語'],allWords:['All words','すべての単語へ'],
- shopHave:['Yours','持っている'],shopWearing:['Wearing','着ている'],tourHelp:['How to play','あそびかた'],shopRare:['Super rare','超レア'],
+ shopHave:['Yours','持っている'],shopWorlds:['Worlds','セット'],shopOf:['{n} of 6','{n}/6'],shopWorldHint:['Tap one to try on the whole costume!','タップしてまるごと試着しよう！'],shopPieceHint:['Tap a piece to buy it!','買いたい物をタップ！'],shopWearAll:['Wear it all','全部着る'],shopWearing:['Wearing','着ている'],tourHelp:['How to play','あそびかた'],shopRare:['Super rare','超レア'],
  quizRight:['{n} right × {g} gold','{n}問正解 × {g}ゴールド'],quizBonus:['High score bonus +{g}','高得点ボーナス +{g}'],
  quizGold:['+{g} gold for the shop and practice','ショップと練習で使えるゴールド +{g}'],quizStreak:['{n} days in a row! Gold ×{x}','{n}日連続！ ゴールド×{x}'],quizHigh:['Great score! Double gold for the next {d} monsters','高得点！ 次のモンスター{d}匹はゴールド2倍'],quizPerfect:['Perfect! Double gold for the next {d} monsters','満点！ 次のモンスター{d}匹はゴールド2倍'],quizTomorrow:['Come back tomorrow for gold ×{x}','明日も受けるとゴールド×{x}'],
  perfect:['Perfect!','満点！'],great:['Excellent!','すばらしい！'],good:['Good work!','よくできました！'],keep:['Good try! Review these words.','おつかれさま！ 間違えた単語を復習しよう。'],

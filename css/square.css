@@ -245,8 +245,8 @@
 @media (max-width:350px){.hm-move{grid-template-columns:repeat(4,2.4rem) 1fr 1fr;gap:.3rem}.hm-move .plain{font-size:.8rem}}
 @media (min-height:481px){.land .sq-pick.sq-rooms{flex-direction:column;gap:1.4rem}}
 /* the kinds of things for a room, as small pictures: one tap instead of many arrows */
-.hm-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.25rem;margin-bottom:.45rem}
-.hm-tab{position:relative;height:2.5rem;padding:.25rem;border:0;background:#26367c;display:flex;align-items:center;justify-content:center;clip-path:none;touch-action:manipulation}
+.hm-tabs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.2rem;margin-bottom:.45rem}
+.hm-tab{position:relative;height:2.5rem;padding:.2rem;border:0;background:#26367c;display:flex;align-items:center;justify-content:center;clip-path:none;touch-action:manipulation}
 .hm-tab canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.hm-tab.on{background:#ffd94a}.hm-tab:active{transform:translateY(.12rem)}
 @media (hover:hover){.hm-tab:hover{filter:brightness(1.2)}}
 /* laptops and tablets lying down: the menu stands beside the room, with twelve things on a page (js/home.js, SIDE) */
@@ -255,3 +255,10 @@
   .hm .hm-items{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,1fr);height:min(30rem,calc(100vh - 14.5rem));gap:.5rem}.hm .hm-item{height:auto;min-height:0;font-size:.875rem}.hm .hm-item canvas:not(.icon){flex:1;min-height:0;height:auto}
   .hm .hm-tab{height:2.75rem}.hm-item>.newtag{font-size:.7rem}
 }
+/* the ten worlds: a shelf of their own, and the colour button for a chosen thing */
+.hm-acts.three{grid-template-columns:repeat(3,minmax(0,1fr))}.hm-acts.three .sq-act{min-width:0;padding-inline:.2rem;gap:.25rem;letter-spacing:-.01em}.hm-acts.three .sq-act .icon{width:1.5rem;height:1.5rem}.hm-acts .sq-act.on{--f:var(--f-cyan);color:var(--ink)}
+.hm-world{display:flex;flex-direction:column;align-items:center;line-height:1.1;white-space:nowrap}.hm-row .hm-world{font-size:1.05rem}.hm-world small{font-size:.72rem;font-weight:800;color:#ffd94a}
+.hm-low{display:flex;flex-direction:column;justify-content:center}
+.hm-end{display:grid;gap:.5rem;align-items:stretch}.hm-end.one{grid-template-columns:1fr}.hm-low .hm-end .main{width:100%}
+.hm-dye{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:3.125rem;font-size:1rem}.hm-dye i{flex:none;width:1.5rem;height:1.5rem;border:.16rem solid #fff;box-shadow:0 0 0 .1rem #0c1335}
+@media (max-width:350px){.hm-tabs{gap:.12rem}.hm-tab{padding:.12rem}.hm-acts.three .sq-act{font-size:.8rem}}

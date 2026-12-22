@@ -21,6 +21,8 @@
   // an unbroken line through points given as [t,d]
   const line=(K,pts,col)=>{const m=new Map();for(let i=0;i+1<pts.length;i++)for(let j=0;j<=12;j++){const q=j/12,[x,y]=at(K,pts[i][0]+(pts[i+1][0]-pts[i][0])*q,pts[i][1]+(pts[i+1][1]-pts[i][1])*q);m.set(x+','+y,[x,y,col])}return[...m.values()]};
 
+  WARDROBE.armTools={plot,slim,beat,at,star,line,inside,cyc}; // js/wear/weapons3.js uses them too
+
   const x_=v=>v+20;
   // how far (t,d) lies from the two sides of a lightning sign, or nothing outside it
   const BOLT=[[8.4,-3.4],[8.4,1.6],[14.2,-.2],[14.2,4.6],[25.6,-1.2],[17.2,-.4],[17.2,-4.4]],boltEdge=(t,d)=>{const x=[];for(let i=0;i<7;i++){const a=BOLT[i],b=BOLT[(i+1)%7];if(a[0]>t!==b[0]>t)x.push(a[1]+(t-a[0])/(b[0]-a[0])*(b[1]-a[1]))}x.sort((p,q)=>p-q);for(let i=0;i+1<x.length;i+=2)if(d>=x[i]-.25&&d<=x[i+1]+.25)return[d-x[i],x[i+1]-d];return null};

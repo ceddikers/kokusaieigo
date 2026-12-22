@@ -240,8 +240,10 @@
 
   // the shop: pieces bought with practice gold. They show in My look only once bought; free and study pieces are in My look.
   // A tap tries it on; only the big button spends gold. Like the creator, the choices are paged so the screen never scrolls.
+  const NEWEST='open2'; // change this when new things come: the tags on the home screen show again
   const SHOP_PARTS=['pet','outfit','hat','face','back','weapon'];
-  function shop(tab='pet',trying=null){
+  // The ten worlds (WORLDS in js/unlocks.js) are shown as whole costumes: world is '' for the list of them, or the one that is open.
+  function shop(tab='pet',trying=null,world=null){
     {const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return home()}
     const load=()=>PracticeCore.load(Store.get('prac.'+num)),put=f=>{const v=load(),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r};
     let look=myLook(),page=null,cap=8;const me=heroCanvas(look,'big-hero'),tabs=el('div','tabs'),grid=el('div','grid'),act=el('div','shop-act'),purse=el('b','');
@@ -250,24 +252,33 @@
     const has=u=>teacher()||!lockOn(u.part,u.key,got()),price=u=>PracticeCore.shopPrice(u.by[1]),fmt=n=>n.toLocaleString();
     const cells=()=>{const g=getComputedStyle(grid),rh=parseFloat(g.gridAutoRows),gap=parseFloat(g.rowGap)||0,h=grid.clientHeight;return h&&rh?Math.max(2,Math.floor((h+gap+1)/(rh+gap)))*4:cap};
     const wearing=u=>look[u.part]===u.key;
+    const worldOf=k=>UNLOCKS.filter(u=>u.world===k),costume=(k,l=look)=>({...l,...Object.fromEntries(worldOf(k).map(u=>[u.part,u.key]))}),dress=()=>me.wear(trying?{...look,[trying.part]:trying.key}:world?costume(world):look);
+    const worlds=button('sqgo worldgo',[icon('star'),el('span','',t('shopWorlds'))],()=>{world=world===null?'':null;page=null;trying=null;dress();fill()});
     // the new collection: a tag on each piece the first time its page is open, and a dot on the tabs that still have some to see
-    const id=u=>u.part+':'+u.key,before=new Set(Store.get('sawshop.'+num)||[]),seen=new Set([...before,'open']),isNew=u=>!!u.fresh&&!has(u)&&!seen.has(id(u));
+    const id=u=>u.part+':'+u.key,before=new Set(Store.get('sawshop.'+num)||[]),seen=new Set([...before,NEWEST]),isNew=u=>!!u.fresh&&!has(u)&&!seen.has(id(u));
     function fill(){
-      view=()=>shop(tab,trying);purse.textContent=fmt(load().gold);
-      const part=LOOK_PARTS.find(p=>p.key===tab),all=items(tab).filter(u=>part.list.includes(u.key)),many=all.length>cap,per=cap-1,pages=many?Math.ceil(all.length/per):1;
+      view=()=>shop(tab,trying,world);if(trying||world)dress();purse.textContent=fmt(load().gold);
+      const part=world===null?LOOK_PARTS.find(p=>p.key===tab):{thumb:'gear'},all=world===null?items(tab).filter(u=>part.list.includes(u.key)):world?worldOf(world):WORLDS,many=all.length>cap-(world?1:0),per=cap-1,pages=many?Math.ceil(all.length/per):1;
       if(page===null)page=many?Math.floor(Math.max(0,all.indexOf(trying))/per):0;page%=pages;
       grid.className='grid shop-grid '+part.thumb;
-      const shown=many?all.slice(page*per,page*per+per):all;for(const u of shown)if(u.fresh)seen.add(id(u));Store.set('sawshop.'+num,[...seen]);
-      tabs.replaceChildren(...SHOP_PARTS.map(k=>{const b=button('tab'+(k===tab?' on':''),t('part_'+k),()=>{tab=k;page=null;trying=null;me.wear(look);fill()});b.setAttribute('aria-pressed',k===tab);if(items(k).some(isNew))b.append(el('i','newdot'));return b}));
-      grid.replaceChildren(...shown.map(u=>{
-        const mine=has(u),on=trying===u,b=button('pick'+(on?' on':'')+(mine?' owned':'')+(u.by[0]==='gold'?'':' earn')+(u.rare?' rare':''),'',()=>{trying=on?null:u;me.wear(trying?{...look,[u.part]:u.key}:look);fill()});
+      const shown=many?all.slice(page*per,page*per+per):all,anyNew=UNLOCKS.some(u=>u.world&&isNew(u));for(const u of shown)if(u.fresh)seen.add(id(u));Store.set('sawshop.'+num,[...seen]);
+      tabs.replaceChildren(...SHOP_PARTS.map(k=>{const b=button('tab'+(k===tab?' on':''),t('part_'+k),()=>{tab=k;page=null;trying=null;world=null;me.wear(look);fill()});b.classList.toggle('on',k===tab&&world===null);b.setAttribute('aria-pressed',k===tab&&world===null);if(items(k).some(isNew))b.append(el('i','newdot'));return b}));
+      worlds.classList.toggle('on',world!==null);worlds.setAttribute('aria-pressed',world!==null);worlds.querySelector('.newtag')?.remove();if(anyNew&&world===null)worlds.append(el('b','newtag',t('newTag')));
+      const back=world?[button('pick more',[el('span','','‹ '+t('shopWorlds'))],()=>{page=Math.floor(WORLDS.findIndex(w=>w.key===world)/(WORLDS.length>cap?cap-1:99));world='';trying=null;me.wear(look);fill()})]:[];
+      grid.replaceChildren(...back,...shown.map(u=>{
+        if(world===''){ // one of the ten worlds: the whole costume
+          const l=worldOf(u.key),n=l.filter(has).length,b=button('pick costume'+(n===6?' owned':''),'',()=>{world=u.key;page=null;dress();fill();me.play('victory')}),c=el('canvas','hero');heroPaint(c,{...costume(u.key),pet:'none'},{},'gear');heroTrim(c);c.setAttribute('aria-hidden','true');
+          b.append(c,nameSpan(u.name[lang]),el('small',n===6?'have':'how',t('shopOf',{n})));if(l.some(isNew))b.append(el('i','newdot'));return b}
+        const part=LOOK_PARTS.find(p=>p.key===u.part);
+        const mine=has(u),on=trying===u,b=button('pick'+(on?' on':'')+(mine?' owned':'')+(u.by[0]==='gold'?'':' earn')+(u.rare?' rare':''),'',()=>{trying=on?null:u;dress();fill()});
         const c=el('canvas','hero');heroPaint(c,{...look,[u.part]:u.key},{},part.thumb);c.setAttribute('aria-hidden','true');
         const tag=mine?el('small','have',t(wearing(u)?'shopWearing':'shopHave')):u.by[0]==='gold'?el('small','cost',icon('gold'),fmt(price(u))):el('small','how',howTo(u));
         b.append(c,nameSpan(u.name[lang]),tag);if(u.rare)b.append(el('i','rare-tag','★'),el('i','rare-shine'));if(u.rare)b.setAttribute('aria-label',t('shopRare')+': '+u.name[lang]);if(u.fresh&&!mine&&!before.has(id(u)))b.append(el('b','newtag',t('newTag')));b.setAttribute('aria-pressed',on);return b}),
         ...(many?[Object.assign(button('pick more',[el('b','',(page+1)+' / '+pages),el('span','',t('more')),all.some(isNew)&&el('i','newdot')].filter(Boolean),()=>{page++;fill()}),{style:'grid-area:'+cap/4+'/4'})]:[]));
       // the big button: buy what is tried on, wear it, or go home
       const u=trying,gold=load().gold;let main;note.textContent='';note.className='shop-note';
-      if(!u)main=button('main',t('shopDone'),()=>show(home));
+      if(!u&&world){const l=worldOf(world);note.textContent=t('shopPieceHint');if(l.every(has)&&!l.every(wearing)){note.textContent='';main=button('main',t('shopWearAll'),()=>{look=costume(world);Store.set('look.'+num,look);sync(true,true);Sound.play('gear');me.wear(look);me.play('victory');fill()})}else main=button('main',t('shopDone'),()=>show(home))}
+      else if(!u){if(world==='')note.textContent=t('shopWorldHint');main=button('main',t('shopDone'),()=>show(home))}
       else if(has(u))main=wearing(u)?button('main',t('shopDone'),()=>show(home)):button('main',t('shopWear',{x:u.name[lang]}),()=>{look={...look,[u.part]:u.key};Store.set('look.'+num,look);sync(true,true);me.wear(look);me.play('victory');fill()});
       else if(u.by[0]!=='gold'){main=button('main',t('shopEarn'),()=>{});main.disabled=true;note.textContent=t('shopHow',{x:howTo(u)})}
       else{const c=price(u);main=button('main buy-btn',[icon('gold'),el('span','',t('shopBuy',{n:fmt(c)}))],()=>{
@@ -277,7 +288,7 @@
       act.replaceChildren(note,main);
     }
     fill();new ResizeObserver(()=>{const c=cells();if(c!==cap){cap=c;page=null;fill()}}).observe(grid);
-    return el('div','creator card wear-shop',spot('SHOP',me,coins,button('plain small-btn',t('shopBack'),()=>show(home))),el('div','',pop('h1','',t('shop')),tabs,grid,act));
+    return el('div','creator card wear-shop',spot('SHOP',me,coins,worlds,button('plain small-btn',t('shopBack'),()=>show(home))),el('div','',pop('h1','',t('shop')),tabs,grid,act));
   }
 
   const chevrons=()=>{const c=el('span','go',el('i'),el('i'),el('i'));c.setAttribute('aria-hidden','true');return c};
@@ -321,8 +332,8 @@
     const locked=quizFirst(date,q),shut=b=>{if(locked){b.disabled=true;b.classList.add('locked');const i=b.querySelector('.icon');if(i)i.replaceWith(icon('lock'));const sm=b.querySelector(':scope>small');if(sm)sm.remove()}return b};
     // the big button is what to do now: the quiz first, then practice
     let soon=null;if(go){go.dataset.tour='quiz';soon=shut(tile('atk',t('practice'),practise,t('practiceRange',{r:pr})));soon.dataset.tour='practice'}else{go=big('atk',t('practice'),t(two?'practiceRange':'practiceWords',{r:pr}),practise);go.dataset.tour='practice'}
-    const mark=(b,k)=>{b.dataset.tour=k;return b},fresh=k=>!locked&&!Store.get(k+num)&&el('b','newtag',t('newTag')); // until the shop has been opened once since the new collection came
-    return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),questChip,shut(button('sqgo shopgo',[icon('bag'),el('span','',t('shop')),fresh('sawshop.')].filter(Boolean),()=>show(shop))),shut(button('sqgo',[icon('home'),el('span','',t('squareGo'))],square))),badge(),
+    const mark=(b,k)=>{b.dataset.tour=k;return b},fresh=k=>!locked&&!(Store.get(k+num)||[]).includes(NEWEST)&&el('b','newtag',t('newTag')); // until the shop (or the square, for the rooms) has been opened once since the newest things came
+    return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),questChip,shut(button('sqgo shopgo',[icon('bag'),el('span','',t('shop')),fresh('sawshop.')].filter(Boolean),()=>show(shop))),shut(button('sqgo',[icon('home'),el('span','',t('squareGo')),fresh('sawroom.')].filter(Boolean),square))),badge(),
       el('div','menu',note,teacher()?button('mini teach',t('teachTools'),()=>show(teach)):locked&&msg==='about'?el('p','tag lock',t('quizFirst')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,late,
         el('div','tiles',soon||seen,
           mark(shut(tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()},num);show(board)})),'ranks'),
@@ -346,10 +357,11 @@
   // ---- the village square: meeting others live through Firebase (js/live.js). Its files load the first time it is opened.
   // Only the nickname, look, mastered words and stage go out, never the student number. Gold is practice gold; nickname and room
   // are kept in the practice save (sq), so they follow the student to other devices.
-  const SQ_JS=['live','square-art','sled','square','lobby','snowfight','tug','room-more','room/patterns','room/furniture','room/decor','room/patterns2','room/rugs2','room/furniture2','room/lights2','room/decor2','room/wallart2','home','reversi','fishing'];let sqReady=null,sqOpen=false,sqYear=1;
+  const SQ_JS=['live','square-art','sled','square','lobby','snowfight','tug','room-more','room/patterns','room/furniture','room/decor','room/patterns2','room/rugs2','room/furniture2','room/lights2','room/decor2','room/wallart2','room/patterns3','room/rugs3','room/furniture3','room/lights3','room/decor3','room/wallart3','room/hang','room/small','room/air','home','reversi','fishing'];let sqReady=null,sqOpen=false,sqYear=1;
   function squareFiles(){
     const add=(tag,o)=>new Promise((ok,no)=>{const e=Object.assign(document.createElement(tag),o);e.onload=ok;e.onerror=no;document.head.append(e)});
-    return sqReady||(sqReady=(async()=>{await add('link',{rel:'stylesheet',href:'css/square.css'});for(const f of SQ_JS)await add('script',{src:'js/'+f+'.js'})})().catch(e=>{sqReady=null;throw e}));
+    return sqReady||(sqReady=(async()=>{for(const f of SQ_JS)document.head.append(Object.assign(document.createElement('link'),{rel:'preload',as:'script',href:'js/'+f+'.js'})); // all on their way at once; they still run in order
+      await add('link',{rel:'stylesheet',href:'css/square.css'});for(const f of SQ_JS)await add('script',{src:'js/'+f+'.js'})})().catch(e=>{sqReady=null;throw e}));
   }
   async function square(){
     {const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return show(home)}
@@ -357,9 +369,12 @@
     let ok=false;try{await squareFiles();ok=await Live.online()}catch(e){ok=false}
     if(b){b.disabled=false;b.classList.remove('wait')}
     if(!ok||num!==n){sqOpen=false;if(num===n&&root.querySelector('.home'))root.querySelector('.menu').prepend(pop('p','bad',t('squareOff')));return}
+    Store.set('sawroom.'+n,[...new Set([...Store.get('sawroom.'+n)||[],NEWEST])]);
     const box=el('div','sq-host'),load=()=>PracticeCore.load(Store.get('prac.'+n)),put=f=>{const v=load();f(v);v.at=Date.now();Store.set('prac.'+n,v);Practice.reset()};
     const keep=o=>put(v=>{v.sq={...v.sq,...o,at:Date.now()}}),first=load().sq;
-    const room={data:{own:Array.isArray(first.own)?first.own.slice():[],use:HomeCore.tidy(first.use)},save(){keep({own:room.data.own.slice(),use:{...room.data.use}})},saw:()=>Store.get('sawroom.'+n)||[],see:l=>Store.set('sawroom.'+n,l),
+    const room={data:{own:Array.isArray(first.own)?first.own.slice():[],use:HomeCore.tidy(first.use)},save(){keep({own:room.data.own.slice(),use:{...room.data.use}})},saw:()=>Store.get('sawroom.'+n)||[],see:l=>Store.set('sawroom.'+n,[...new Set([...l,NEWEST])]),
+      pets:()=>UNLOCKS.filter(u=>u.part==='pet'&&(teacher()||!lockOn('pet',u.key,progress()))).map(u=>u.key), // the pets from the shop can live in the room
+     
       purse:{gold:()=>load().gold,spend:x=>put(v=>{const c=Math.min(v.gold,x);v.gold-=c;v.spent+=c}),earn:x=>put(v=>{v.gold+=x})}};
     // the words of the student's next quiz, the same as practice
     const[lo,hi]=rangeOf(n,now().date),pool=WORDS.filter(w=>w.n>=lo&&w.n<=hi);

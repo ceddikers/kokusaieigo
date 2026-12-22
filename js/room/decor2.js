@@ -15,6 +15,7 @@
   // a five-pointed star, r pixels from the middle to a point
   const star=(cx,cy,r,f)=>{const P=Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;return[cx+Math.cos(a)*q,cy+Math.sin(a)*q]});return poly(P,f)};
   const heart=['.XX.XX.','XXXXXXX','XXXXXXX','.XXXXX.','..XXX..','...X...'];
+  HOME_MORE.deco={fill,scan,inside,poly,twinkle,star,heart}; // js/room/decor3.js, wallart3.js and small.js use them too
 
   // a gumball machine: a glass globe packed with sweets on a red stand
   A.gumball=[42,74,(S,X,G,room,K)=>{

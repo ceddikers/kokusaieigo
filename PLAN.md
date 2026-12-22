@@ -604,3 +604,16 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - NEW! tags mark new things until they have been looked at, on this device only (`eigo.sawshop.<number>`, `eigo.sawroom.<number>`).
 - Looks and rooms are saved by name as before, so the Sheet script did not change (version 21).
 - Checks: `node tools/shop-sheet.js` and `node tools/room-sheet.js` draw every piece on a sheet; `node tools/wardrobe/check.js 1/8` to `8/8`, run side by side, wears every piece in every pose.
+
+## 12/22: the ten worlds (60 more pieces, 114 more things for rooms)
+
+- **Ten worlds** (`WORLDS` in js/unlocks.js, `HOME_WORLDS` in js/home.js): Sweets café, Spooky mansion, Dinosaur jungle, Retro game, New Year shrine, Ice palace, Music stage, Fairy forest, Sky railway, Sun palace. Each has six pieces to wear (one for every part) and nine things for the room (one of every kind but friends). Locked prices; the café is cheap, the Sun palace is the dearest thing in the game.
+- **Shop:** the yellow Worlds button shows whole costumes. A tap puts the whole costume on to look at; then each piece is bought by itself.
+- **Rooms:** a Worlds button shows the nine things of one world together. Five or more things from one world change the air of the room (`HOME_MORE.air` in js/room/air.js: snow, petals, notes, fireflies…).
+- **New kinds of things:** Ceiling (`hang`) and Small things (`small`), which can stand on the furniture and move along with it. Up to 36 things in a room (`MAX_PUT`).
+- **Colour:** every thing but friends can be shown in 7 more colours, free (`HOME_MORE.dye`). Saved as a fifth number behind the thing's place.
+- **Friends:** pets bought in the shop can live in the room (`p-` and the pet's name) and stroll about. The 14 great monsters from the fights can be bought as friends, at full size.
+- The menu keeps its height whatever it shows, so the room never moves.
+- Saved in the same place and way as before: the Sheet script did not change (version 21), nor did the Firebase rules (a full room is well under the 3,000 letters they allow).
+- Drawings: js/wear/outfits5, hats4, faces3, backs4, weapons3; js/pets/g, h; js/room/patterns3, rugs3, furniture3, lights3, decor3, wallart3, hang, small.
+- When more things come: give them `fresh:1` (shop) or put them in `HOME_FRESH` (rooms), and change `NEWEST` in js/app.js so the NEW! tags on the home screen show again.

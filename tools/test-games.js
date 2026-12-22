@@ -23,6 +23,15 @@ ok('rooms: things go anywhere, each once, up to a limit; old rooms keep their th
   A.deepEqual(r.put,[['sofa',96,.97,-1],['clock',0,.3,1]],'clamped, once each, only things that stand or hang');
   const many=HOME_SLOTS.flatMap(s=>s.items.map(i=>[i[0],0,.5,1]));A.equal(H.tidy({put:many}).put.length,H.MAX_PUT);
   A.deepEqual(H.tidy(H.tidy(old)),H.tidy(old),'tidy twice is the same');A(JSON.stringify(H.tidy({put:many})).length<1500,'fits the square easily')});
+ok('rooms: ceiling things hang, small things stand on furniture, colours are kept, the ten worlds are whole',()=>{
+  const{HOME_WORLDS:W}=require('../js/home.js');A(H.isHung('chandelier')&&!H.onWall('chandelier')&&H.placeable('parfait'));
+  const r=H.tidy({put:[['chandelier',10,.7,-1],['parfait',0,-.3,1],['teaset',0,-5,1],['sofa',0,-.3,1,3],['clock',0,.5,1,99],['fox',0,.5,1,2],['p-cat',0,.5,1]]});
+  A.deepEqual(r.put,[['chandelier',10,0,1],['parfait',0,-.3,1],['teaset',0,-.6,1],['sofa',0,.04,1,3],['clock',0,.5,1],['fox',0,.5,1]],'a colour only for things, and no shop pets where there are none');A.deepEqual(H.tidy(r),r);
+  globalThis.PETS={cat:{}};A.deepEqual(H.tidy({put:[['p-cat',0,.5,-1],['p-dog',0,.5,1],['p-constructor',0,.5,1]]}).put,[['p-cat',0,.5,-1]]);A(H.has({own:[],pets:()=>['cat']},'p-cat')&&!H.has({own:[]},'p-cat'));A(!H.buy({own:[]},'p-cat',{gold:()=>1e9,spend(){}}),'pets are only sold in the shop');delete globalThis.PETS;
+  A(!H.tidy({wall:'sky',bed:'kotatsu'}).put.some(p=>H.isHung(p[0])||H.slotOf(p[0]).key==='small'),'old rooms get nothing they did not have');
+  const kinds=HOME_SLOTS.map(s=>s.key).filter(k=>k!=='pet').sort();A.equal(Object.keys(W).length,10);for(const w in W){A.deepEqual(Object.keys(W[w]).sort(),kinds,w);for(const q in W[w])A.equal(H.slotOf(W[w][q][0]).key,q)}
+  const five={wall:W.ice.wall[0],floor:W.ice.floor[0],rug:'round',put:['light','decor'].map(q=>[W.ice[q][0],0,.5,1])};A.equal(H.airOf(five),null);five.put.push([W.ice.small[0],0,.5,1]);A.equal(H.airOf(five),'ice');
+  const{WORLDS,UNLOCKS}=require('../js/unlocks.js');A.deepEqual(WORLDS.map(w=>w.key).sort(),Object.keys(W).sort());for(const w of WORLDS)A.deepEqual(UNLOCKS.filter(u=>u.world===w.key).map(u=>u.part).sort(),['back','face','hat','outfit','pet','weapon'])});
 ok('rooms: things cost gold once, never more than you have, at a locked price',()=>{
   globalThis.PracticeCore=require('../js/practice-core.js');
   let gold=300;const p={gold:()=>gold,spend:n=>{gold-=n}},h=H.fresh(),all=HOME_SLOTS.flatMap(s=>s.items.map(i=>i[0]));A.equal(new Set(all).size,all.length,'every thing has its own name');

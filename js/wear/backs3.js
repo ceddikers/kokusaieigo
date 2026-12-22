@@ -20,6 +20,8 @@
   const rnd=(x,y)=>{let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
   const soft=(x,y)=>{const a=Math.floor(x),b=Math.floor(y),f=x-a,g=y-b,u=f*f*(3-2*f),v=g*g*(3-2*g);return(rnd(a,b)*(1-u)+rnd(a+1,b)*u)*(1-v)+(rnd(a,b+1)*(1-u)+rnd(a+1,b+1)*u)*v};
 
+  WARDROBE.backTools={scan,lag,layer,along,tick,cyc,string,star,rnd,soft}; // for js/wear/backs4.js
+
   Object.assign(WARDROBE.backs,{
     // a big golden toy key in the back: it turns as you move, so its two round loops open and close
     windupkey(K){const{bx,by}=K,t=tick(K),c=[1,.84,.46,.84][cyc(t,4)],X=0+bx,Y=25+by,g=['#7a4a12','#c0811f','#f2bf3f','#ffe88f','#fffbe0'];

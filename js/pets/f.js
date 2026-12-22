@@ -34,6 +34,8 @@
   const twinkle=(g,k,list,col,per=16)=>list.forEach(([x,y,o],i)=>{const p=(k+o)%per,c=col[(i+((k+o)/per|0))%col.length];
     if(p===0||p===5)K.dot(g,x,y,c);else if(p>=1&&p<=4){K.dot(g,x,y,'#ffffff');px(g,[[x-1,y],[x+1,y],[x,y-1],[x,y+1]],c);if(p===2||p===3)px(g,[[x-2,y],[x+2,y],[x,y-2],[x,y+2]],mix(c,'#ffffff',.3))}});
 
+  K.more={INK,GLINT,BLUSH,MOUTH,fill,ell,oval,px,eye,heart,spark,hopLift,hopSquash,cheerLift,cheerSquash,cheerAir,cheerFx,mix,shadow,box,twinkle}; // js/pets/g.js and h.js use them too
+
   // ---------- minirobo: a palm-sized robot whose face is a little screen ----------
   const RB=['#7f8cb4','#b9c5e0','#e9effb','#ffffff'],RT=['#0f7a86','#1fb0b4','#5fe0d4','#c0fff0'],RO=['#b8481c','#ff8a2e','#ffc26a'],SCR=['#141b38','#1e2a52','#33467e'],CY='#6ff4ff';
   const minirobo=({lift=0,sq=0,face='open',look=0,lamp=0,arm=0,tread=0,jet=0,heartOn=0,tilt=0,fx})=>{

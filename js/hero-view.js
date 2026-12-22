@@ -41,6 +41,11 @@ function heroPaint(canvas,look,pose,crop='full',pet){
   for(let y=0;y<h;y++)for(let x=-pad;x<w0;x++)dot(pad+x,y,p[y0+y][x0+x]);
   if(side){const q=petPixels(look.pet,pet?pet.move:'idle',pet?pet.k:0),top=PET_FOOT-(PET_H-1)-y0;q.forEach((r,y)=>r.forEach((c,x)=>dot(x,top+y,c)))}
 }
+// cuts the empty edges off a picture, so a whole costume shows as big as it can
+function heroTrim(c){
+  const g=c.getContext('2d'),w=c.width,h=c.height,d=g.getImageData(0,0,w,h).data;let a=w,b=0,t=h,e=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]){a=Math.min(a,x);b=Math.max(b,x);t=Math.min(t,y);e=Math.max(e,y)}
+  if(b<=a)return;const q=g.getImageData(a,t,b-a+1,e-t+1);c.width=b-a+1;c.height=e-t+1;c.style.aspectRatio='auto';g.putImageData(q,0,0);
+}
 // A living character: breathes until told to play a move, then goes back to breathing. A pet keeps its own time (and cheers at a win).
 function heroCanvas(look,cls,first){
   const canvas=document.createElement('canvas');canvas.className='hero '+cls;canvas.setAttribute('aria-hidden','true');

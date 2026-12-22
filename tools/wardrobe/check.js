@@ -5,7 +5,7 @@ const at=(g,x,y)=>(g[y+A.HERO_Y]||[])[x+A.HERO_X],styles=Object.keys(A.HERO_HAIR
 // 1. everything that exists today is drawn exactly as before
 for(const outfit of[...Object.keys(A.HERO_OUTFITS),...Object.keys(A.HERO_EARNED)].filter((_,i)=>i%PARTS===PART-1))for(const hat of['none',...Object.keys(A.HERO_HATS)])for(const style of Object.keys(old.HERO_HAIR))for(const back of['none',...Object.keys(A.HERO_BACKS)])for(const[,p]of poses){const l={outfit,hat,style,back};assert.deepStrictEqual(A.heroPixels(l,p),old.heroPixels(l,p));n++}
 console.log(n+' pictures of the old looks are unchanged');n=0;
-const TIP=11,LOOSE=new Set(['halo','vampire','phantom','dragonarmor','coral','steampunk','planets','napcat','nebula','foxfire','taiko','seraph','windupkey']);
+const TIP=11,LOOSE=new Set(['halo','vampire','phantom','dragonarmor','coral','steampunk','planets','napcat','nebula','foxfire','taiko','seraph','windupkey','candlehat','levelup','blossomtree','suncrown','ghosttrio','speakerpack','skydragon','progamer','snowroyal','rockstar','forestspirit','conductor','sunroyal']);
 const parts=[['outfit',W.outfits],['hat',W.hats],['back',W.backs],['face',W.faces]].flatMap(([k,o])=>Object.keys(o).map(v=>({[k]:v}))).filter((_,i)=>i%PARTS===PART-1);
 for(const l of parts)for(const style of styles)for(const[name,p]of poses){n++;
   const look={outfit:'uniform',style,...l},P={...A.HERO_REST,...p},g=A.heroPixels(look,p),id=JSON.stringify(l)+' '+style+' '+name;

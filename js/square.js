@@ -444,6 +444,6 @@ const Square=(()=>{
     const yearBtn=y=>{const b=button('group'+(years.now===y?' on':''),[['Year 1','1年生'],['Year 2','2年生']][y-1][lang],()=>{if(years.now===y)return;stop();years.pick(y)});b.setAttribute('aria-pressed',years.now===y);return b};
     box.replaceChildren(el('div','sq-pick sq-rooms',behind(),el('div','sq-room-top',el('h1','',t('roomTitle')),years?el('div','groups sq-years',yearBtn(1),yearBtn(2)):el('p','',t('roomHint'))),el('div','sq-room-list',cards),button('exit',t('name'),()=>SquareTools.wipe(()=>{stop();leave()}))));
   }
-  return{cast:{frame:frameOf,mon},open,choose,rooms,route,stroll,out,spot,seedOf,SPOTS};
+  return{cast:{frame:frameOf,mon,pet:petPic},open,choose,rooms,route,stroll,out,spot,seedOf,SPOTS};
 })();
 if(typeof module!=='undefined')module.exports={Square,SquareTools,ROOMS,NICK,SQ_TEXT};

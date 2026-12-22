@@ -391,4 +391,5 @@
   };
   const skirt=W0.skirt;
   W0.skirt=(K,W)=>{if(W.x4&&SKIRT[W.x4])SKIRT[W.x4](K,W);else skirt(K,W)};
+  W0.sewing={sew,COAT,SUIT,BOX,BODICE,lag,beat,clamp,all4,at,one,poly,disc,line,sheet,cape,hem,flare,twinkle,cuff,guard,soles,legs}; // for js/wear/outfits5.js
 })();

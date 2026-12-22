@@ -11,6 +11,7 @@
   const PK=480,PC=40,PS=3.2,persp=(x,d)=>{const z=d+PC;return{u:(x-480)*PS/z,v:PK/z,pu:PS/z,pv:PK/(z*z)}}; // as in patterns.js
   // floor depth in even steps: rows of things that get bigger towards the front. gives [row, 0..1 inside it, its height in pixels]
   const row=(d,s,g)=>{const t=Math.log(1+d*g/s)/g,r=fl(t),a=(Math.exp(r*g)-1)*s/g,b=(Math.exp((r+1)*g)-1)*s/g;return[r,(d-a)/(b-a),b-a]};
+  HOME_MORE.pat={rnd,smo,md,dith,ramp,pic,persp,row}; // also for js/room/patterns3.js
 
   // ---- walls ----
   F.bamboo=(x,y)=>{

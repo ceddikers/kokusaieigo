@@ -31,7 +31,7 @@
   const phase=P=>{const h=P.head[1],b=P.body;if(!b[0]&&P.hand[0]===20&&P.hand[1]===25){if(P.face==='blink')return 3;if(h===1)return 1;if(b[1]===1)return 2;if(!b[1])return 0}
     return((round(P.cape*3+b[1]*2+b[0]+P.near[0]+P.far[1]*2+P.hand[1])%4)+4)%4};
   const hat=(more,draw,moving)=>{const pics=[],pic=n=>pics[n]||(pics[n]=canvas(-8,-10,24,16,S=>draw(S,n)));return{...more,...pic(0),...(moving?{pose:P=>pic(phase(P))}:{})}};
-  WARDROBE.canvas=canvas;WARDROBE.phase=phase; // js/wear/faces2.js uses them too
+  WARDROBE.canvas=canvas;WARDROBE.phase=phase;WARDROBE.hat=hat; // js/wear/faces2.js and hats4.js use them too
 
   const GOLD=['#80511c','#c08428','#f0bd48','#ffe99a'],SNOWY=['#a9b2cb','#dfe6f2','#ffffff'];
   // the lower edge of a hat that is pulled down over the head: rows y0 to y1, round at the sides
