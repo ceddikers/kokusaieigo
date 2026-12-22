@@ -592,3 +592,4 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - Answers are kept only on the device that took the quiz: the Sheet sends back which days are finished, never scores (they are for the
   teacher). A day taken on another device says so when tapped.
 - On short phones the page right after a quiz shows only the gold line, not the lines explaining it, so all 15 words fit.
+- A NEW! tag flashes over the quiz days, and Mochi points at them once (TOURS.answers), until the student has opened a day.

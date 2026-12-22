@@ -120,6 +120,10 @@ const TOURS={
     {at:'.home .mailbtn',say:['Messages from your teacher arrive here.','先生からのメッセージはここに届くよ。']},
     {at:'header .tools',say:['⚙ has the sound, bigger text, the practice clock and reading words aloud. The next button switches the game’s language (English or Japanese). Tap ? any time to see this guide again. Have fun!','⚙では音、文字の大きさ、れんしゅうの時計、単語の読み上げを変えられるよ。となりのボタンでゲームの言葉（英語・日本語）を切り替えられるよ。英語で遊ぶと、もっと英語に強くなれるかも！?をタップすると、いつでもこの案内が見られるよ。楽しんでね！']},
   ],
+  // once, on the home screen, when there is a finished quiz to look back at
+  answers:[
+    {at:'.home .days',say:['New! Tap a quiz day you have finished to see all 15 words: what you got right ✓ and wrong ✗.','NEW！終わったクイズの日をタップすると、15問の答えが全部見られるよ。正解は✓、まちがいは✗！']},
+  ],
   // the village square, the first time in a room
   square:[
     {at:'.sq-stage',say:['This is the Square! Classmates in this room are here live. Tap the snow to walk, and tap someone to say hello.','ここが広場！この部屋のクラスメートがリアルタイムでいるよ。雪をタップして歩こう。だれかをタップするとあいさつできるよ。']},

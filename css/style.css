@@ -684,3 +684,9 @@ html:not(.land) .result:has(.review.word){grid-template-rows:minmax(0,1fr) auto 
 /* a finished quiz day can be tapped */
 button.day{width:100%;touch-action:manipulation}button.day:hover{filter:brightness(1.2)}.ribbon.says .dayhead h2{display:none}.ribbon.says .dayhead small{color:#fff}.dayhead small{white-space:nowrap}.dayhead .more{flex:none;white-space:nowrap}
 .result>.spot{container-type:size}@container (max-height:5.5rem){.result>.spot .big-hero{display:none}} /* no room for the hero: better none than a speck */
+/* something new: a tag on the corner that flashes, until it has been tried. It covers nothing and moves nothing */
+.newtag{position:absolute;z-index:3;pointer-events:none;font-size:.95rem;font-weight:900;line-height:1;letter-spacing:.04em;color:#3a1c00;background:#ffd94a;padding:.28rem .6rem .32rem;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);transform:rotate(-4deg);animation:newflash 1.1s steps(1) infinite}
+@keyframes newflash{0%,100%{background:#ffd94a;color:#3a1c00}50%{background:#ff4163;color:#fff}}
+.home .ribbon{position:relative}.ribbon>.newtag{left:50%;top:-.75rem;margin-left:-1.8rem}
+.ribbon.fresh button.day:before{animation:dayglow 1.1s steps(1) infinite}@keyframes dayglow{0%,100%{filter:none}50%{filter:brightness(1.7)}}
+@media (prefers-reduced-motion:reduce){.newtag,.ribbon.fresh button.day:before{animation:none}}

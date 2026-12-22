@@ -52,14 +52,17 @@
     const k=tourFor();if(!k||Tour.active())return;
     const seen=Store.get(tk(num))||{};
     if(!again){
-      if(seen[k])return;
+      if(seen[k])return answersTour(k);
       // students who were already playing before the tours came know their way: don't stop them now.
       // Not a student who has just registered (fresh), and not a teacher's student view
-      const p=Store.get('prac.'+num);if(k!=='make'&&!seen.fresh&&!staff()&&(progress().quizzes>0||p&&p.asked>0)&&!seen.make){Store.set(tk(num),{...seen,home:1,practice:1,quiz:1,home2:1,practice2:1});return}
+      const p=Store.get('prac.'+num);if(k!=='make'&&!seen.fresh&&!staff()&&(progress().quizzes>0||p&&p.asked>0)&&!seen.make){Store.set(tk(num),{...seen,home:1,practice:1,quiz:1,home2:1,practice2:1});return answersTour(k)}
     }
     Tour.run(TOURS[k],{...tourLang(num),done:()=>Store.set(tk(num),{...(Store.get(tk(num))||{}),[k]:1})});
     if(!again)Store.set(tk(num),{...seen,[k]:1}); // shown once, even if skipped or the page is closed halfway
   }
+  // one more thing Mochi says on the home screen, once, when there is a finished quiz to look back at
+  const openDays=()=>C.days.filter(d=>(r=>r&&r.done&&r.qs&&r.qs.length)(Store.quiz(num,d))),newDays=()=>!second()&&!Store.get('sawdays.'+num)&&!quizFirst(now().date,Store.quiz(num,now().date))&&openDays().length>0;
+  function answersTour(k){const seen=Store.get(tk(num))||{};if(k!=='home'||seen.answers||!newDays())return;Store.set(tk(num),{...seen,answers:1});Tour.run(TOURS.answers,{...tourLang(num),ask:false})}
   // the square's tour: once, the first time a student walks into a room (the square has no header, so no ? there)
   function squareTour(n){
     const seen=Store.get(tk(n))||{};if(seen.square||teacher())return;
@@ -296,7 +299,7 @@
     // a finished day opens its answers (once today's quiz is done, like everything else); a message takes the place of the line above the days
     const tapped=d=>{const r=Store.quiz(num,d),[,m,dd]=d.split('-');if(r&&r.qs&&r.qs.length&&r.done&&!quizFirst(date,q)){Store.set('sawdays.'+num,1);return show(result,d)}
       const s=root.querySelector('.ribbon'),l=s.querySelector('.dayhead small');l.textContent=t(quizFirst(date,q)?'dayLocked':'dayElse',{d:+m+'/'+ +dd});s.classList.add('says');Sound.play('tick');clearTimeout(tapped.t);tapped.t=setTimeout(()=>{s.classList.remove('says');l.textContent=dayLine()},4000)};
-    const doneOn=d=>(r=>r&&(r.done||r.fin))(Store.quiz(num,d)),dayLine=()=>!quizFirst(date,q)&&!Store.get('sawdays.'+num)&&C.days.some(d=>(r=>r&&r.done&&r.qs&&r.qs.length)(Store.quiz(num,d)))?t('dayTap'):t('daysDone',{n:C.days.filter(doneOn).length,m:C.days.length});
+    const doneOn=d=>(r=>r&&(r.done||r.fin))(Store.quiz(num,d)),dayLine=()=>newDays()?t('dayTap'):t('daysDone',{n:C.days.filter(doneOn).length,m:C.days.length});
     const strip=!two&&el('div','days',C.days.map((d,i)=>{
       const r=Store.quiz(num,d),[,m,dd]=d.split('-');
       const kids=[el('span','',el('i','',+m+'/'),+dd),el('b','',r&&(r.done||r.fin)?[Scene.star(true,''),el('span','',r.done?r.score:'')]:r?'…':'')];
@@ -324,7 +327,8 @@
           mark(shut(tile('shirt',t('tileDress'),()=>show(creator,myLook(),'style'))),'dress'))),
       strip&&(()=>{const sec=el('section','ribbon card'),
         more=button('mini more',t('allDays'),()=>{const all=sec.classList.toggle('all');more.textContent=t(all?'lessDays':'allDays')});
-        sec.append(el('div','dayhead',el('h2','',t('days')),el('small','',dayLine()),more),strip);return sec})());
+        sec.append(el('div','dayhead',el('h2','',t('days')),el('small','',dayLine()),more),strip);
+        if(newDays()){sec.classList.add('fresh');sec.append(el('b','newtag',t('newTag')))}return sec})()); // flashes until a day has been opened
   }
 
   // practice keeps to the next quiz's words (see QuizCore.practiceRange)
