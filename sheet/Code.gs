@@ -268,7 +268,7 @@ function dashboard(ss, days, last) {
   b.setTabColor('#ffd23f');
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 21 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 22 }); }
 
 function doPost(e) {
   var m;
@@ -601,7 +601,7 @@ function sync(m) {
   }
   var o = read(m.save), words = 0;
   for (var k in o.words || {}) if (Array.isArray(o.words[k]) && o.words[k][0] >= 3) words++;
-  s.getRange(r, 1, 1, PROGRESS.length).setValues([[numCell(m.num), Math.min(words, 1000), whole(o.stage, 1), whole(o.level, 1),
+  s.getRange(r, 1, 1, PROGRESS.length).setValues([[numCell(m.num), Math.min(words, 1000), Math.max(whole(o.stage, 1), whole(o.top, 0)), whole(o.level, 1),
     whole(o.asked, 0), whole(o.right, 0), when(), tidyLook(m.look), rev + 1, m.save]]);
   CacheService.getScriptCache().put('rev.' + m.num, String(rev + 1), 21600);
   practiceLog(m.num, o, whole(row[4], 0));
@@ -784,7 +784,7 @@ function boardFor(m) {
   if (m.num !== undefined && !pinOk(m)) return { ok: false, error: 'pin' };
   if (m.num !== undefined && isTest(m.num)) return all;
   var year = m.num !== undefined && isSecond(m.num) ? '2' : '1';
-  return { ok: true, rows: all.rows.filter(function (r) { return String(r[0]).charAt(0) === year; }) };
+  return { ok: true, raid: all.raid, rows: all.rows.filter(function (r) { return String(r[0]).charAt(0) === year; }) };
 }
 // Everyone who has played: [number, words, stage, level, quizzes done, look, right answers in practice]. Kept for a minute, so a whole class can look at once.
 function board() {
@@ -800,9 +800,22 @@ function board() {
       return [+r[0], +r[1], +r[2], +r[3], done[r[0]] || 0, JSON.parse(r[7]), +r[5] || 0];
     }));
   });
-  var out = { ok: true, rows: rows };
+  var raid = null;
+  try { raid = raidStart(rows); } catch (x) { } // no class boss for a minute is better than no leaderboard
+  var out = { ok: true, rows: rows, raid: raid };
   try { cache.put('board', JSON.stringify(out), 60); } catch (x) { } // too big to keep: it is simply read again
   return out;
+}
+// The class boss: how many right answers each class had when its first boss came. The game counts the class's right answers
+// from there, so every class starts with a boss at full health. Kept with the file as hidden data (not in a tab), which needs no
+// permission the script does not have already.
+function raidStart(rows) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), kept = ss.getDeveloperMetadata().filter(function (m) { return m.getKey() === 'raid'; })[0];
+  if (kept) return JSON.parse(kept.getValue());
+  var start = { 11: 0, 12: 0, 13: 0, 21: 0, 22: 0, 23: 0 };
+  rows.forEach(function (r) { var c = String(r[0]).slice(0, 2); if (c in start) start[c] += r[6]; });
+  ss.addDeveloperMetadata('raid', JSON.stringify(start));
+  return start;
 }
 // For teachers: every student who has signed up or played, both years. Each row is [number, words mastered, stage, level,
 // questions answered, right answers, last played (ms, 0 = never), look (or null), quizzes done, practice in the last 7 days].

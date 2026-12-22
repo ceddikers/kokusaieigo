@@ -32,7 +32,9 @@ const Tour=(()=>{
     on={steps,enter,i:0,done,lang:lang||(()=>0),words,box,ring,bubble,text,count,skip,back,next,swap,pick,acts,ja,asking:!!(ask&&setLang),last:''};
     const choose=L=>{setLang(L);on.asking=false;show(true);if(typeof Sound!=='undefined')Sound.play('tick')};
     ja.onclick=()=>choose(1);en.onclick=()=>choose(0);swap.onclick=()=>{setLang(1-on.lang());show(false)};
-    skip.onclick=()=>stop(true);back.onclick=()=>go(-1);next.onclick=()=>go(1);
+    // a step with choose:{yes:[en,ja],no:[en,ja],fn(yes)} asks a question: its two buttons answer it and end the tour
+    const answer=yes=>{const c=on&&!on.asking&&on.steps[on.i].choose;stop(true);if(c)c.fn(yes)};
+    skip.onclick=()=>answer(false);back.onclick=()=>go(-1);next.onclick=()=>on.steps[on.i].choose?answer(true):go(1);
     box.addEventListener('keydown',key);
     // taps outside the bubble do nothing, so a stray tap can't skip ahead or press a game button underneath
     box.addEventListener('pointerdown',e=>{if(!bubble.contains(e.target))e.preventDefault()});
@@ -66,7 +68,7 @@ const Tour=(()=>{
     const t0=$(s.at),shut=s.lock&&t0&&(t0.disabled||t0.classList.contains('locked')||!!t0.querySelector('.locked'));
     on.text.textContent=s.say[L]+(shut?' '+p('locked'):'');on.say=on.text.textContent;on.count.textContent=(on.i+1)+' / '+on.steps.length;
     on.skip.textContent=p('skip');on.back.textContent=p('back');on.next.textContent=p(lastOne?'done':'next');
-    on.skip.hidden=lastOne;on.back.hidden=on.i===0;
+    on.skip.hidden=lastOne&&!s.choose;on.back.hidden=on.i===0;if(s.choose){on.next.textContent=s.choose.yes[L];on.skip.textContent=s.choose.no[L]}
     on.swap.textContent=L?'English':'日本語';on.swap.lang=L?'en':'ja';on.swap.setAttribute('aria-label',L?'Guide in English':'案内を日本語で');
     on.bubble.setAttribute('aria-label',s.say[L]);on.last='';
     on.lang0=L;const t=t0;if(t&&t.scrollIntoView)try{t.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}
@@ -134,6 +136,30 @@ const TOURS={
     {at:'.sq-acts',say:['Wave, cheer or throw a snowball!','手をふったり、よろこんだり、雪玉を投げたりできるよ！']},
     {at:'.sq-exit',say:['Change rooms here. Have fun!','ここで部屋を変えられるよ。楽しんでね！']},
   ],
+  // the class boss and New Winter, the first time each is opened
+  raid:[
+    {at:'.raidbox',say:['This is the class boss! Your whole class fights it together. The gold arrow shows you.','これがクラスボス！クラスのみんなで力を合わせてたたかうよ。金の矢印がきみだよ。']},
+    {at:'.practice .ask',say:['Every right answer hits it, here or in normal practice. The words are the same as in practice.','正解するたびに攻撃！ここでも、ふつうのれんしゅうでも当たるよ。出る単語はれんしゅうと同じ。']},
+    {at:'.raidhud',say:['Its health is shared by the class, so everyone’s answers add up. Get 20 right answers of your own before it falls, and you can open a chest of gold and snow crystals. Then a stronger boss comes!','体力はクラスで共通。みんなの正解が全部たまるよ。自分も20問正解しておくと、たおしたあとに宝箱（ゴールドと雪の結晶）を開けられるよ。そのあとは、もっと強いボスが来る！']},
+  ],
+  // New Winter. First on the home screen, once, for everybody who is past the boss of stage 30 (also those who were long before it came)
+  winterNew:(go,quiz)=>[
+    {at:'.wintergo',say:['Wow, you are past the boss of stage 30! Something new is open for you: New Winter.','すごい、ステージ30のボスをこえたね！きみのために新しいものが開いたよ：「新しい冬」！']},
+    {when:()=>quiz,at:'.wintergo',say:['It is only for practice. Your daily quizzes are not part of it: quiz scores, stars and streak all stay the same.','これは「れんしゅう」だけのものだよ。毎日のクイズは関係ないから、クイズの点数、星、連続記録は変わらないよ。']},
+    {at:'.wintergo',say:['You climb again from stage 1, but stronger than before. Nothing starts until you say so. Shall I show you how it works?','ステージ1から、前より強くなってもう一度のぼるよ。きみが決めるまで何も始まらないから安心してね。どんなものか見てみる？'],
+      choose:{yes:['Show me!','見たい！'],no:['Later','あとで'],fn:yes=>{if(yes)go()}}},
+  ],
+  // then on its own screen. wtab: which tab the step needs (TOURS.winter.enter opens it)
+  winter:[
+    {wtab:1,at:'.winter .tabs .tab:nth-child(2)',say:['This is New Winter. When you have beaten the boss of stage 30, you can climb again from stage 1.','これが「新しい冬」。ステージ30のボスをたおしたら、ステージ1からもう一度のぼれるよ。']},
+    {wtab:1,later:1,at:'.winter .wgain',say:['You get snow crystals for starting again. The higher your stage, the more you get. So you can start now, or climb higher first!','始めると雪の結晶がもらえるよ。ステージが高いほどたくさん！今始めてもいいし、もっとのぼってからでもいいよ。']},
+    {wtab:1,later:1,at:'.winter .wlist.goes',say:['These start again: your stage, level, gold, upgrades, passives and helpers. Spend your gold in the Shop first!','これは最初からになるよ：ステージ、レベル、ゴールド、強化、パッシブ、お助け。ゴールドは先にショップで使っておこう！']},
+    {wtab:1,later:1,at:'.winter .wlist.stays',say:['You keep all of these. Your words and stars never go away, and the leaderboard still shows your highest stage.','これは全部そのまま。単語と星は絶対になくならないよ。ランキングにも、いちばん高いステージがそのまま出るよ。']},
+    {when:()=>!!document.querySelector('.winter.hasquiz'),wtab:1,later:1,at:'.winter .wlist.stays',say:['The daily quizzes are not part of New Winter. Your quiz scores, stars, streak and quiz gold don’t change, and you still do the quiz every day.','毎日のクイズは「新しい冬」には入らないよ。クイズの点数、星、連続記録、クイズでもらえるゴールドは変わらないよ。クイズは今までどおり毎日やろうね。']},
+    {wtab:0,later:1,at:'.winter .perks',say:['Spend crystals here, in the Crystal shop. These powers stay for good, so you climb faster and further every time.','結晶はこの「結晶ショップ」で使おう。ここの力はずっとなくならないから、毎回もっと速く、もっと遠くまで行けるよ。']},
+    {wtab:0,at:'.winter .shop-gold',say:CLASS_BOSS?['Your crystals are counted here. Visiting bosses and class bosses give you some too.','結晶の数はここ。お客さんのボスやクラスボスからももらえるよ。']:['Your crystals are counted here. Visiting bosses give you some too.','結晶の数はここ。お客さんのボスからももらえるよ。']},
+    {wtab:1,later:1,at:'.winter .shop-act .main',say:['Ready? Start here. I will ask you one more time, so you can’t do it by accident. There is no hurry!','準備ができたらここから。もう一度聞くから、まちがえて始まることはないよ。あわてなくてだいじょうぶ！']},
+  ],
   // the first practice fight, then the passives list (the tour opens it, and closes it again at the end)
   practice:[
     {at:'.practice .arena',say:['This is Practice! Answer words to fight monsters. You can play as long as you like, and every word you learn makes you stronger.','ここは「れんしゅう」！単語に答えてモンスターとたたかおう。好きなだけ遊べて、覚えた単語の分だけ強くなれるよ。']},
@@ -183,4 +209,21 @@ TOURS.practice.enter=s=>{const sh=document.querySelector('.practice .shelf');if(
     ...TOURS.practice.slice(1)];
   TOURS.practice2.enter=TOURS.practice.enter;
 }
+// every word practice asks now is mastered: older words can be turned on, and mastered words can turn golden. kind: 'now' (a first-year
+// during the quiz days), 'after' (the quizzes are over: practice asks every word already) or 'second'. fn(yes): what the student chose
+TOURS.older=(kind,fn)=>{
+  const gold={at:'.practice .focus.old',later:1,say:['Mastered words can turn golden! They come back 1, 2 and 4 days later, and you type them with no hint. Get all 3 checks right and the word is golden: attack +1%, for good.','覚えた単語は「金の単語」にできるよ！1日後、2日後、4日後にもう一度出るから、ヒントなしでつづりを入力しよう。3回とも正解で金の単語になって、攻撃がずっと+1%！']};
+  const yes={yes:['Turn on','ONにする'],no:['Not now','今はしない'],fn};
+  if(kind!=='now')return[
+    {at:'.practice .arena',say:kind==='after'?['The daily quizzes are over, and practice now has every word. There is something new for you!','毎日のクイズは終わって、れんしゅうには全部の単語が出るよ。そこで、新しいお楽しみ！']:['Amazing! You have mastered every one of your words.','すごい！きみの単語を全部覚えたね。']},
+    gold,{at:'.practice .focus.old',later:1,choose:yes,say:['Shall I turn golden words on? You can change it here any time.','金の単語をONにする？ここでいつでも変えられるよ。']}];
+  return[
+    {at:'.practice .arena',say:['Amazing! You have mastered every word for the next quiz.','すごい！次のクイズの単語を全部覚えたね。']},
+    {at:'.practice .focus.old',later:1,say:['So here is something extra: you can turn on older words. Words from the quizzes before will come back in practice too.','そこで、おまけのお楽しみ：「前の単語」をONにできるよ。前のクイズの単語も、れんしゅうに出るようになるよ。']},
+    {at:'.practice .ask',say:['Careful: older words will NOT be on the daily quizzes. They are only for you, to remember them for a long time.','注意：前の単語は、毎日のクイズには出ないよ！ずっと忘れないための、自分だけのれんしゅうだよ。']},
+    gold,
+    {at:'.practice .focus.old',later:1,choose:yes,say:['Shall I turn older words on? You can change it here any time. When new quiz words come, older words wait until you master those too.','前の単語をONにする？ここでいつでも変えられるよ。新しいクイズの単語が来たら、それを全部覚えるまで前の単語はお休みするよ。']}];
+};
 if(typeof module!=='undefined')module.exports={TOURS};
+// New Winter's guide opens the tab each step is about
+TOURS.winter.enter=s=>{if(s.wtab===undefined)return;const b=document.querySelectorAll('.winter .tabs .tab')[s.wtab];if(b&&!b.classList.contains('on'))b.click()};

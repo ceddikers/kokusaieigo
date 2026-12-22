@@ -6,12 +6,14 @@ const ST_W=200,ST_H=112,ST_G=94,HERO_AT=2,MON_AT=146; // stage size, the ground 
 const FX_C={gold:['#b5651d','#ffb52e','#ffe27a','#ffffff'],ice:['#2a7fc4','#57c1f0','#a6e8ff','#ffffff'],warm:['#c2452d','#f58a3c','#ffc56e','#fff3d6'],snow:['#8fa9d6','#c4d8f3','#eaf4ff','#ffffff'],red:['#7c2430','#d9304f','#ff7d92','#ffffff']};
 const fxRand=(i,s=0)=>{let h=Math.imul(i+1,374761393)^Math.imul(s+7,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 
+// the scenery of later areas: LANDS[area]=({g,p,rand,W,H,G})=>{} fills g (rows of colours) with the pen p. See js/area4/land.js
+const LANDS={};
 const Stage=(()=>{
   const blank=()=>Array.from({length:ST_H},()=>Array(ST_W).fill(null));
   const pen=g=>(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(c&&x>=0&&y>=0&&x<ST_W&&y<ST_H)g[y][x]=c};
   const bgs={};
   function land(area=1){
-    if(bgs[area])return bgs[area];if(area===2)return bgs[2]=shrine();if(area===3)return bgs[3]=coast();const g=blank(),p=pen(g),sky=['#0f1a45','#152356','#1b2f69','#23407f','#2e5596'];
+    if(bgs[area])return bgs[area];if(area===2)return bgs[2]=shrine();if(area===3)return bgs[3]=coast();const g=blank(),p=pen(g);if(LANDS[area]){LANDS[area]({g,p,rand:fxRand,W:ST_W,H:ST_H,G:ST_G});return bgs[area]=g}const sky=['#0f1a45','#152356','#1b2f69','#23407f','#2e5596'];
     for(let y=0;y<ST_H;y++)for(let x=0;x<ST_W;x++){const b=y/ST_G*4.6,i=Math.floor(b);g[y][x]=sky[Math.min(4,i+((b-i)>.78&&(x+y)%2?1:0))]}
     for(let i=0;i<40;i++)p(fxRand(i)*ST_W,fxRand(i,1)*50,i%4?'#6f8fd0':'#ffffff');
     const ridge=(s,base,amp,w,lit,shade,cap)=>{for(let k=-1;k<ST_W/w+1;k++){const cx=k*w+fxRand(k+9,s)*w*.5,h=amp*(.6+fxRand(k+9,s+1)*.5);
@@ -151,6 +153,10 @@ const Stage=(()=>{
   const at=(list,k)=>{for(const[p,d]of list){if(k<d)return p;k-=d}return null};
   const total=l=>l.reduce((a,[,d])=>a+d,0);
   const loop=(l,k)=>at(l,k%total(l));
+  // each pose of the monster on screen is drawn once and kept, for the last two monsters. A monster with its own drawing box (w) is big,
+  // so a worker draws its poses ahead (js/draw-help.js); while one is not here yet, the last picture stays a moment longer
+  const _kept=new Map();const posed=(M,p,mon)=>{let K=_kept.get(M);if(!K){K={pics:new Map(),last:null,waits:null};_kept.set(M,K);if(_kept.size>2)_kept.delete(_kept.keys().next().value);if(M.w&&typeof DrawHelp!=='undefined')K.waits=DrawHelp.want(mon,M,(q,rows)=>K.pics.set(q,rows))}
+    let s=K.pics.get(p);if(!s){if(K.last&&K.waits&&K.waits.has(p))return K.last;K.pics.set(p,s=M.draw(p))}return K.last=s};
   // events: [time, 'hero' or 'mon', move] . Draws one moment.
   function frame(show,t,look={},mon='snowball'){
     const g=land(show.area||1).map(r=>r.slice()),p=pen(g),ev=show.events,M=MONSTERS[mon];
@@ -164,7 +170,7 @@ const Stage=(()=>{
     if(me&&M.boss&&typeof BOSS_BACK!=='undefined'&&BOSS_BACK[mon])BOSS_BACK[mon](p,mv,mk,t); // a boss can bring its own sky
     for(const e of ev){const s=e[1]==='pass'&&PASSIVES[e[2]];if(s&&s.under&&t>=e[0])s.under({...tools,p,g,look,at,mx:MON_AT,tier:e[3]||1},t-e[0])}
     if(mp!=='gone'){shadow(mx,(M.boss?Math.max(8,42-(mp.y||0)*.35):17-Math.min(13,((mp.y||0)+(mp.rise||0))*.5))*(mp.size||1));if(M.under)M.under(p,mp,mx,ST_G);
-      const W=M.w||MON_W,H=M.h||MON_H,s=M.draw(mp),soft=me&&/hurt|stun|escape/.test(mv);const G=M.g||MON_G,X0=M.x||MON_X,flat=big&&PASSIVES[big[2]].squash?PASSIVES[big[2]].squash(t-big[0]):1,wide=1+(1-flat)*.5; // a passive can press the monster flat
+      const W=M.w||MON_W,H=M.h||MON_H,s=posed(M,mp,mon),soft=me&&/hurt|stun|escape/.test(mv);const G=M.g||MON_G,X0=M.x||MON_X,flat=big&&PASSIVES[big[2]].squash?PASSIVES[big[2]].squash(t-big[0]):1,wide=1+(1-flat)*.5; // a passive can press the monster flat
       for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=flat===1?x:Math.round(X0+(x-X0)/wide),b=flat===1?y:Math.round(G-(G-y)/flat),c=s[b]&&s[b][mp.flip?W-1-a:a];if(c)p(mx-X0+x,ST_G-G+y+2-(M.boss?mp.y||0:mp.rise||0),soft&&mk<1?lift(c):c)}}
     const hx=HERO_AT+(hp.dx||0),hy=ST_G-52-(hp.dy||0);shadow(hx+33+(hp.body?hp.body[0]:0),12-Math.min(6,(hp.dy||0)*.2));
     if(!show.hide)heroPixels(look,hp).forEach((r,y)=>r.forEach((c,x)=>p(hx+x,hy+y,c)));
@@ -256,6 +262,6 @@ const Stage=(()=>{
         if(k>18)puff(p,k-20,x+2,ST_G,5)}
     }
   }
-  return{frame,SKILLS,total,goldTime};
+  return{frame,SKILLS,total,goldTime,tools:{...tools,crack}};
 })();
-if(typeof module!=='undefined')module.exports=Object.assign(globalThis,{fxRand,FX_C}),module.exports={Stage,ST_W,ST_H,ST_G};
+if(typeof module!=='undefined')module.exports=Object.assign(globalThis,{fxRand,FX_C,LANDS}),module.exports={Stage,LANDS,ST_W,ST_H,ST_G};

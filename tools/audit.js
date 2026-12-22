@@ -6,10 +6,10 @@ const{chromium}=require('playwright'),fs=require('fs'),path=require('path');
 const OUT=process.argv[2]||path.join(require('os').tmpdir(),'eigo-audit');fs.mkdirSync(OUT,{recursive:true});
 const SIZES={small:[320,568],phone:[375,667],tall:[390,844],big:[430,932],side:[667,375],sidetall:[844,390],tablet:[768,1024],tabside:[1024,768],wide:[1440,900]};
 const pick=(process.argv[3]||Object.keys(SIZES).join(',')).split(',');
-const BASE='http://localhost:'+(process.env.PORT||5190)+'/?audit&sheet=test&date=2026-12-26&hour=9';
+const BASE='http://localhost:'+(process.env.PORT||5190)+'/?audit'+(process.env.NOBOSS?'':'&boss=1')+'&sheet=test&date=2026-12-26&hour=9';
 const DAY='2026-12-26';
-// PART=0/2 and PART=1/2 share the screens between two runs at the same time
-const[PART,PARTS]=(process.env.PART||'0/1').split('/').map(Number);
+// PART=0/2 and PART=1/2 share the screens between two runs at the same time. ONLY=winter|raid opens only the screens whose names match
+const[PART,PARTS]=(process.env.PART||'0/1').split('/').map(Number),ONLY=new RegExp(process.env.ONLY||'.');
 
 // what the page checks, run inside the browser
 function check(){
@@ -59,34 +59,36 @@ function check(){
       if(!window.mailed){window.mailed=1;await post({act:'send',num:'0001',pin:'1234',to:'all',text:'Remember to take the quiz every day! Good luck with practice.'})}
       localStorage.clear();const s=(k,v)=>localStorage.setItem('eigo.'+k,JSON.stringify(v));
       s('num',num);s('pin.'+num,'1234');s('lang',opts.lang||0);s('look.'+num,{style:'ponytail',hair:'pink',skin:1,eyes:'blue',outfit:'wizard',hat:'crown',weapon:'ice',back:'wings',pet:'cat'});
-      const tours={};for(const k of['home','practice','quiz','make','shop','square'])tours[k]=1;s('tour.'+num,tours);
+      const tours={};for(const k of['home','practice','quiz','make','shop','square','raid','winter','older'])tours[k]=1;s('tour.'+num,tours);s('sawdays.'+num,1);
       const words={};for(let i=401;i<460;i++)words[i]=[i%4,Date.now()-i*1e6,i%5===0?2:0];
-      s('prac.'+num,{asked:900,right:700,stage:23,level:14,gold:123456,words,seen:Object.keys(words).map(Number).slice(-30)});
+      s('prac.'+num,{asked:900,right:700,stage:23,level:14,gold:123456,words,seen:Object.keys(words).map(Number).slice(-30),...opts.save});
       if(opts.quiz)s('quiz.'+num+'.'+DAY,opts.quiz);
     },{num,DAY,opts});
+    let next=null; // the student to be, made ready only when one of their screens is opened
     const shot=async(name,fn,wait=1300)=>{
-      if(turn++%PARTS!==PART)return;
-      try{await fn();await page.waitForTimeout(wait);await page.evaluate(()=>{const s=document.createElement('style');s.id='audit-still';s.textContent='*,*:before,*:after{animation-play-state:paused!important}';document.head.append(s)});
+      if(!ONLY.test(name)||turn++%PARTS!==PART)return;
+      try{if(next){const n=next;next=null;await as(...n);await page.reload();await page.waitForFunction(()=>typeof auditShow==='function');await page.waitForTimeout(600)}
+        await fn();await page.waitForTimeout(wait);await page.evaluate(()=>{const s=document.createElement('style');s.id='audit-still';s.textContent='*,*:before,*:after{animation-play-state:paused!important}';document.head.append(s)});
         const found=await page.evaluate(check);await page.screenshot({path:path.join(OUT,size+'-'+name+'.png')});await page.evaluate(()=>{const s=document.getElementById('audit-still');if(s)s.remove()});
         if(found.length)(report[name]=report[name]||{})[size]=found}
       catch(e){(report[name]=report[name]||{})[size]=[['could not open',e.message.split('\n')[0]]]}
     };
     const open=(k,...a)=>page.evaluate(([k,a])=>auditShow(k,...a),[k,a]);
-    const fresh=async(num,opts)=>{await as(num,opts);await page.reload();await page.waitForFunction(()=>typeof auditShow==='function');await page.waitForTimeout(600)};
+    const fresh=async(num,opts)=>{next=[num,opts]};
     // a quiz, and answers to it with every third one wrong
     const[quiz,answers]=await page.evaluate(DAY=>{const q=QuizCore.makeQuiz('1101',DAY,WORDS,SENTENCES);
       return[q,q.map((x,i)=>i%3?(x.k==='type'?WORDS.find(w=>w.n===x.n).w:x.n):(x.k==='type'?'wrng':x.c.find(n=>n!==x.n)))]},DAY);
 
     // signing in
-    await fresh('1101');await page.evaluate(()=>localStorage.removeItem('eigo.num'));await page.reload();await page.waitForFunction(()=>typeof auditShow==='function');
-    await shot('signin',()=>open('signIn'));await shot('number',()=>open('numberCard','old'));await shot('pin',()=>open('pinCard','1101'));
+    await fresh('1101');
+    await shot('signin',async()=>{await page.evaluate(()=>localStorage.removeItem('eigo.num'));await page.reload();await page.waitForFunction(()=>typeof auditShow==='function');await open('signIn')});await shot('number',()=>open('numberCard','old'));await shot('pin',()=>open('pinCard','1101'));
     await shot('choose-pin',()=>open('choosePin','1101'));await shot('confirm',()=>open('confirmNumber','1101'));
     // a first-year on a quiz day: before, during and after the quiz
     await fresh('1101');await shot('home-quiz-day',()=>open('home'));await shot('ready',()=>open('ready'));
     await fresh('1101',{quiz:{id:'1101-x',hour:9,qs:quiz,ans:[],started:new Date().toISOString()}});await shot('quiz-typed',()=>open('question',DAY));
-    await page.locator('input.answer').fill('develop').catch(()=>{});await shot('quiz-typed-filled',async()=>{},200);
+    await shot('quiz-typed-filled',async()=>{await open('question',DAY);await page.locator('input.answer').fill('develop')},300);
     await fresh('1101',{quiz:{id:'1101-x',hour:9,qs:quiz,ans:answers.slice(0,8),started:new Date().toISOString()}});await shot('quiz-blank',()=>open('question',DAY));
-    await page.locator('.choice').first().click().catch(()=>{});await shot('quiz-blank-picked',async()=>{},200);
+    await shot('quiz-blank-picked',async()=>{await open('question',DAY);await page.locator('.choice').first().click()},300);
     const done={id:'1101-x',hour:9,qs:quiz,ans:answers,started:new Date().toISOString(),done:true,score:10,pay:{gold:12450,each:830,right:10,extra:0,streak:3,times:1.5,double:0,high:false,perfect:false}};
     await fresh('1101',{quiz:done});await shot('result',()=>open('result',DAY));await shot('result-word',async()=>{await open('result',DAY);await page.evaluate(()=>document.querySelector('.ans').click())});await shot('home',()=>open('home'));
     await shot('settings',async()=>{await open('home');await page.waitForTimeout(900);await page.locator('header .gear').click()});
@@ -97,10 +99,18 @@ function check(){
     for(const tab of['recent','missed','mastered'])await shot('words-'+tab,()=>open('book',tab),900);
     await shot('messages',()=>open('mailbox'),1500);
     await shot('practice',async()=>{await open('home');await page.waitForTimeout(900);await page.locator('[data-tour=practice]').click()},2500);
-    await shot('practice-wrong',async()=>{if(PARTS>1){await open('home');await page.waitForTimeout(900);await page.locator('[data-tour=practice]').click();await page.waitForTimeout(2500)}const i=page.locator('.practice input.answer');if(await i.count()){await i.fill('zzz');await i.press('Enter')}else await page.locator('.practice .choice').first().click()},900);
+    await shot('practice-wrong',async()=>{{await open('home');await page.waitForTimeout(900);await page.locator('[data-tour=practice]').click();await page.waitForTimeout(2500)}const i=page.locator('.practice input.answer');if(await i.count()){await i.fill('zzz');await i.press('Enter')}else await page.locator('.practice .choice').first().click()},900);
     // Japanese
     await fresh('1101',{quiz:done,lang:1});await shot('ja-home',()=>open('home'));await shot('ja-result',()=>open('result',DAY));await shot('ja-shop',()=>open('shop','weapon'),900);
     await shot('ja-practice',async()=>{await open('home');await page.waitForTimeout(900);await page.locator('[data-tour=practice]').click()},2500);
+    // everything mastered: older and golden words, New Winter, the class boss
+    const span=(a,b,w)=>Object.fromEntries(Array.from({length:b-a+1},(_,i)=>[a+i,w])),ago=Date.now()-9*864e5,far={asked:4000,right:3300,stage:64,top:64,gold:1234567,level:31,winter:{n:2,ice:123,made:140,perk:{atk:2,gold:1,skills:1}},words:{...span(401,626,[3,ago,0,6,1,1]),...span(401,430,[3,ago,0,9,3,1]),...span(627,670,[3,ago,0,6])}};
+    const go=async(sel,wait=3500)=>{await open('home');await page.waitForTimeout(1500);await page.locator(sel).click();await page.waitForTimeout(wait)};
+    for(const lang of[0,1]){const l=lang?'ja-':'';await fresh('1104',{quiz:done,lang,save:far});
+      await shot(l+'home-far',async()=>{await open('home');await page.waitForTimeout(1500)});await shot(l+'winter-shop',()=>open('winter','shop'));await shot(l+'winter-climb',()=>open('winter','climb'));
+      await shot(l+'winter-sure',async()=>{await open('winter','climb');await page.waitForTimeout(500);await page.locator('.winter .shop-act .main').click()},500);
+      await shot(l+'raid',()=>go('[data-tour=raid]'));await shot(l+'words-golden',()=>open('book','mastered'),900);
+      await fresh('1105',{quiz:done,lang,save:{...far,old:1}});await shot(l+'practice-older',()=>go('[data-tour=practice]',2000))}
     // a second-year, and a teacher
     await fresh('2101');await shot('year2-home',()=>open('home'));
     await fresh('0001');await shot('teacher-home',()=>open('home'));await shot('teacher-tools',()=>open('teach'));

@@ -3,30 +3,38 @@
 const Practice=(()=>{
   const R=PracticeCore,still=matchMedia('(prefers-reduced-motion: reduce)').matches,HIT={snowball:15,fox:11,penguin:12},LEFT={snowball:37,fox:37,penguin:36};
   const word=new Map(WORDS.map(w=>[w.n,w])),sent=new Map(SENTENCES.map(s=>[s.n,s]));
-  const moveTime=Object.fromEntries(Object.keys(MONSTERS).map(k=>[k,Object.fromEntries(Object.entries(MONSTERS[k].moves).map(([m,l])=>[m,l.reduce((a,x)=>a+x[1],0)]))]));
+  const times={},timeOf=k=>times[k]||(times[k]=Object.fromEntries(Object.entries(MONSTERS[k].moves).map(([m,l])=>[m,l.reduce((a,x)=>a+x[1],0)]))); // worked out when first needed: the later areas' monsters load after the page (js/later.js)
   // one boss every 10th stage, in this order, then round again. Without their drawings those stages are ordinary ones.
-  const have=k=>!!MONSTERS[k],bossNow=()=>R.bossStage(P.s)&&!P.s.grind,area=()=>R.areaOf(P.s.stage,have);
+  const have=k=>!!MONSTERS[k],bossNow=()=>R.bossStage(P.s)&&!P.s.grind,area=()=>{const k=P.s.stage+'/'+P.s.winter.n;if(P.landFor!==k||!P.mon&&P.t>=P.spawnAt){P.landFor=k;P.land=R.areaOf(P.s.stage,have,P.s.winter.n)}return P.land}; // kept while a monster is there, so the place never changes in the middle of a fight
   const named=k=>TEXT['mon_'+k]||['Boss','ボス'];
   let P=null; // the fight goes on in here while the student changes language or looks at another screen
 
-  function open(num,look,quizzes,pool,focus){
+  // extra: {older: the words before these, always: the quizzes are over (older words may be on without mastering), whole: practice asks every word already,
+  // raid: the class boss instead of monsters (js/raid.js), cls: which class}
+  function open(num,look,quizzes,pool,focus,extra={}){
     if(!P||P.num!==num)P={num,s:R.load(Store.get('prac.'+num)),streak:0,recent:[],q:null,phase:'ask',timed:false,t:0,ev:[],due:[],queue:[],nums:[],mon:null,spawnAt:4,free:0,auto:0,life:0,news:[],busy:0,scene:0,fifth:false,show:null,wipe:0,rest:false};
-    P.look=look;P.quizzes=quizzes;P.pool=pool&&pool.length?pool:WORDS;P.focus=focus||0; // focus: how many words, when practising only the student's mistakes
+    P.look=look;P.quizzes=quizzes;P.pool=pool&&pool.length?pool:WORDS;P.focus=focus||0;P.older=extra.older||[];P.always=!!extra.always;P.whole=!!extra.whole;P.raid=!!extra.raid;P.cls=extra.cls||''; // focus: how many words, when practising only the student's mistakes
     if(!P.life)P.life=R.maxHp(P.s);
+    // the question left on the screen stays, unless its word is not one of these any more (a new quiz's words, older words paused)
+    if(P.q&&P.phase==='ask'&&!P.pool.concat(oldOn()?P.older:[]).some(w=>w.n===P.q.n))P.q=null;
     if(P.phase==='ask'&&P.timed&&P.q)P.streak=0; // walking away from a running clock ends the streak
     P.timed=false;P.deadline=0;
   }
+  // older words and golden words: only once every word practice asks now is mastered (after the last quiz, always). See PracticeCore
+  const canOld=()=>!P.focus&&(P.always||(P.older.length>0||P.whole)&&R.allMastered(P.s,P.pool)),oldOn=()=>!!P.s.old&&canOld();
   const save=()=>Store.set('prac.'+P.num,P.s);
-  const progress=()=>({quizzes:P.quizzes==null?P.s.pdays||0:P.quizzes,words:R.mastered(P.s),stage:P.s.stage,beat:P.s.beat});
+  const progress=()=>({quizzes:P.quizzes==null?P.s.pdays||0:P.quizzes,words:R.mastered(P.s),stage:Math.max(P.s.top,P.s.stage),beat:P.s.beat});
   // runs a change and announces any gear it earned
   function earning(fn){const had=UNLOCKS.filter(u=>isUnlocked(u,progress()));const r=fn();for(const u of UNLOCKS)if(isUnlocked(u,progress())&&!had.includes(u)&&!P.s.told.includes(u.key)){P.s.told.push(u.key);P.news.push(['newGear',{x:u.name}])}return r}
 
   // ---- the fight, 20 steps a second
   const say=(what,move)=>P.ev.push([P.t,what,move]),later=(d,fn)=>P.due.push([P.t+d,fn]);
   function spawn(){
-    const boss=bossNow(),kind=R.foe(P.s.grind&&R.bossStage(P.s)?P.s.stage-1:P.s.stage,P.s.kills,Math.floor(P.t/7),have);P.ev=P.ev.filter(e=>e[1]!=='mon');
-    const hp=boss?R.bossHp(P.s.stage):R.monsterHp(P.s.stage);P.kind=kind;P.mon={kind,boss,hp,max:hp,hold:0,charge:0,turn:0,from:P.t+(still?0:moveTime[kind].arrive)};
-    if(boss){Sound.play('boss');P.life=R.maxHp(P.s);P.owed=false;P.news.push(['bossHere',{x:named(kind)}])}say('mon','arrive');
+    // visitors from the later areas: today's two monsters among the others, and today's boss once a day (PracticeCore.visitors)
+    const day=P.s.quest&&P.s.quest.day,V=day?R.visitors(day):null,visit=!!V&&have(V.boss)&&R.visitDue(P.s,day),boss=visit||bossNow(),two=V&&!boss?V.kinds.filter(have):[];
+    const kind=visit?V.boss:two.length&&Math.random()<R.VISIT_SHARE?two[Math.floor(Math.random()*two.length)]:R.foe(P.s.grind&&R.bossStage(P.s)?P.s.stage-1:P.s.stage,P.s.kills,Math.floor(P.t/7),have,P.s.winter.n);P.ev=P.ev.filter(e=>e[1]!=='mon');
+    const hp=visit?R.visitHp(P.s.stage):boss?R.bossLife(P.s):R.monsterHp(P.s.stage);P.kind=kind;P.mon={kind,boss,visit:visit&&day,hp,max:hp,hold:0,charge:0,turn:0,from:P.t+(still?0:timeOf(kind).arrive)};
+    if(boss){Sound.play('boss');P.life=R.maxHp(P.s);P.owed=false;P.news.push([visit?'visitHere':'bossHere',{x:named(kind)}])}say('mon','arrive');
   }
   function swap(){P.wipe++;P.mon=null;P.owed=false;P.queue=[];P.due=[];P.free=P.t+10;P.scene=P.busy=0;P.spawnAt=P.t+(still?1:16);later(still?0:8,()=>{P.ev=[];P.nums=[]})}
   function strike(move,dmg){
@@ -43,7 +51,7 @@ const Practice=(()=>{
   function beaten(m){
     if(m.boss&&!P.s.fed)m.hp=Math.max(1,m.hp);
     if(P.mon!==m||m.hp>0||m.hold>P.t)return;
-    const n=m.boss?18:Math.min(12,4+Math.floor(P.s.stage/5)),kind=m.kind,got=earning(()=>R.won(P.s,kind,m.boss,R.CLOCK_PAY[Prefs.get().clock]||1));P.mon=null;say('mon','escape');P.ev.push([P.t+1,'gold',n]);P.spawnAt=P.t+(MONSTERS[kind].gone||LEFT[kind])+(m.boss?10:0);if(m.boss)P.news.push(['bossGone',{x:named(kind)}]);
+    const n=m.boss?18:Math.min(12,4+Math.floor(P.s.stage/5)),kind=m.kind,keep=R.CLOCK_PAY[Prefs.get().clock]||1,got=earning(()=>m.visit?R.visitWon(P.s,kind,keep,m.visit):R.won(P.s,kind,m.boss,keep));if(m.visit)P.s.visit=m.visit;P.mon=null;say('mon','escape');P.ev.push([P.t+1,'gold',n]);P.spawnAt=P.t+(MONSTERS[kind].gone||LEFT[kind])+(m.boss?10:0);if(m.boss)P.news.push([m.visit?'visitGone':'bossGone',{x:named(kind),n:R.VISIT_ICE}]);
     later(still?1:24,()=>Sound.play('gold'));if(m.boss)Sound.play('win');P.nums.push([P.t+26,'+'+got.gold,HERO_AT+33,2]);if(got.up)P.news.push(['stageUp',{n:P.s.stage}]);if(got.up&&(P.s.stage-1)%R.AREA_LEN===0)P.news.push(['newArea',{x:TEXT['area_'+area()]}]);save();
   }
   // which passive this hit sets off: one just bought, a big move (rolled on every hit), or a small one
@@ -67,7 +75,8 @@ const Practice=(()=>{
   function monsterStrikes(){
     const m=P.mon,hits=MONSTERS[m.kind].hits,moves=hits&&Object.keys(hits),move=m.boss?moves[m.turn++%moves.length]:'attack',land=m.boss?hits[move]:MONSTERS[m.kind].land||HIT[m.kind];P.owed=false;m.charge=0;if(P.fort>0)P.ev.push([P.t,'mon',move,land]);else say('mon',move); /* a blocked attack stops at the snow fort */P.free=P.t+land+1;
     later(land,()=>{if(P.fort>0){P.fort--;P.fortAt=P.t;Sound.play('tick');shout(P.fort?'blocked':'fortGone');P.free=P.t+10;P.auto=P.free+6;return} // the snow fort takes the hit
-      const d=R.hitBy(P.s,m.boss);P.life-=d;Sound.play(m.boss?'boom':'thud');say('hero','hurt');P.free=P.t+(m.boss?Math.max(14,moveTime[m.kind][move]-land):14);P.auto=P.free+6;P.nums.push([P.t,d,HERO_AT+33,3]);
+      const d=R.hitBy(P.s,m.boss);P.life-=d;Sound.play(m.boss?'boom':'thud');say('hero','hurt');P.free=P.t+(m.boss?Math.max(14,timeOf(m.kind)[move]-land):14);P.auto=P.free+6;P.nums.push([P.t,d,HERO_AT+33,3]);
+      if(P.life<=0&&m.visit){P.s.visit=m.visit;P.life=R.maxHp(P.s);P.news=[['visitLost',{x:named(m.kind)}]];save();later(still?0:16,swap);P.free=P.t+30;return} // a visiting boss that wins just goes home
       if(P.life<=0){R.knocked(P.s,m.boss);P.life=R.maxHp(P.s);if(m.boss){P.news=[['bossLost',{}]];save();later(still?0:16,swap);P.free=P.t+30;return}P.news.push(['rest',{n:P.s.stage}]);if(P.mon)P.mon.hp=P.mon.max=R.monsterHp(P.s.stage);save()}});
   }
   function step(){
@@ -86,19 +95,21 @@ const Practice=(()=>{
     P.ev=P.ev.filter(e=>P.t-e[0]<130||e[1]==='mon'&&e===P.ev.filter(x=>x[1]==='mon').pop());P.nums=P.nums.filter(n=>P.t-n[0]<18);
   }
   // numbers in the picture's own pixels
-  const FONT={'0':['.##.','#..#','#..#','#..#','#..#','.##.'],'1':['.#.','##.','.#.','.#.','.#.','###'],'2':['###.','...#','..#.','.#..','#...','####'],'3':['###.','...#','.##.','...#','...#','###.'],'4':['..#.','.##.','#.#.','####','..#.','..#.'],'5':['####','#...','###.','...#','...#','###.'],'6':['.##.','#...','###.','#..#','#..#','.##.'],'7':['####','...#','..#.','..#.','.#..','.#..'],'8':['.##.','#..#','.##.','#..#','#..#','.##.'],'9':['.##.','#..#','.###','...#','...#','.##.'],'+':['...','.#.','###','.#.','...','...'],k:['#...','#...','#.#.','##..','#.#.','#..#'],m:['.....','.....','####.','#.#.#','#.#.#','#.#.#'],'.':['.','.','.','.','.','#']};
-  const short=n=>n>=1e6?(n/1e6).toFixed(1)+'m':n>=1e4?(n/1e3).toFixed(n<1e5?1:0)+'k':String(Math.round(n));
+  const FONT={'0':['.##.','#..#','#..#','#..#','#..#','.##.'],'1':['.#.','##.','.#.','.#.','.#.','###'],'2':['###.','...#','..#.','.#..','#...','####'],'3':['###.','...#','.##.','...#','...#','###.'],'4':['..#.','.##.','#.#.','####','..#.','..#.'],'5':['####','#...','###.','...#','...#','###.'],'6':['.##.','#...','###.','#..#','#..#','.##.'],'7':['####','...#','..#.','..#.','.#..','.#..'],'8':['.##.','#..#','.##.','#..#','#..#','.##.'],'9':['.##.','#..#','.###','...#','...#','.##.'],'+':['...','.#.','###','.#.','...','...'],k:['#...','#...','#.#.','##..','#.#.','#..#'],m:['.....','.....','####.','#.#.#','#.#.#','#.#.#'],'.':['.','.','.','.','.','#'],b:['#...','#...','###.','#..#','#..#','###.'],t:['.#.','.#.','###','.#.','.#.','.##'],q:['....','....','.###','#..#','.###','...#'],s:['....','....','.###','##..','..##','###.']};
+  const short=R.short;
   const NUM_C=['#ffffff','#ffe27a','#ffd766','#ff9aa8','#9df0b0'];
+  // a number in pixels with a dark outline, its middle at x. z: how many dots wide each pixel is
+  function digits(dot,str,x,Y,z,col,W){const wide=[...str].reduce((a,ch)=>a+(FONT[ch]||['']).at(0).length+1,0)*z,dots=[];let X=Math.round(Math.max(2,Math.min(W-wide-2,x-wide/2)));
+    for(const ch of str){const f=FONT[ch];if(!f)continue;f.forEach((r,j)=>[...r].forEach((q,i)=>{if(q==='#')for(let a=0;a<z;a++)for(let b=0;b<z;b++)dots.push([X+i*z+a,Y+j*z+b])}));X+=(f[0].length+1)*z}
+    for(const[a,b]of dots)for(const[i,j]of[[-1,0],[1,0],[0,-1],[0,1],[1,1]])dot(a+i,b+j,'#0c1335');for(const[a,b]of dots)dot(a,b,col)}
   function numbers(g){
-    for(const[at,v,x,c]of P.nums){const k=P.t-at;if(k<0)continue;const str=(typeof v==='string'&&v[0]==='+'?'+':'')+short(+String(v).replace('+','')),z=c===1?2:1,wide=[...str].reduce((a,ch)=>a+(FONT[ch]||['']).at(0).length+1,0)*z;
-      let X=Math.round(Math.max(2,Math.min(ST_W-wide-2,x-wide/2)));const Y=ST_G-(c===1?58:54)-Math.round(8*(1-Math.pow(1-Math.min(1,k/8),2))),dots=[];
-      for(const ch of str){const f=FONT[ch];if(!f)continue;f.forEach((r,j)=>[...r].forEach((q,i)=>{if(q==='#')for(let a=0;a<z;a++)for(let b=0;b<z;b++)dots.push([X+i*z+a,Y+j*z+b])}));X+=(f[0].length+1)*z}
-      const put=(a,b,q)=>{if(g[b]&&a>=0&&a<ST_W)g[b][a]=q};for(const[a,b]of dots)for(const[i,j]of[[-1,0],[1,0],[0,-1],[0,1],[1,1]])put(a+i,b+j,'#0c1335');for(const[a,b]of dots)put(a,b,NUM_C[c])}
+    for(const[at,v,x,c]of P.nums){const k=P.t-at;if(k<0)continue;const str=(typeof v==='string'&&v[0]==='+'?'+':'')+short(+String(v).replace('+','')),z=c===1?2:1;
+      digits((a,b,q)=>{if(g[b]&&a>=0&&a<ST_W)g[b][a]=q},str,x,ST_G-(c===1?58:54)-Math.round(8*(1-Math.pow(1-Math.min(1,k/8),2))),z,NUM_C[c],ST_W)}
   }
 
   // ---- the screen
   function view(ui){
-    const{el,button,t,lang,meanings,pop,leave,all}=ui,s=P.s;
+    const{el,button,t,lang,meanings,pop,leave,all}=ui,s=P.s,raid=P.raid?Raid.fight({...ui,P,save}):null;
     const canvas=el('canvas','');canvas.width=ST_W;canvas.height=ST_H;canvas.setAttribute('aria-hidden','true');
     const pen=canvas.getContext('2d'),seen={};let img=pen.createImageData(ST_W,ST_H),px=new Uint32Array(img.data.buffer);
     const num=h=>seen[h]||(seen[h]=(255<<24|parseInt(h.slice(5),16)<<16|parseInt(h.slice(3,5),16)<<8|parseInt(h.slice(1,3),16))>>>0);
@@ -113,7 +124,12 @@ const Practice=(()=>{
     const luck=el('div','luck',icon('star'),el('span','')),odds=x=>(x*100).toFixed(2)+'%';let odd=0; // the chance of a big move on the next hit
     // practising only the words got wrong: a label that says so, and goes back to all the words when tapped
     const focus=P.focus&&all?button('focus',[el('span','',t('focusN',{n:P.focus})),el('b','','✕')],all):null;if(focus){focus.setAttribute('aria-label',t('focusN',{n:P.focus})+'. '+t('allWords'));focus.title=t('allWords')}
-    const arena=el('section','arena',canvas,mark,focus,el('div','hud me',level,life,xp,luck),el('div','hud them',foeName,foe,rage),stage,streak,purse,again,toast,proc,el('div','sweep'));
+    // older words on or off. It shows only once every word of now is mastered; the first press goes through Mochi's warning
+    const oldChip=raid||P.focus?null:button('focus old',[icon('star'),el('span','')],()=>{if(!s.old&&ui.older&&ui.older())return;s.old=s.old?0:1;save();Sound.play('tick');P.news.push([P.whole?s.old?'goldOn':'goldOff':s.old?'oldOn':'oldOff',{}]);side()});if(oldChip)oldChip.hidden=true;
+    // a long name shrinks to the room between the stage number and the edge
+    let namedAs='';const wide=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()};
+    function fitName(){const k=[foeName.textContent,stage.textContent,innerWidth,innerHeight].join();if(k===namedAs||!foeName.textContent)return;foeName.style.fontSize='';const w=wide(foeName).width,h=foeName.parentNode.getBoundingClientRect();if(!w)return;namedAs=k;const room=h.right-Math.max(h.left-12,wide(stage).right+6);if(w>room)foeName.style.fontSize=Math.max(.6,Math.floor(room/w*100)/100)+'em'}
+    const arena=raid?raid.box(streak,purse,toast,proc):el('section','arena',canvas,mark,focus,el('div','hud me',level,life,xp,el('div','hudrow',luck,oldChip)),el('div','hud them',foeName,foe,rage),stage,streak,purse,again,toast,proc,el('div','sweep'));
     // keys: where the game's keyboard goes for a typed word, over the skills and shop, so the question card keeps its size
     const ask=el('section','card ask'),skills=el('div','skills'),shop=el('div','shop'),keys=el('div','pkeys');
 
@@ -151,8 +167,8 @@ const Practice=(()=>{
     box.append(el('h2','',t('skills')),el('p','every',t('skillsHow')),el('div','skilllist',...power.map(p=>p.b)),button('main',t('backToWords'),closePanel));
     const put=(e,v)=>{if(e.textContent!==v)e.textContent=v},size=(b,v)=>{const w=Math.round(Math.max(0,Math.min(1,v))*1000)/10+'%';if(b.style.width!==w)b.style.width=w};
     function side(){
-      let ready=0,opened=0;for(const{k,b,f,small,mini}of power){const S=R.SKILLS[k],open=s.level>=S.level,go=usable(k);b.disabled=!go;b.classList.toggle('full',go);size(f,open?s.charge[k]/S.need:0);
-        put(small,!open?t('atLevel',{n:S.level}):go?t('use_'+k):k==='fort'&&P.fort>0?t('fortUp',{n:P.fort}):R.ready(s,k)?t('healthFull'):s.charge[k]+' / '+S.need);
+      let ready=0,opened=0;for(const{k,b,f,small,mini}of power){const S=R.SKILLS[k],open=s.level>=R.skillAt(s,k),go=usable(k);b.disabled=!go;b.classList.toggle('full',go);size(f,open?s.charge[k]/S.need:0);
+        put(small,!open?t('atLevel',{n:R.skillAt(s,k)}):go?t('use_'+k):k==='fort'&&P.fort>0?t('fortUp',{n:P.fort}):R.ready(s,k)?t('healthFull'):s.charge[k]+' / '+S.need);
         mini.hidden=!open;mini.classList.toggle('on',go);size(mini.lastChild,open?s.charge[k]/S.need:0);if(open)opened++;if(go)ready++}
       menu.classList.toggle('full',ready>0);menu.disabled=!opened;put(menu.querySelector('.lab small'),!opened?t('atLevel',{n:R.SKILLS.frost.level}):ready?t('readyN',{n:ready}):t('charging'));
       for(const{k,b,a,c}of goods){const n=R.cost(s,k),top=n===Infinity,name=k==='word'?t('up_word')+' ×'+R.answerX({up:{word:s.up.word+1}}):t('up_'+k)+' '+(top?t('max'):s.up[k]+1);b.disabled=s.gold<n;put(a,name);put(c,top?'':short(n));b.setAttribute('aria-label',top?name:name+', '+t('price',{n:short(n)}))}
@@ -162,7 +178,7 @@ const Practice=(()=>{
         b.setAttribute('aria-label',t(l?'lvUp':'learn')+': '+A.name[lang]+', '+t('price',{n:short(c)}));put(lv,l?t('level',{n:l}):'');put(now,gain(A,l))}}
       put(purse.lastChild,short(s.gold)+(s.double>0?' ×2':''));put(level,t('level',{n:s.level}));size(xp.fill,s.xp/R.need(s.level));
       const c=R.bigTotal(s);luck.hidden=!c;if(c!==odd){put(luck.lastChild,odds(c));luck.setAttribute('aria-label',t('bigMoves')+' '+odds(c));if(odd&&c>odd&&!still){luck.classList.remove('up');void luck.offsetWidth;luck.classList.add('up')}odd=c}
-      const boss=bossNow();put(stage,t('stage',{n:s.stage})+'\n'+(s.grind?t('training'):boss?t('boss'):s.kills+'/'+R.PER_STAGE));again.hidden=!s.grind;arena.classList.toggle('boss',boss);
+      const boss=bossNow();put(stage,t('stage',{n:s.stage})+'\n'+(s.grind?t('training'):boss?t('boss'):s.kills+'/'+R.perStage(s)));again.hidden=!s.grind;if(oldChip){oldChip.hidden=!canOld();oldChip.classList.toggle('on',!!s.old);put(oldChip.lastChild,t(P.whole?s.old?'goldIsOn':'goldIsOff':s.old?'oldIsOn':'oldIsOff'))}arena.classList.toggle('boss',!raid&&boss);
       put(streak,P.streak>1?t('streak',{n:P.streak})+' ×'+R.mult(P.streak).toFixed(1):'');streak.classList.toggle('on',P.streak>1);
     }
 
@@ -176,7 +192,7 @@ const Practice=(()=>{
       for(let z=1;z>.6&&(l.offsetHeight>b.clientHeight-u*.55||l.scrollWidth>l.clientWidth+1||z>.76&&f*z>13.8&&lines()>parts);z-=.06)l.style.fontSize=f*z+'px'}}},refit=()=>{if(ask.isConnected)fitted=false;else removeEventListener('resize',refit)};addEventListener('resize',refit);
     const clear=()=>{clearTimeout(P.wait)};
     function next(){
-      clear();const pool=P.pool||WORDS,keep=Math.min(8,pool.length-1),n=R.pick(s,pool,keep>0?P.recent.slice(-keep):[],Math.random);P.recent=P.recent.concat(n).slice(-8);P.q=R.question(s,n,WORDS,SENTENCES,Math.random);P.phase='ask';P.hint=null;
+      clear();const pool=P.pool||WORDS,keep=Math.min(8,pool.length-1),last=keep>0?P.recent.slice(-keep):[],[n,check]=oldOn()?R.pickOld(s,pool,P.older,P.recent,Math.random,Date.now()):[R.pick(s,pool,last,Math.random),false];P.recent=P.recent.concat(n).slice(-8);P.q=check?{n,k:'type',time:R.TIME.type,check:R.checks(s,n)+1}:R.question(s,n,WORDS,SENTENCES,Math.random);P.phase='ask';P.hint=null;
       const mode=Prefs.get().clock;P.q.time=R.seconds(s,P.q)*(mode==='slow'?2:1);P.noClock=mode==='off'; // the ⚙ settings: twice the time, or none
       P.ice=P.timed&&R.frozen(s);if(P.ice)Sound.play('sparkle');
       P.deadline=0;if(P.timed&&!P.ice&&!P.noClock){const ms=P.q.time*1000;if(!panel)P.deadline=Date.now()+ms+scene();else held=ms}draw();
@@ -184,10 +200,11 @@ const Practice=(()=>{
     function done(given){
       if(P.phase!=='ask'||panel)return;const q=P.q,ok=q.k==='type'?QuizCore.typedRight(word.get(q.n),given||''):given===q.n,late=given===null;
       P.miss=ok?0:(P.miss||0)+1;P.phase=ok?'right':'wrong';Sound.play(ok?'right':late?'late':'wrong',P.streak+1);P.given=given;const kept=!ok&&P.streak>1&&R.useGuard(s);P.streak=ok?P.streak+1:kept?P.streak:0;if(kept)P.news.push(['streakSaved',{n:P.streak}]);if(ok&&P.streak%PASSIVES.fire.every===0)P.fifth=true;P.deadline=0;P.timed=!late;
-      const had=R.stars(s,q.n),out=earning(()=>R.answer(s,q,ok,P.streak,Date.now()));P.gained=R.stars(s,q.n)>had;save();if(Prefs.get().auto)Say.word(word.get(q.n).w);
+      const had=R.stars(s,q.n),could=canOld(),out=earning(()=>R.answer(s,q,ok,P.streak,Date.now()));P.gained=R.stars(s,q.n)>had;save();if(Prefs.get().auto)Say.word(word.get(q.n).w);
       if(out.levels){P.life=R.maxHp(s);P.news.push(['levelUp',{n:s.level}])}for(const k of out.skills)P.news.push(['newSkill',{x:TEXT['skill_'+k]}]);
-      if(P.gained&&R.stars(s,q.n)===3)P.news.push(['wordMastered',{w:word.get(q.n).w}]);if(ok&&[10,25,50,100].includes(P.streak))P.news.push(['streak'+P.streak,{}]);
-      if(ok){const hit=R.wordHit(s,P.streak),w=P.queue.find(x=>x[0]==='word');P.life=Math.min(R.maxHp(s),P.life+R.maxHp(s)*.04);w?w[1]+=hit:P.queue.push(['word',hit]);P.wait=setTimeout(()=>{if(ask.isConnected)next()},650)}
+      if(P.gained&&R.stars(s,q.n)===3)P.news.push(['wordMastered',{w:word.get(q.n).w}]);if(q.check)P.news.push(!ok?['goldMiss',{}]:out.check>=R.GOLD_DAYS.length?['wordGolden',{w:word.get(q.n).w,n:R.golden(s)}]:['goldStep',{n:out.check,d:R.GOLD_DAYS[out.check]}]);if(!could&&canOld()){P.offer=true;if(s.old)P.news.push([P.whole?'goldOn':'oldOn',{}])}if(ok&&[10,25,50,100].includes(P.streak))P.news.push(['streak'+P.streak,{}]);
+      if(raid){P.life=R.maxHp(s);if(ok)raid.hit();else raid.miss();if(ok)P.wait=setTimeout(()=>{if(ask.isConnected)next()},650)}
+      else if(ok){const hit=R.wordHit(s,P.streak),w=P.queue.find(x=>x[0]==='word');P.life=Math.min(R.maxHp(s),P.life+R.maxHp(s)*.04);w?w[1]+=hit:P.queue.push(['word',hit]);P.wait=setTimeout(()=>{if(ask.isConnected)next()},650)}
       else P.owed=true;
       draw();side();
       if(ok){Cheer.sparks(ask.querySelector('.choice.good')||ask.querySelector('.answer'),{n:P.streak>=10?16:10,wide:.4,colors:P.streak>=10?Cheer.PARTY:Cheer.GOLD});if(P.gained)Cheer.sparks(ask.querySelector('.stars-left'),{n:8,power:.7});streak.classList.remove('hop');if(P.streak>1){void streak.offsetWidth;streak.classList.add('hop')}}
@@ -197,8 +214,8 @@ const Practice=(()=>{
       const star=el('span','stars-left','★'.repeat(R.stars(s,q.n))+'☆'.repeat(3-R.stars(s,q.n)));star.setAttribute('aria-label',t('wordStars',{n:R.stars(s,q.n)}));if(over&&P.gained)star.classList.add('gained');
       // after two misses in a row a hint is offered: two wrong choices go, or more letters of the word show. Its place is kept, so nothing moves
       const tip=button('mini hint',t('hint'),()=>{if(P.phase!=='ask'||P.hint)return;P.hint=q.k==='type'?'letters':QuizCore.shuffle(q.c.filter(n=>n!==q.n),Math.random).slice(0,2);Sound.play('sparkle');tip.disabled=true;hinted()});
-      tip.style.visibility=!over&&(P.miss||0)>=2?'':'hidden';tip.disabled=!!P.hint;
-      kids.push(el('div','ask-top',clock,el('div','line',el('h1','',t('ask_'+q.k)),tip,star)));
+      tip.style.visibility=!over&&!q.check&&(P.miss||0)>=2?'':'hidden';if(R.isGolden(s,q.n))star.classList.add('golden');tip.disabled=!!P.hint;
+      kids.push(el('div','ask-top',clock,el('div','line',el('h1',q.check?'gold':'',q.check?t('askGold',{n:q.check}):t('ask_'+q.k)),tip,star)));
       const body=el('div',''),reply=el('div','reply');
       if(q.k==='ej')body.append(el('div','word-line',Object.assign(el('p','word-big',w.w),{lang:'en'}),Say.button(w.w,t('hear',{x:w.w}))));
       else if(S){const[a,b]=S.en.split('____'),e=el('p','en',a,el('span','blank',over?w.w:' '),b),j=el('p','ja',S.ja);e.lang='en';j.lang='ja';body.append(e,j)}
@@ -250,21 +267,26 @@ const Practice=(()=>{
     }
     let shown=0,wiped=P.wipe;
     function paint(){
-      fit();stretch();
-      const g=Stage.frame({area:area(),wait:1,events:still?[]:P.ev,hide:mark.style.visibility==='hidden',empty:still&&!P.mon,fort:P.fort||P.fortAt!=null?P.fort||0:undefined,fortAt:P.fortAt},still?0:P.t,P.look,P.kind||'snowball');numbers(g);
-      const top=sky(g,still?0:P.t);for(let y=0,i=top*ST_W;y<ST_H;y++)for(let x=0;x<ST_W;x++)px[i++]=num(g[y][x]);pen.putImageData(img,0,0);
-      const m=P.mon;size(life.fill,P.life/R.maxHp(s));size(foe.fill,m?m.hp/m.max:0);put(foeName,m?named(m.kind)[lang]:'');foe.style.visibility=m?'':'hidden';rage.hidden=!m||!m.boss;if(m&&m.boss)size(rage.fill,P.owed?1:m.charge/R.BOSS_WAIT);P.rest=!!panel||P.phase==='wrong';
-      if(P.wipe!==wiped){wiped=P.wipe;arena.classList.remove('swept');void arena.offsetWidth;arena.classList.add('swept')}
+      fit();if(P.offer&&P.phase==='ask'&&!raid){P.offer=false;if(ui.older)ui.older()}
+      if(raid){raid.paint();P.rest=true}else fight();
       if(typeof Tour!=='undefined'&&Tour.active()){P.rest=true;if(P.deadline){P.paused=P.paused||Math.max(1,P.deadline-Date.now());P.deadline=Date.now()+P.paused}}else P.paused=0; // the clock waits while Mochi explains
       clock.style.visibility=P.noClock?'hidden':'';const left=P.deadline?(P.deadline-Date.now())/(P.q.time*1000):1;size(clock.fill,left);clock.classList.toggle('run',!!P.deadline);clock.classList.toggle('ice',P.phase==='ask'&&!!P.ice);clock.classList.toggle('low',!!P.deadline&&left<.3);
       if(P.deadline&&left<=0)done(null);
-      if(P.news.length&&P.t>shown){const[k,v]=P.news.shift();Sound.play({levelUp:'level',stageUp:'stage',newArea:'win',newGear:'gear',newSkill:'gear',bossLost:'lost',rest:'lost',wordMastered:'mastered',streak10:'sparkle',streak25:'stage',streak50:'gear',streak100:'win'}[k]);toast.textContent=t(k,Object.fromEntries(Object.entries(v).map(([a,b])=>[a,Array.isArray(b)?b[lang]:b])));toast.classList.remove('in');void toast.offsetWidth;toast.classList.add('in');shown=P.t+44}
+      const tick=raid?raid.now():P.t;if(P.news.length&&tick>shown){const[k,v]=P.news.shift();Sound.play({levelUp:'level',stageUp:'stage',newArea:'win',newGear:'gear',newSkill:'gear',bossLost:'lost',rest:'lost',visitLost:'lost',wordMastered:'mastered',wordGolden:'gear',goldStep:'sparkle',streak10:'sparkle',streak25:'stage',streak50:'gear',streak100:'win',raidDown:'win'}[k]);toast.textContent=t(k,Object.fromEntries(Object.entries(v).map(([a,b])=>[a,Array.isArray(b)?b[lang]:b])));toast.classList.remove('in');void toast.offsetWidth;toast.classList.add('in');shown=tick+44}
       side();
     }
-    const timer=setInterval(()=>{if(!canvas.isConnected||canvas.closest('.leaving')){clearInterval(timer);clear();save();return}if(document.hidden)return;step();paint()},50);
+    function fight(){
+      stretch();
+      const g=Stage.frame({area:area(),wait:1,events:still?[]:P.ev,hide:mark.style.visibility==='hidden',empty:still&&!P.mon,fort:P.fort||P.fortAt!=null?P.fort||0:undefined,fortAt:P.fortAt},still?0:P.t,P.look,P.kind||'snowball');numbers(g);
+      const top=sky(g,still?0:P.t);for(let y=0,i=top*ST_W;y<ST_H;y++)for(let x=0;x<ST_W;x++)px[i++]=num(g[y][x]);pen.putImageData(img,0,0);
+      const m=P.mon;size(life.fill,P.life/R.maxHp(s));size(foe.fill,m?m.hp/m.max:0);if(m)put(foeName,named(m.kind)[lang]);fitName();if(m)rage.hidden=!m.boss;/* between two monsters the empty bar and the name wait where they are */if(m&&m.boss)size(rage.fill,P.owed?1:m.charge/R.BOSS_WAIT);P.rest=!!panel||P.phase==='wrong';
+      if(P.wipe!==wiped){wiped=P.wipe;arena.classList.remove('swept');void arena.offsetWidth;arena.classList.add('swept')}
+    }
+    const timer=setInterval(()=>{if(!arena.isConnected||arena.closest('.leaving')){clearInterval(timer);clear();save();if(raid)raid.end();return}if(document.hidden)return;if(raid)raid.step();else step();paint()},50);
     if(!P.q||P.phase!=='ask')next();else draw();
     paint();
+    if(raid)return el('div','practice raid'+(keys.firstChild?' keyed':''),arena,ask,keys,button('exit',t('exit'),leave));
     return el('div','practice'+(keys.firstChild?' keyed':''),arena,ask,skills,shop,keys,shelf,box,opener,button('exit',t('exit'),leave));
   }
-  return{open,view,reset(){P=null},peek:()=>P};
+  return{open,view,digits,reset(){P=null},peek:()=>P,canOld:()=>!!P&&canOld()};
 })();

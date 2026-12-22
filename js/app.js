@@ -45,24 +45,32 @@
   // ---- the guided tours (js/tour.js): each screen's tour shows once per student on this device; the ? shows it again
   let tourWait=0;
   // second-years have no quiz, so their home and practice tours are their own (home2, practice2)
-  const tourFor=()=>!num||teacher()?null:last===home?(second()?'home2':'home'):last===practice?(second()?'practice2':'practice'):last===question?'quiz':last===creator&&!Store.get('look.'+num)?'make':null;
+  const tourFor=()=>!num||teacher()?null:last===home?(second()?'home2':'home'):last===winter?'winter':last===practice?(Practice.peek()&&Practice.peek().raid?'raid':second()?'practice2':'practice'):last===question?'quiz':last===creator&&!Store.get('look.'+num)?'make':null;
   // what tours this student has seen ('tour.<number>'); a teacher's student view of each year has its own, so each shows like a new student's
   const tk=n=>'tour.'+n+(n===num&&asYear()?'.as'+asYear():'');
   function tour(again){
     const k=tourFor();if(!k||Tour.active())return;
     const seen=Store.get(tk(num))||{};
     if(!again){
-      if(seen[k])return answersTour(k);
+      if(seen[k])return/^home/.test(k)?answersTour(k)||winterTour():/^practice/.test(k)&&olderTour();
       // students who were already playing before the tours came know their way: don't stop them now.
       // Not a student who has just registered (fresh), and not a teacher's student view
-      const p=Store.get('prac.'+num);if(k!=='make'&&!seen.fresh&&!staff()&&(progress().quizzes>0||p&&p.asked>0)&&!seen.make){Store.set(tk(num),{...seen,home:1,practice:1,quiz:1,home2:1,practice2:1});return answersTour(k)}
+      const p=Store.get('prac.'+num);if(!['make','raid','winter'].includes(k)&&!seen.fresh&&!staff()&&(progress().quizzes>0||p&&p.asked>0)&&!seen.make){Store.set(tk(num),{...seen,home:1,practice:1,quiz:1,home2:1,practice2:1});return/^practice/.test(k)?olderTour():answersTour(k)||winterTour()}
     }
     Tour.run(TOURS[k],{...tourLang(num),done:()=>Store.set(tk(num),{...(Store.get(tk(num))||{}),[k]:1})});
     if(!again)Store.set(tk(num),{...seen,[k]:1}); // shown once, even if skipped or the page is closed halfway
   }
   // one more thing Mochi says on the home screen, once, when there is a finished quiz to look back at
   const openDays=()=>C.days.filter(d=>(r=>r&&r.done&&r.qs&&r.qs.length)(Store.quiz(num,d))),newDays=()=>!second()&&!Store.get('sawdays.'+num)&&!quizFirst(now().date,Store.quiz(num,now().date))&&openDays().length>0;
-  function answersTour(k){const seen=Store.get(tk(num))||{};if(k!=='home'||seen.answers||!newDays())return;Store.set(tk(num),{...seen,answers:1});Tour.run(TOURS.answers,{...tourLang(num),ask:false})}
+  function answersTour(k){const seen=Store.get(tk(num))||{};if(k!=='home'||seen.answers||!newDays())return;Store.set(tk(num),{...seen,answers:1});Tour.run(TOURS.answers,{...tourLang(num),ask:false});return true}
+  // New Winter: once, on the home screen, for a student past the boss of stage 30. It can take them there, where its own tour goes on
+  function winterTour(){const seen=Store.get(tk(num))||{};if(seen.winterNew||seen.winter||last!==home||Tour.active()||!root.querySelector('.home .wintergo')||!PracticeCore.iceFor(myPrac().stage))return;
+    Store.set(tk(num),{...seen,winterNew:1});Tour.run(TOURS.winterNew(()=>show(winter),!second()),tourLang(num))}
+  // older words: the first time every word of now is mastered, Mochi explains them, says they are not on the daily quizzes, and asks.
+  // Returns true when the tour has started; after that the button in the fight turns them on and off
+  function olderTour(){
+    const P=Practice.peek(),seen=Store.get(tk(num))||{};if(!P||P.raid||P.num!==num||last!==practice||seen.older||teacher()||Tour.active()||!Practice.canOld())return false;
+    Store.set(tk(num),{...seen,older:1});Tour.run(TOURS.older(second()?'second':P.whole?'after':'now',yes=>{const v=Practice.peek();if(!v||v.num!==num)return;v.s.old=yes?1:0;Store.set('prac.'+num,v.s);if(yes)v.news.push([v.whole?'goldOn':'oldOn',{}])}),{...tourLang(num),ask:false});return true}
   // the square's tour: once, the first time a student walks into a room (the square has no header, so no ? there)
   function squareTour(n){
     const seen=Store.get(tk(n))||{};if(seen.square||teacher())return;
@@ -206,7 +214,7 @@
   setInterval(peek,20000);setTimeout(peek,2500);
 
   // what the student has done so far, for earning gear
-  const progress=()=>{const p=PracticeCore.load(Store.get('prac.'+num));return{quizzes:second()?p.pdays||0:C.days.filter(d=>{const q=Store.quiz(num,d);return q&&(q.done||q.fin)}).length,words:PracticeCore.mastered(p),stage:p.stage,beat:p.beat,told:p.told,own:p.own}};
+  const progress=()=>{const p=PracticeCore.load(Store.get('prac.'+num));return{quizzes:second()?p.pdays||0:C.days.filter(d=>{const q=Store.quiz(num,d);return q&&(q.done||q.fin)}).length,words:PracticeCore.mastered(p),stage:Math.max(p.top,p.stage),beat:p.beat,told:p.told,own:p.own}};
   /* how a piece is earned; second-years earn the quiz pieces with practice days */
   const howTo=u=>UNLOCK_TEXT[u.by[0]==='quizzes'&&second()?'pdays':u.by[0]][lang].replace('{n}',u.by[1]);
   const myLook=()=>cleanLook(Store.get('look.'+num));
@@ -265,7 +273,7 @@
       const shown=many?all.slice(page*per,page*per+per):all,anyNew=WORLDS.some(w=>unopened(w.key));for(const u of shown)if(u.fresh)seen.add(id(u));if(world==='')seen.add('worlds');Store.set('sawshop.'+num,[...seen]);
       tabs.replaceChildren(...SHOP_PARTS.map(k=>{const b=button('tab'+(k===tab?' on':''),t('part_'+k),()=>{tab=k;page=null;trying=null;world=null;me.wear(look);fill()});b.classList.toggle('on',k===tab&&world===null);b.setAttribute('aria-pressed',k===tab&&world===null);if(items(k).some(isNew))b.append(el('i','newdot'));return b}));
       worlds.classList.toggle('on',world!==null);worlds.setAttribute('aria-pressed',world!==null);worlds.querySelector('.newtag')?.remove();if(anyNew&&world===null)worlds.append(newTag(before.has('worlds')));
-      const back=world?[button('pick more',[el('span','','‹ '+t('shopWorlds'))],()=>{page=Math.floor(WORLDS.findIndex(w=>w.key===world)/(WORLDS.length>cap?cap-1:99));world='';trying=null;me.wear(look);fill()})]:[];
+      const back=world?[Object.assign(button('pick more',[el('span','','‹ '+t('shopWorlds'))],()=>{page=Math.floor(WORLDS.findIndex(w=>w.key===world)/(WORLDS.length>cap?cap-1:99));world='';trying=null;me.wear(look);fill()}),many?{}:{style:'grid-area:'+cap/4+'/4'})]:[]; // in the corner where More is, so the pieces keep their places
       grid.replaceChildren(...back,...shown.map(u=>{
         if(world===''){ // one of the ten worlds: the whole costume
           const l=worldOf(u.key),n=l.filter(has).length,b=button('pick costume'+(n===6?' owned':''),'',()=>{looked('world '+u.key);world=u.key;page=null;dress();fill();me.play('victory')}),c=el('canvas','hero');heroPaint(c,{...costume(u.key),pet:'none'},{},'gear');heroTrim(c);c.setAttribute('aria-hidden','true');
@@ -297,7 +305,7 @@
   function badge(){
     const s=PracticeCore.load(Store.get('prac.'+num)),face=el('canvas','hero head');heroPaint(face,myLook(),{},'hat');face.setAttribute('aria-hidden','true');
     const xp=el('i');xp.style.width=Math.round(100*Math.min(1,s.xp/PracticeCore.need(s.level)))+'%';
-    return el('div','badge',el('div','face',face),el('div','who',el('b','plate'+(staff()?' sensei':''),asYear()?t('asPlate',{n:asYear()}):nameOf(num)),el('div','level',el('span','',t('level',{n:s.level})),el('div','bar xp',xp)),el('span','coins',icon('gold'),s.gold<1e4?String(s.gold):s.gold<1e6?Math.floor(s.gold/1e3)+'k':(s.gold/1e6).toFixed(1)+'m')),
+    return el('div','badge',el('div','face',face),el('div','who',el('b','plate'+(staff()?' sensei':''),asYear()?t('asPlate',{n:asYear()}):nameOf(num)),el('div','level',el('span','',t('level',{n:s.level})),el('div','bar xp',xp)),el('span','coins',icon('gold'),PracticeCore.short(s.gold))),
       asYear()?button('mini',t('asBack'),()=>viewAs(0)):button('mini',t('change'),()=>{Store.set('pin.'+num,null);num='';Store.set('num','');show(signIn)}));
   }
   const big=(name,label,small,fn)=>button('main',[icon(name),el('span','words',label,el('small','',small)),chevrons()],fn),tile=(name,label,fn,small)=>button('row',[icon(name),el('span','',label),small&&el('small','',small)],fn);
@@ -322,8 +330,9 @@
       if(!doneOn(d))return el('div',cls,...kids);const b=button(cls,kids,()=>tapped(d));b.setAttribute('aria-label',t('quizOf',{d:+m+'/'+ +dd}));return b;
     }));
     const me=heroCanvas(myLook(),'big-hero',cheer===true&&'victory');if(cheer===true)view=()=>home();
-    const ps=myPrac(),was=JSON.stringify(ps.quest),Q=questFor(ps,date);if(q&&(q.done||q.fin))PracticeCore.questAdd(ps,'quiz'); // a quiz finished on another device counts too
-    if(JSON.stringify(ps.quest)!==was)Store.set('prac.'+num,ps);
+    const ps=myPrac(),was=JSON.stringify([ps.quest,ps.raid]),Q=questFor(ps,date),boss=Raid.state(num,ps,raidClass()),winters=Raid.counts(num);if(q&&(q.done||q.fin))PracticeCore.questAdd(ps,'quiz'); // a quiz finished on another device counts too
+    if(JSON.stringify([ps.quest,ps.raid])!==was)Store.set('prac.'+num,ps);
+    const n0=num;Board.get(num).then(news=>{if(news&&num===n0&&last===home&&!Tour.active()&&root.querySelector('.home')&&(!!boss!==!!Raid.state(num,myPrac(),raidClass())||winters!==Raid.counts(num))){draw();setTimeout(()=>{if(last===home&&num===n0)tour(false)},900)}}); // the class boss's button needs the leaderboard
     const qn=Q.list.filter(x=>x[2]).length,questChip=button('mini questbtn'+(qn===3?' all':''),[icon(qn===3?'star':'scroll'),el('span','',t('questsN',{n:qn}))],()=>show(questList));questChip.dataset.tour='quests';
     // a missed quiz day (or one started and never finished) can be taken later; the Sheet marks it as a make-up
     const md=d=>{const[,m,dd]=d.split('-');return +m+'/'+ +dd},missed=two||teacher()?[]:C.days.filter(d=>d<date&&(r=>!r||!r.done&&!r.elsewhere&&!r.fin)(Store.quiz(num,d)));
@@ -332,10 +341,10 @@
     // on a quiz day everything else waits until today's quiz is done (not for teachers)
     const locked=quizFirst(date,q),shut=b=>{if(locked){b.disabled=true;b.classList.add('locked');const i=b.querySelector('.icon');if(i)i.replaceWith(icon('lock'));const sm=b.querySelector(':scope>small');if(sm)sm.remove()}return b};
     // the big button is what to do now: the quiz first, then practice
-    let soon=null;if(go){go.dataset.tour='quiz';soon=shut(tile('atk',t('practice'),practise,t('practiceRange',{r:pr})));soon.dataset.tour='practice'}else{go=big('atk',t('practice'),t(two?'practiceRange':'practiceWords',{r:pr}),practise);go.dataset.tour='practice'}
+    let soon=null;if(go){go.dataset.tour='quiz';soon=shut(tile('atk',t('practice'),practise,pr));soon.dataset.tour='practice'}else{const p=big('atk',t('practice'),t(two?'practiceRange':'practiceWords',{r:pr.replace('–','\u2060–\u2060')}),practise),more=[boss&&raidButton(boss),(winters||ps.winter.n)&&Winter.open(ps)&&winterButton(ps)].filter(Boolean);p.dataset.tour='practice';go=more.length?el('div','gorow g'+more.length,p,...more):p}
     const mark=(b,k)=>{b.dataset.tour=k;return b},fresh=k=>!locked&&!(Store.get(k+num)||[]).includes(NEWEST)&&el('b','newtag',t('newTag')); // until the shop (or the square, for the rooms) has been opened once since the newest things came
     return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),questChip,shut(button('sqgo shopgo',[icon('bag'),el('span','',t('shop')),fresh('sawshop.')].filter(Boolean),()=>show(shop))),shut(button('sqgo',[icon('home'),el('span','',t('squareGo')),fresh('sawroom.')].filter(Boolean),square))),badge(),
-      el('div','menu',note,teacher()?button('mini teach',t('teachTools'),()=>show(teach)):locked&&msg==='about'?el('p','tag lock',t('quizFirst')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,late,
+      el('div','menu',note,teacher()?el('div','tpair',button('mini teach',t('teachTools'),()=>show(teach)),boss&&!go.classList.contains('gorow')&&button('mini teach',t('raid'),()=>practise(null,true))):locked&&msg==='about'?el('p','tag lock',t('quizFirst')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,late,
         el('div','tiles',soon||seen,
           mark(shut(tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()},num);show(board)})),'ranks'),
           mark(shut(tile('scroll',t('tileWords'),()=>show(book))),'words'),
@@ -346,15 +355,28 @@
         if(newDays()){sec.classList.add('fresh');sec.append(el('b','newtag',t('newTag')))}return sec})()); // flashes until a day has been opened
   }
 
+  // beside the practice button: the class boss (its name and health, a mark when a chest waits) and New Winter
+  const isPupil=()=>/^[12][1-3]\d\d$/.test(num)&&!C.isTest(num),raidClass=()=>isPupil()?num.slice(0,2):second()?'21':'11'; // a teacher starts at the first class and can look at every class
+  function raidButton(b){const hp=el('i','');hp.style.width=Math.round(100*b.left/b.hp)+'%';const k=button('main raidgo',[icon('raid'),el('span','words',t('raid'),el('small','',b.name[lang])),el('span','rhp',hp)],()=>practise(null,true));k.dataset.tour='raid';if(b.open&&isPupil())k.append(el('b','newtag',t('raidReady')));return k}
+  function winterButton(s){const k=button('main wintergo',[icon('frost'),el('span','words',t('newWinter'),el('small','',t('crystalN',{n:s.winter.ice})))],()=>show(winter));k.dataset.tour='winter';if(Winter.canBuy(s))k.append(el('b','newtag','!'));return k}
+  function winter(tab){
+    const early=()=>{const{date}=now();return quizFirst(date,Store.quiz(num,date))};if(early())return home();
+    const load=()=>PracticeCore.load(Store.get('prac.'+num)),put=f=>{if(early()){show(home);return 0} /* the day changed while this was open: today's quiz comes first */
+      const v=load(),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r};
+    return Winter.view({quiz:!second(),el,button,t,lang,spot,hero:heroCanvas(myLook(),'big-hero'),load,put,tab,to:k=>{view=()=>winter(k)},leave:()=>show(home),
+      started:ice=>{sync(true,true);Sound.play('win');practise();const P=Practice.peek();if(P)P.news.push(['winterBegan',{n:ice}],['newArea',{x:TEXT['area_'+PracticeCore.areaOf(1,k=>!!MONSTERS[k],P.s.winter.n)]}])}});
+  }
+
   // practice keeps to the next quiz's words (see QuizCore.practiceRange)
   // (second-years, who have no quiz, practise QuizCore.SECOND_WORDS)
   const rangeOf=(n,date)=>(n===num?second():C.isSecond(n))?C.SECOND_WORDS:C.practiceRange(date,Store.quiz(n,date));
   const rangeText=r=>r[0]+'–'+r[1],quizFirst=(date,q)=>!teacher()&&!second()&&date>=C.FIRST&&date<=C.LAST&&!(q&&(q.done||q.fin));
   // daily quests (PracticeCore.questDay): on a quiz day a first-year's first quest is the quiz. Kept in the practice save
-  const questFor=(s,date)=>PracticeCore.questDay(s,date,num,!teacher()&&!second()&&date>=C.FIRST&&date<=C.LAST),myPrac=()=>{const P=Practice.peek();return P&&P.num===num?P.s:PracticeCore.load(Store.get('prac.'+num))};
+  const questFor=(s,date)=>{const Q=PracticeCore.questDay(s,date,num,!teacher()&&!second()&&date>=C.FIRST&&date<=C.LAST),[a,b]=rangeOf(num,date);PracticeCore.questFix(s,WORDS.filter(w=>w.n>=a&&w.n<=b||!second()&&s.old&&w.n<a&&w.n>=C.RANGES[0][0]));return Q},myPrac=()=>{const P=Practice.peek();return P&&P.num===num?P.s:PracticeCore.load(Store.get('prac.'+num))};
   // only: a list of word numbers to practise instead of the next quiz's words (the words a student got wrong)
-  const practise=only=>{const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return show(home);const[a,b]=rangeOf(num,date),mine=Array.isArray(only)&&only.length?new Set(only):null;
-    Practice.open(num,myLook(),second()?null:progress().quizzes,mine?WORDS.filter(w=>mine.has(w.n)):WORDS.filter(w=>w.n>=a&&w.n<=b),mine?mine.size:0);questFor(Practice.peek().s,date);show(practice)};
+  // raid: the class boss instead of monsters
+  const practise=(only,raid)=>{const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return show(home);const[a,b]=rangeOf(num,date),mine=Array.isArray(only)&&only.length?new Set(only):null;
+    Practice.open(num,myLook(),second()?null:progress().quizzes,mine?WORDS.filter(w=>mine.has(w.n)):WORDS.filter(w=>w.n>=a&&w.n<=b),mine?mine.size:0,{older:second()?[]:WORDS.filter(w=>w.n>=C.RANGES[0][0]&&w.n<a),whole:second()||a===C.RANGES[0][0]&&b===C.RANGES[C.RANGES.length-1][1],always:!second()&&a===C.RANGES[0][0]&&b===C.RANGES[C.RANGES.length-1][1],raid:raid===true&&CLASS_BOSS,cls:raidClass()});questFor(Practice.peek().s,date);show(practice)};
   // ---- the village square: meeting others live through Firebase (js/live.js). Its files load the first time it is opened.
   // Only the nickname, look, mastered words and stage go out, never the student number. Gold is practice gold; nickname and room
   // are kept in the practice save (sq), so they follow the student to other devices.
@@ -379,7 +401,7 @@
       purse:{gold:()=>load().gold,spend:x=>put(v=>{const c=Math.min(v.gold,x);v.gold-=c;v.spent+=c}),earn:x=>put(v=>{v.gold+=x})}};
     // the words of the student's next quiz, the same as practice
     const[lo,hi]=rangeOf(n,now().date),pool=WORDS.filter(w=>w.n>=lo&&w.n<=hi);
-    const me=()=>{const v=load();return{id:'me',look:myLook(),nick:v.sq.nick,words:PracticeCore.mastered(v),stage:v.stage}};
+    const me=()=>{const v=load();return{id:'me',look:myLook(),nick:v.sq.nick,words:PracticeCore.mastered(v),stage:Math.max(v.top,v.stage)}};
     const out=()=>{if(!sqOpen)return;sqOpen=false;box.remove();root.hidden=false;sync(true,true);show(home)};
     // the key that makes a nickname this student's on every device (see Live.claim); made once and saved with practice
     if(!load().sq.key){keep({key:[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('')});sync(true,true)}
@@ -392,30 +414,30 @@
       done:r=>{Square.open(box,{me:me(),people:[],lang,room:r,home:room,live:Live.cloud(at()+ROOMS[r].key),words:pool,leave:rooms});squareTour(n)}});
     document.body.append(box);root.hidden=true;pick();
   }
-  const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home),all:()=>practise()});
+  const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home),all:()=>practise(),older:olderTour,sync:()=>sync(false,false),teacher:!isPupil()});
   // the words met in practice: the last 50, the most missed and the mastered ones, in pages that fit the screen
   function book(tab='recent'){
     const s=PracticeCore.load(Store.get('prac.'+num)),all=new Map();
-    for(const[n,w]of Object.entries(s.words))if(word.has(+n)&&Array.isArray(w))all.set(+n,{n:+n,stars:w[0]||0,at:w[1]||0,miss:w[2]||0});
-    const lists={recent:s.seen.slice().reverse().map(n=>all.get(n)).filter(Boolean),missed:[...all.values()].filter(x=>x.miss).sort((a,b)=>b.miss-a.miss||b.at-a.at),mastered:[...all.values()].filter(x=>x.stars>=3).sort((a,b)=>b.at-a.at)};
+    for(const[n,w]of Object.entries(s.words))if(word.has(+n)&&Array.isArray(w))all.set(+n,{n:+n,gold:PracticeCore.checks(s,+n),stars:w[0]||0,at:w[1]||0,miss:w[2]||0});
+    const lists={recent:s.seen.slice().reverse().map(n=>all.get(n)).filter(Boolean),missed:[...all.values()].filter(x=>x.miss).sort((a,b)=>b.miss-a.miss||b.at-a.at),mastered:[...all.values()].filter(x=>x.stars>=3).sort((a,b)=>b.gold-a.gold||b.at-a.at)};
     const list=el('ol','ranks words-list'),turn=el('div',''),pages=pageFit(list,turn),tabs=el('div','groups');
     function draw(){
       view=()=>book(tab);
       tabs.replaceChildren(...Object.keys(lists).map(k=>{const b=button('group'+(k===tab?' on':''),[el('span','',t('bk_'+k)),el('small','',lists[k].length)],()=>{tab=k;draw()});b.setAttribute('aria-pressed',k===tab);return b}));
       const l=lists[tab];
       list.replaceChildren(...(l.length?l.map(x=>{const w=word.get(x.n),en=el('b','w',w.w);en.lang='en';const ja=el('span','m',PracticeCore.brief(w));ja.lang='ja';
-        return el('li','',Say.button(w.w,t('hear',{x:w.w})),el('div','wm',en,ja),el('span','st',tab==='missed'?t('missedN',{n:x.miss}):'★'.repeat(x.stars)+'☆'.repeat(3-x.stars)))}):[el('li','empty',t('bookEmpty'))]));
-      redo.hidden=tab!=='missed'||!l.length;redo.lastChild.textContent=t('practiseMine',{n:l.length});
+        return el('li','',Say.button(w.w,t('hear',{x:w.w})),el('div','wm',en,ja),el('span','st'+(x.gold>=3?' golden':''),tab!=='missed'&&x.gold?el('small','gchk',x.gold>=3?t('goldWord'):t('goldOf',{n:x.gold})):'',tab==='missed'?t('missedN',{n:x.miss}):'★'.repeat(x.stars)+'☆'.repeat(3-x.stars)))}):[el('li','empty',t('bookEmpty'))]));
+      redo.hidden=tab!=='missed'||!l.length;say.hidden=!redo.hidden;redo.lastChild.textContent=t('practiseMine',{n:l.length});
       pages.split();
     }
-    const redo=button('plain redo',[icon('atk'),el('span','')],()=>practise(lists.missed.map(x=>x.n)));
+    const say=el('p','soft',t('bookNote')),redo=button('plain redo',[icon('atk'),el('span','')],()=>practise(lists.missed.map(x=>x.n)));
     draw();
-    return el('div','board book',spot('WORDS',heroCanvas(myLook(),'big-hero')),el('section','card',el('h1','',t('book')),el('p','soft',t('bookNote')),tabs,redo,list,turn),button('exit',t('exit'),()=>show(home)));
+    return el('div','board book',spot('WORDS',heroCanvas(myLook(),'big-hero')),el('section','card',el('h1','',t('book')),tabs,el('div','bookrow',say,redo),list,turn),button('exit',t('exit'),()=>show(home)));
   }
   // who has the game open: a small button on the home picture, and a list in pages
   // today's quests: what each asks, how far along, and what it pays; all 3 done opens a chest
   function questList(){
-    const{date}=now(),s=myPrac(),Q=questFor(s,date),K=PracticeCore.QUESTS,short=n=>n<1e4?String(n):n<1e6?Math.floor(n/1e3)+'k':(n/1e6).toFixed(1)+'m';
+    const{date}=now(),s=myPrac(),Q=questFor(s,date),K=PracticeCore.QUESTS,short=PracticeCore.short;
     const pic={quiz:'scroll',answer:'clock',right:'word',streak:'spd',monsters:'atk',stars:'star',skill:'bell',buy:'gold'},n=Q.list.filter(x=>x[2]).length;
     const row=(cls,ic,text,got,goal,paid,gold,hint)=>{const bar=el('i');bar.style.width=Math.round(100*Math.min(1,got/goal))+'%';
       return el('li',cls+(paid?' done':''),el('span','qi',icon(ic)),el('div','qt',el('b','',text),hint&&el('p','qh',hint),el('div','bar',bar),el('small','',paid?t('questPaid'):got+' / '+goal)),el('span','qg',icon('gold'),short(gold)))};
@@ -425,7 +447,7 @@
   }
   function onlineChip(){
     const y=String(year()),n=asYear()?who.filter(x=>x[0][0]===y||x[0]===num).length:online;
-    const kids=[el('i','dot'),el('span','',t('onlineN',{n}))],b=teacher()?button('mini online',kids,()=>show(onlineList)):el('div','mini online',...kids); // only teachers see who
+    const kids=[el('i','dot'),el('span','',String(n),el('span','w2',t('onlineN',{n}).slice(String(n).length)))],b=teacher()?button('mini online',kids,()=>show(onlineList)):el('div','mini online',...kids); // only teachers see who
     if(!SHEET_URL||!n)b.hidden=true;return b;
   }
   function onlineList(){
@@ -640,7 +662,7 @@
   function startMakeup(d){const r=Store.quiz(num,d);if(r&&!r.done){r.late=true;Store.saveQuiz(num,d,r);return show(question,d)}makeup=d;show(ready)}
   // a teacher sees the game as a first-year (1) or second-year (2) student, or goes back to their own view (0)
   function viewAs(y){if(!staff())return;Tour.stop(false);Store.set('as.'+num,y);show(home)}
-  const board=()=>{const p=progress(),s=PracticeCore.load(Store.get('prac.'+num));return Board.view({el,button,t,spot,mine:[C.isTest(num)?num:+num,p.words,s.stage,s.level,p.quizzes,myLook(),s.right||0],year:teacher()?null:String(year()),leave:()=>show(home)})};
+  const board=()=>{const p=progress(),s=PracticeCore.load(Store.get('prac.'+num));return Board.view({el,button,t,spot,mine:[C.isTest(num)?num:+num,p.words,p.stage,s.level,p.quizzes,myLook(),s.right||0],year:teacher()?null:String(year()),leave:()=>show(home)})};
   function ready(){
     const[,m,d]=(makeup||'').split('-');
     return el('div','ready',spot('READY',heroCanvas(myLook(),'big-hero')),el('div','card',pop('h1','',makeup?t('makeupTitle',{d:+m+'/'+ +d}):t('warnTitle')),el('p','',t(makeup?'makeupWarn':'warn')),button('main',t('go'),begin),button('plain',t('back'),()=>{makeup=null;show(home)})));
@@ -758,8 +780,11 @@
     function open(k){
       at=k;const{c,a,ok}=list[k],w=word.get(c.n),s=c.k==='blank'&&sent.get(c.n);chips.forEach((b,i)=>b.classList.toggle('on',i===k));count.textContent=(k+1)+' / '+list.length;
       pane.replaceChildren(el('div','miss',Object.assign(el('h3','',w.w),{lang:'en'}),Say.button(w.w,t('hear',{x:w.w})),el('p','yours'+(ok?' ok':''),ok?t('ansRight'):t('yours',{a:c.k==='type'?a||t('none'):word.get(a).w})),meanings(w),
-        s&&el('p','en small',s.en.replace('____',w.w)),s&&el('p','ja small',s.ja)));pane.scrollTop=0;
+        s&&el('p','en small',s.en.replace('____',w.w)),s&&el('p','ja small',s.ja)));pane.scrollTop=0;fit();
     }
+    // a word with many meanings gets smaller letters, so the panel never has to change its size
+    function fit(){const m=pane.firstChild;if(!m||!pane.clientHeight)return;for(let z=100;z>=80;z-=4){m.style.zoom=z/100;if(pane.scrollHeight<=pane.clientHeight+1)break}}
+    new ResizeObserver(fit).observe(pane);
     open(0);sec.append(el('div','anshead',el('h2','slab-title',t('ansTitle')),bad.length>0&&el('b','no','✗ '+bad.length),el('b','ok','✓ '+(list.length-bad.length))),el('div','anslist',chips),pane,
       el('div','review-acts',button('plain back',t('allWords'),()=>sec.classList.remove('word')),button('plain pager',[el('span','',t('nextWord')),count],()=>open((at+1)%list.length)),
         bad.length>0&&button('plain redo',[icon('atk'),el('span','',t('ansPractise'))],()=>practise(bad.map(x=>x.c.n)))));
@@ -806,5 +831,5 @@
   setInterval(()=>{if(stale&&!document.hidden&&(last===home||last===signIn)&&!Tour.active()&&Date.now()-touched>15e3)location.reload()},5000);
   if(local&&par.has('audit'))window.updateCheck={newer,state:()=>({builtAt,stale}),pretend:at=>{builtAt=at}};
   // tools/audit.js opens any screen by name to check its layout. Only on this computer, and only with ?audit in the address.
-  if(local&&par.has('audit'))window.auditShow=(k,...a)=>{const f={signIn,numberCard,pinCard,choosePin,confirmNumber,creator,shop,home,book,onlineList,mailbox,compose,teach,classes,hardWords,rollList,pupilPage,ready,question,result,board}[k];if(!f)throw Error('no screen '+k);show(f,...a)};
+  if(local&&par.has('audit'))window.auditShow=(k,...a)=>{const f={signIn,numberCard,pinCard,choosePin,confirmNumber,creator,shop,home,book,onlineList,mailbox,compose,teach,classes,hardWords,rollList,pupilPage,ready,question,result,board,winter}[k];if(!f)throw Error('no screen '+k);show(f,...a)};
 })();

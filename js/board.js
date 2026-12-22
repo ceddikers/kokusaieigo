@@ -3,7 +3,7 @@
 // Each year has its own board: first-years (1xxx) see first-years, second-years (2xxx) see second-years. Teachers switch between them.
 // The Sheet only sends a student their own year's rows (it is asked with their number and PIN), so the other year never reaches them.
 const Board=(()=>{
-  let rows=null,state='',group='',at=0,by='words',grade='1',asker='';
+  let rows=null,raid=null,tried=0,state='',group='',at=0,by='words',grade='1',asker='';
   // two boards: words with 3 stars (then stage, then level), or right answers in practice (then words). Equal = the same place
   const better=(a,b)=>by==='right'?(b[6]||0)-(a[6]||0)||b[1]-a[1]:b[1]-a[1]||b[2]-a[2]||b[3]-a[3];
   function ranked(list){const l=list.slice().sort((a,b)=>better(a,b)||a[0]-b[0]);let place=0;return l.map((r,i)=>{if(!i||better(l[i-1],r))place=i+1;return{num:String(r[0]),words:r[1],stage:r[2],level:r[3],quizzes:r[4],look:r[5],right:r[6]||0,place}})}
@@ -14,12 +14,20 @@ const Board=(()=>{
     if(!SHEET_URL){state=rows?'':'boardTest';return}
     if(Date.now()-at<30e3)return;
     if(!rows)state='wait';
-    try{const r=await Store.post({act:'board',num:asker},20000);if(!r.ok||!Array.isArray(r.rows))state='boardSoon';else{rows=r.rows;state='';at=Date.now();Store.set('board',{num:asker,rows})}}
+    try{const r=await Store.post({act:'board',num:asker},20000);if(!r.ok||!Array.isArray(r.rows))state='boardSoon';else{rows=r.rows;raid=r.raid||null;state='';at=Date.now();Store.set('board',{num:asker,rows,raid})}}
     catch(e){state='boardOff'}
     redraw();
   }
+  // for the class boss (js/raid.js): the last board on this device, and a quiet look for a newer one. raid: each class's right answers when
+  // its first boss came, from version 22 of the Sheet's script
+  function kept(num){if(num===asker&&rows)return{rows,raid};const k=Store.get('board');return k&&k.num===num&&Array.isArray(k.rows)?{rows:k.rows,raid:k.raid||null}:null}
+  async function get(num,age=5*60e3){
+    if(num!==asker){const k=kept(num);asker=num;rows=k&&k.rows;raid=k&&k.raid;at=tried=0}
+    if(!SHEET_URL||Date.now()-at<age||Date.now()-tried<25e3)return false;tried=Date.now();
+    try{const r=await Store.post({act:'board',num},20000);if(num!==asker||!r.ok||!Array.isArray(r.rows))return false;rows=r.rows;raid=r.raid||null;at=Date.now();Store.set('board',{num,rows,raid});return true}catch(e){return false}
+  }
   // num: who is asking. The board kept on the device is only reused for the same number, so a shared device never shows another year's
-  function open(redraw,num){if(num!==asker){asker=num;rows=null;at=0}group='';by='words';const kept=Store.get('board');rows=rows||(kept&&kept.num===num?kept.rows:null);state='';fetchRows(redraw)}
+  function open(redraw,num){if(num!==asker){const k=kept(num);asker=num;rows=k&&k.rows;raid=k&&k.raid;at=0}group='';by='words';state='';fetchRows(redraw)}
 
   // mine: this student's row from the device, always newer than the Sheet's. year: '1' or '2' for the board of one year
   // (a student, or a teacher seeing the game as a student), or null for a teacher, who switches between the two
@@ -57,5 +65,5 @@ const Board=(()=>{
     head();draw();
     return el('div','board ranking',spot('RANK',podium),el('section','card',el('h1','',t('ranks')),years,kinds,note,tabs,list,you),button('exit',t('exit'),leave));
   }
-  return{open,view,ranked};
+  return{open,view,ranked,kept,get};
 })();

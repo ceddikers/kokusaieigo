@@ -17,8 +17,8 @@ function sheet(){
     setFrozenRows(){},setFrozenColumns(){},setConditionalFormatRules(){}});
 }
 module.exports=()=>{
-  const tabs={},cache=new Map(),rule=()=>looks({});
-  const ss={setSpreadsheetTimeZone(){},getSheetByName:k=>tabs[k]||null,insertSheet:k=>{A(!tabs[k],'the tab exists already');return tabs[k]=sheet()}};
+  const tabs={},cache=new Map(),notes=[],rule=()=>looks({});
+  const ss={getDeveloperMetadata:()=>notes.slice(),addDeveloperMetadata(k,v){A(typeof v==='string');notes.push({getKey:()=>k,getValue:()=>v});return ss},setSpreadsheetTimeZone(){},getSheetByName:k=>tabs[k]||null,insertSheet:k=>{A(!tabs[k],'the tab exists already');return tabs[k]=sheet()}};
   // the Sheet's clock: the end of the vacation unless a test sets clock.t, so every quiz day has already come
   const clock={t:Date.parse('2027-01-11T12:00:00+09:00')};
   class FakeDate extends Date{constructor(...a){a.length?super(...a):super(clock.t)}static now(){return clock.t}}
@@ -28,5 +28,5 @@ module.exports=()=>{
     Utilities:{formatDate:(d,z,f)=>{const s=new Date(+d+9*36e5).toISOString();return f==='yyyy-MM-dd'?s.slice(0,10):s.slice(0,19).replace('T',' ')}},
     ContentService:{MimeType:{},createTextOutput:t=>({setMimeType:()=>JSON.parse(t)})}});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../sheet/Code.gs'),'utf8'),G);
-  return{G,tabs,cache,cost,clock};
+  return{G,tabs,cache,notes,cost,clock};
 };

@@ -3,6 +3,10 @@ const SHEET_LINK='https://script.google.com/macros/s/AKfycbx7vmaFE4PGFEh5qJPVbhI
 // Testing on this computer does not write to the real Sheet unless the address has ?send=1. ?sheet=test uses the pretend one in tools/serve.js.
 const SHEET_URL=!/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)||/[?&]send=1/.test(location.search)?SHEET_LINK:/[?&]sheet=test/.test(location.search)?'/sheet':'';
 
+// The class boss (js/raid.js) is made but not open yet: nothing in the game shows or mentions it. To open it: true here, and have the Sheet
+// start its counts again that day (sheet/Code.gs, raidStart: rename its two 'raid' to 'raid2'). On this computer ?boss=1 in the address shows it for testing.
+const CLASS_BOSS=false||SHEET_URL!==SHEET_LINK&&/[?&]boss=1/.test(location.search);
+
 // The free Firebase project for the village square (students seeing each other live). These are not passwords: every site
 // that uses Firebase shows them. What may be read and written is decided by the rules in sheet/firebase-rules.json.
 const FIREBASE={

@@ -618,3 +618,32 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - Drawings: js/wear/outfits5, hats4, faces3, backs4, weapons3; js/pets/g, h; js/room/patterns3, rugs3, furniture3, lights3, decor3, wallart3, hang, small.
 - The NEW! tag stays on a piece in the shop and on a thing for the room until it has been tried or bought, and on a world in the shop until it has been opened (kept on the student's own device, `sawshop` and `sawroom`).
 - When more things come: give them `fresh:1` (shop) or put them in `HOME_FRESH` (rooms), and change `NEWEST` in js/app.js so the NEW! tags on the home screen show again.
+
+## 12/22: more to do after everything is mastered (not on the website yet)
+For students who have mastered everything. Ideas came from idle games (prestige, visitors, raids), kept to: words never reset, nothing here touches the daily quiz.
+- **Older words (yours).** Practice still gives only the next quiz's words. When all of them are mastered, Mochi explains (TOURS.older) and offers to turn
+  older words on, warning that they will not be on the daily quizzes. A button in the fight turns them on or off. When a new quiz set opens, older
+  words pause until the new ones are mastered. After the last quiz, and for second-years, it is offered when every word they have is mastered.
+- **Golden words.** With older words on, mastered words come back for a check after 1, 2 and 4 days: typed, no hint. Three checks make a word golden:
+  +1% attack for good. A miss only means it is asked again the next day; stars are never lost. Rules: `GOLD_DAYS` in js/practice-core.js.
+- **New Winter (yours).** From the stage 30 boss on, a student can start again from stage 1. Stage, level, gold, upgrades, passives and helpers start over;
+  words, stars, golden words, clothes, pets, room and medals stay. The highest stage pays snow crystals (`iceFor`), spent in the crystal shop
+  (js/winter.js; `winter.got` in the save keeps where each crystal came from, so a student's two devices never lose one or count it twice) on powers that last: attack, gold, boss power, EXP, luck, fewer monsters a stage, all skills +1. The leaderboard shows the highest stage ever.
+  In the simulation, climbs of an hour end at stage 39, 47, 50, 55, 59, 61; two hours: 53, 60, 70, 78.
+- **40 new monsters and 20 new bosses**, four new areas: 4 the school at night, 5 the hot spring town, 6 the toy workshop, 7 the starry summit. The road goes
+  1, 4, 5, 6, 7, 2, 3 (`ROAD`), 50 stages each. So that everybody meets them, two visit each day among the usual monsters, and one new boss
+  visits after 15 right answers (once a day, no stage lost, +1 crystal): 20 days show all of them (`visitors`).
+- **Class boss (made, NOT OPEN: the user will open it later).** `CLASS_BOSS` in js/config.js is false, so nothing in the game shows or mentions it and its drawings do not load; `?boss=1` on localhost shows it.
+  The Sheet has counted since 12/22, so on opening day rename the two 'raid' in `raidStart` (sheet/Code.gs) to 'raid2' and paste it: every class then starts at full health. Each class fights one giant boss (320x200 picture, js/raid.js, js/raid/*.js) with up to 40 classmates' own characters on the screen. Its health
+  is shared: every right answer in practice by anyone in the class is a hit. The Sheet keeps each class's starting count (`raidStart`), the leaderboard's
+  right answers do the rest. 20 right answers of your own before it falls open a chest: gold and 3 crystals. Five bosses in turn, each stronger.
+  A classmate attacks when their total has gone up; students are never told who is online. **It needs Sheet script version 22**; on an older
+  script its button and New Winter's do not appear (the old script would show a student who starts again as stage 1 on the leaderboard).
+- The new art loads after the page has opened (js/later.js). A worker draws poses ahead (js/draw-worker.js, js/draw-help.js), so weak phones stay smooth: with
+  the processor slowed 6 times, the piano boss went from 9 to 72 pictures a second and the serpent from 11 to 90. Without workers the page draws as before.
+- Tools: tools/NEW-MONSTERS.md (how to draw one), check-art.js, check-fx.js, raid-film.js, endgame-shot.js (pictures of these screens for a made-up student).
+- **New Winter's guide.** Once, on the home screen, Mochi tells every student past the boss of stage 30 about it (also those who were past it before it came), then shows its screen step by step (`TOURS.winterNew`, `TOURS.winter`, `winterTour` in js/app.js). First-years are told that the daily quizzes are not part of it; second-years have no quiz, so those steps are left out. Before the day's quiz New Winter can't be opened, and if a new day begins while it is open, Start goes to the home screen and changes nothing.
+- **How strong is a character?** `node tools/dps.js SAVE.txt [right, e.g. 0.8] [seconds per answer]` gives damage a second, where it comes from and which boss will stop them. SAVE.txt: the student's cell in the Save column (J) of the Sheet's Progress tab. `tools/dps-check.js` compares it with the real fight: within 3% for three characters (2026-12-22). Its boss chances are not compared with real boss fights yet.
+- **Menus keep still.** Tapping an option never moves the menu: every tab of a screen has the same height, the picture, name and price of a piece have fixed places, an open quiz word gets
+  smaller letters instead of a bigger panel, and the enemy's bar and name stay between two monsters and for bosses. Check after changing a screen: `node tools/check-still.js phone` (taps
+  every option) and `node tools/check-still-fight.js phone` (watches the fight). Centred words may shift a little when the words themselves change.

@@ -1,6 +1,7 @@
 'use strict';
 // Small pixel icons for buttons, so they need fewer words. Each is 12 by 12.
 const ICONS={
+  raid:['oo........oo','oYo......oYo','oYYo.oo.oYYo','.oYoRRRRoYo.','..oRRRRRRo..','.oRpRRRRRRo.','.oRwoRRowRo.','.oRooRRooRo.','.oRRRRRRRRo.','.orwrwwrwro.','..orrrrrro..','...oooooo...'],
   eye:['............','............','....oooo....','..oowwwwoo..','.owwwNNwwwo.','owwwNiiNwwwo','owwwNiwNwwwo','.owwwNNwwwo.','..oowwwwoo..','....oooo....','............','............'],
   scroll:['.oooooooo...','oYwwwwwwYo..','oYwwwwwwYo..','.owNNNNwo...','.owwwwwwo...','.owNNNNwo...','.owwwwwwo...','.owNNNwwo...','.owwwwwwooo.','.owwwwwwYYYo','oYYYYYYYYYYo','.oooooooooo.'],
   trophy:['.oooooooooo.','ooYYYYYYyyoo','oYoYwYYyyoyo','oYoYwYYyyoyo','oYoYwYYyyoyo','.ooYwYYyyoo.','...oYYyyo...','....oYyo....','.....oo.....','....oYyo....','..oYYYYyyo..','..oooooooo..'],

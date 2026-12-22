@@ -45,7 +45,7 @@ ok('every text has English and Japanese',()=>{
   for(const k in T)A(T[k].length===2&&T[k].every(Boolean),k)});
 
 // --- a pretend Sheet
-const{G,tabs,cache,clock}=require('./fake-sheet.js')();
+const{G,tabs,cache,notes,clock}=require('./fake-sheet.js')();
 const send=m=>G.doPost({postData:{contents:JSON.stringify(m)}});
 const st=(num,id,x={})=>({act:'start',num,id,date:'2026-12-26',hour:9,at:'2026-12-26T00:00:00Z',...x});
 const fi=(num,id,good)=>({...st(num,id),act:'finish',items:Array.from({length:15},(_,i)=>({w:'debate',ok:i<good,a:'=1+1'}))});
@@ -95,6 +95,12 @@ ok('progress: sorting the tabs never mixes students up',()=>{
 ok('board: everyone who has played, quizzes counted, no scores',()=>{
   cache.clear();const b=send({act:'board'});A(b.ok);A.deepEqual([...b.rows].map(r=>[...r].slice(0,5)).sort(),[[1101,0,4,3,1],[1205,1,12,3,1]]);
   send(sy('1301',0,prac(1)));A.equal(send({act:'board'}).rows.length,2);cache.clear();A.equal(send({act:'board'}).rows.length,3)});
+ok('class boss: each class starts from its right answers at the first look, everyone hears it, and the board shows the highest stage',()=>{
+  notes.length=0;cache.clear();const a=send({act:'board'}),sum=c=>a.rows.filter(r=>String(r[0]).startsWith(c)).reduce((x,r)=>x+r[6],0);for(const c of['11','12','13'])A.equal(a.raid[c],sum(c));A.equal(a.raid['21'],0);
+  const kept=JSON.stringify(a.raid),rev=row(1301)[8];A(send(sy('1301',rev,prac(80,{},{stage:2,top:41,right:70}))).ok);A.equal(row(1301)[2],41);A.equal(row(1301)[5],70);
+  cache.clear();const b=send({act:'board',num:'1301'});A.equal(JSON.stringify(b.raid),kept);A(b.rows.filter(r=>String(r[0]).startsWith('13')).reduce((x,r)=>x+r[6],0)>b.raid['13']);A.equal(notes.length,1);
+  // if keeping it fails, there is no class boss for a while, but the leaderboard works
+  const push=notes.push;notes.length=0;notes.push=()=>{throw Error('no')};cache.clear();const c=send({act:'board'});A(c.ok&&c.rows.length>0);A.equal(c.raid,null);notes.push=push;cache.clear();A(send({act:'board'}).raid)});
 ok('a save with all 1,000 words fits in a cell',()=>{
   const w={};for(let i=401;i<=1400;i++)w[i]=[3,1766000000000];const s=prac(99999,w);A(s.length<40000,s.length);A(send(sy('1340',0,s)).ok);A.equal(row(1340)[1],1000)});
 ok('the Progress tab makes itself if setup was not run again',()=>{delete tabs.Progress;A.equal(send(sy('1103',0,prac(1))).rev,1);A.equal(tabs.Progress.c.length,121)});
