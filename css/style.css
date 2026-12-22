@@ -432,7 +432,7 @@ main>*{min-height:0;min-width:0}
 @keyframes rare-shine{0%,60%{background-position:-150% 0}100%{background-position:150% 0}}
 .shop-grid .earn:not(.owned) .hero{filter:saturate(.5) brightness(.8)}
 .shop-act{display:grid;gap:.3rem}.shop-note{margin:0;min-height:1.2em;font-size:.85rem;text-align:center}.shop-note.good{color:#7dffa8}
-.wear-shop .buy-btn .icon{width:1.4rem;height:1.4rem}
+.wear-shop .buy-btn{display:flex;align-items:center;justify-content:center;gap:.5rem}.wear-shop .buy-btn .icon{width:1.4rem;height:1.4rem}
 .land .wear-shop .shop-act{grid-area:3/2}
 .land:not(.squat) .shop-grid .pick .hero{height:3.6rem}.land:not(.squat) .shop-grid .pick{font-size:.85rem}
 .wear-shop .shop-act .main{grid-area:auto}.shop-note{color:#dfe7ff;font-weight:700}
@@ -645,7 +645,7 @@ button.pq{border:0;font:inherit;color:#fff;cursor:pointer;touch-action:manipulat
 .meanings .m{word-break:auto-phrase;text-wrap:pretty;line-break:strict}
 /* a phone tall enough for it gives the four upgrades room for their icon and price */
 @media (max-aspect-ratio:1/2){.shop .buy{min-height:3.7rem;padding:.3rem .2rem .55rem}}
-.shop-grid .pick{padding-bottom:.35rem}.shop-grid .pick .hero{min-height:1.2rem}
+.shop-grid .pick{padding-bottom:.6rem}.shop-grid .pick .hero{min-height:1.2rem}
 /* a Japanese answer breaks only after 、 (jaLabel makes each part fit), never between phrases: three lines would not fit its button */
 .choice .lab.ja{word-break:keep-all}
 @media (max-aspect-ratio:1/2){.reply{--h:3.7rem}}
@@ -690,3 +690,7 @@ button.day{width:100%;touch-action:manipulation}button.day:hover{filter:brightne
 .home .ribbon{position:relative}.ribbon>.newtag{left:50%;top:-.75rem;margin-left:-1.8rem}
 .ribbon.fresh button.day:before{animation:dayglow 1.1s steps(1) infinite}@keyframes dayglow{0%,100%{filter:none}50%{filter:brightness(1.7)}}
 @media (prefers-reduced-motion:reduce){.newtag,.ribbon.fresh button.day:before{animation:none}}
+/* the new collection: a small tag on each new piece, a dot where there is more to see. They sit on corners and move nothing */
+.newdot{position:absolute;z-index:2;right:.18rem;top:.12rem;width:.62rem;height:.62rem;border-radius:50%;background:#ff4163;box-shadow:0 0 0 .13rem #fff;pointer-events:none;animation:newflash 1.1s steps(1) infinite}
+.pick>.newtag,.hm-item>.newtag{left:.1rem;top:.1rem;font-size:.6rem;padding:.16rem .34rem .2rem}.sqgo>.newtag{right:-.3rem;top:-.75rem;font-size:.8rem}
+@media (prefers-reduced-motion:reduce){.newdot{animation:none}}

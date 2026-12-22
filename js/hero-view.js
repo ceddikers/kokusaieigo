@@ -21,8 +21,11 @@ const LOOK_START={style:'short',hair:'black',skin:0,eyes:'brown',shape:'round',o
 const cleanLook=l=>Object.fromEntries(LOOK_PARTS.map(p=>[p.key,l&&p.list.includes(l[p.key])?l[p.key]:LOOK_START[p.key]]));
 // allowed(part,choice) keeps it to what the student has earned
 const randomLook=(allowed=()=>true)=>Object.fromEntries(LOOK_PARTS.map(p=>{const l=p.list.filter(k=>allowed(p.key,k));return[p.key,p.key==='tint'&&Math.random()<.5?'base':l[Math.floor(Math.random()*l.length)]]})); // half the time the outfit's own colours
+// Big wings, tails and horns reach further left than most clothes: such a look gets a wider picture (heroWide), so nothing is cut off.
 const HERO_CROP={full:[13,0,54,58],head:[22,14,24,25],body:[17,14,32,44],hat:[17,6,32,32],gear:[13,0,54,58],eyes:[31,23,13,10]};
 
+const HERO_LEFT=12,HERO_WIDE={body:[3,8,48,50]},wideLooks=new Map();
+function heroWide(look){const k=JSON.stringify([look.outfit,look.hat,look.back,look.style]);if(!wideLooks.has(k)){if(wideLooks.size>400)wideLooks.clear();wideLooks.set(k,heroPixels({...look,weapon:'sword'},{}).some(r=>r.slice(0,13).some(Boolean)))}return wideLooks.get(k)}
 // A pet stands to the character's left, feet on the same row: the picture grows PET_PAD pixels to the left for it.
 // It is drawn last, in front of the character, so wings, capes and other back pieces never hide it.
 const PET_PAD=14,PET_FOOT=54;
@@ -32,10 +35,10 @@ function heroPaint(canvas,look,pose,crop='full',pet){
   const g=canvas.getContext('2d'),dot=(x,y,c)=>{if(c){g.fillStyle=c;g.fillRect(x,y,1,1)}};
   if(crop==='pet'){const q=hasPet(look)?petPixels(look.pet,'idle',0):null;if(canvas.width!==PET_W){canvas.width=PET_W;canvas.height=PET_H}g.clearRect(0,0,PET_W,PET_H);
     if(q)q.forEach((r,y)=>r.forEach((c,x)=>dot(x,y,c)));else for(const[x,y]of[[9,8],[10,7],[11,7],[12,7],[13,7],[14,8],[14,9],[13,10],[12,11],[12,12],[12,15]])dot(x,y,'#8a96c4');return} // none: a question mark
-  const[x0,y0,w0,h]=HERO_CROP[crop],side=crop==='full'&&hasPet(look),pad=side?PET_PAD:0,w=w0+pad,p=heroPixels(look,pose);
+  const wide=heroWide(look),[x0,y0,w0,h]=wide&&crop==='body'&&HERO_WIDE.body||HERO_CROP[crop],side=crop==='full'&&hasPet(look),pad=side?PET_PAD:wide&&(crop==='full'||crop==='gear')?HERO_LEFT:0,w=w0+pad,p=heroPixels(look,pose);
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;if(crop==='full')canvas.style.aspectRatio=w+'/'+h}
   g.clearRect(0,0,w,h);
-  for(let y=0;y<h;y++)for(let x=0;x<w0;x++)dot(pad+x,y,p[y0+y][x0+x]);
+  for(let y=0;y<h;y++)for(let x=-pad;x<w0;x++)dot(pad+x,y,p[y0+y][x0+x]);
   if(side){const q=petPixels(look.pet,pet?pet.move:'idle',pet?pet.k:0),top=PET_FOOT-(PET_H-1)-y0;q.forEach((r,y)=>r.forEach((c,x)=>dot(x,top+y,c)))}
 }
 // A living character: breathes until told to play a move, then goes back to breathing. A pet keeps its own time (and cheers at a win).

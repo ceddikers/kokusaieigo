@@ -31,6 +31,14 @@ const Sound=(()=>{
     star:(s,k=0)=>{s.air(0,.12,1800,.3);s.note(5,0,.14,.3,'triangle',-10);[12,16,19].forEach((n,i)=>s.bell(n+k*4,.03+i*.05,.5,.18))},
     coin:(s,k=0)=>s.bell(26+k%3*2,0,.12,.09),
     mastered:s=>[12,16,19,24,31].forEach((n,i)=>s.bell(n,i*.07,.5,.18)),
+    // things in the rooms that answer a tap (HOME_MORE.toy in js/room/)
+    pop:s=>{s.note(9,0,.09,.26,'sine',26);s.bell(28,.05,.14,.08)},
+    drum:s=>{s.note(-5,0,.18,.45,'triangle',-20);s.air(.16,.09,2600,.3);s.note(-5,.3,.16,.35,'triangle',-20);s.air(.44,.22,6500,.16)},
+    music:s=>[[12,0],[16,.12],[19,.24],[24,.36],[19,.5],[21,.62],[24,.76]].forEach(([n,t],i)=>{s.bell(n,t,.3,.16);if(i%2===0)s.note(n-24,t,.2,.14,'triangle')}),
+    splash:s=>{s.air(0,.35,1400,.28,4200);[19,24,16,28].forEach((n,i)=>s.note(n,.04+i*.06,.09,.12,'sine',n+7))},
+    engine:s=>{s.note(-22,0,.9,.22,'sawtooth',-8);s.air(0,.9,500,.25,1800);s.note(-10,.1,.7,.1,'triangle',4)},
+    roar:s=>{s.note(-10,0,.6,.3,'sawtooth',-24);s.air(0,.6,900,.4,300);s.note(-3,.05,.45,.14,'triangle',-17)},
+    zap:s=>{s.note(31,0,.16,.12,'square',7);s.note(24,.1,.2,.1,'square',36);s.bell(36,.24,.35,.1)},
     done:s=>[[7,0],[4,.15],[7,.3],[12,.45]].forEach(([n,t])=>s.bell(n+12,t,.5,.18)),
   };
   const hz=n=>261.63*Math.pow(2,n/12);

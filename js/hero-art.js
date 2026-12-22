@@ -89,7 +89,8 @@ const HERO_EARNED={parka:{top:'blazer',topC:'white',scarf:'blue',belt:'brown',le
 const HERO_REST={body:[0,0],head:[0,0],cape:0,near:[0,0],far:[0,0],hand:[20,25],farHand:[21,25],blade:-45,behind:false,face:'calm',slash:null};
 
 function heroPixels(look={},pose={}){
-  const P={...HERO_REST,...pose},C=HERO_COLOURS,skin=C.skin[look.skin||0],ramp=WARDROBE.R,hair=C.hair[look.hair||'brown'],style=HERO_HAIR[look.style||'short'],W={...(HERO_OUTFITS[look.outfit||'adventurer']||HERO_EARNED[look.outfit]||WARDROBE.outfits[look.outfit])},hat=HERO_HATS[look.hat]||WARDROBE.hats[look.hat],back=HERO_BACKS[look.back],worn=WARDROBE.backs[look.back],faceItem=WARDROBE.faces[look.face],arm=P.item||look.weapon||'sword';
+  const P={...HERO_REST,...pose},posed=h=>h&&h.pose?{...h,...h.pose(P)}:h, // a moving hat or face has its own picture for each pose
+    C=HERO_COLOURS,skin=C.skin[look.skin||0],ramp=WARDROBE.R,hair=C.hair[look.hair||'brown'],style=HERO_HAIR[look.style||'short'],W={...(HERO_OUTFITS[look.outfit||'adventurer']||HERO_EARNED[look.outfit]||WARDROBE.outfits[look.outfit])},hat=posed(HERO_HATS[look.hat]||WARDROBE.hats[look.hat]),back=HERO_BACKS[look.back],worn=WARDROBE.backs[look.back],faceItem=posed(WARDROBE.faces[look.face]),arm=P.item||look.weapon||'sword';
   const tint=W.tint&&WARDROBE.tints[look.tint];if(Array.isArray(tint))for(const k of W.tint)W[k]=tint; // the student's clothes colour repaints a free outfit's main layers
   if(back&&back.cape)W.cape=back.cape;if(back&&back.map||worn)W.cape=null;if(hat)W.hood=null;const hood=W.hood;
   const dark=c=>'#'+[1,3,5].map((i,k)=>Math.round(parseInt(c.slice(i,i+2),16)*[.36,.3,.42][k]+[14,8,20][k]).toString(16).padStart(2,'0')).join('');
@@ -213,5 +214,5 @@ const HERO_MOVES={
     [{hand:[24,22],blade:-55,cape:0},2]],
 };
 if(typeof module!=='undefined')Object.assign(globalThis,{HERO_COLOURS,HERO_WEAPONS,HERO_ARMS},require('./wardrobe.js'));
-if(typeof module!=='undefined')for(const f of['hats','backs','outfits','outfits2','outfits3','outfits-rare','hats2','backs2','weapons','basics','basics-outfits'])require('./wear/'+f+'.js'); // the shop's pieces add themselves to WARDROBE
+if(typeof module!=='undefined')for(const f of['hats','backs','outfits','outfits2','outfits3','outfits-rare','hats2','backs2','weapons','basics','basics-outfits','outfits4','hats3','faces2','backs3','weapons2'])require('./wear/'+f+'.js'); // the shop's pieces add themselves to WARDROBE
 if(typeof module!=='undefined')module.exports={HERO_REST,HERO_FACES,HERO_HATS,HERO_WEAPONS,HERO_ARMS,HERO_BACKS,HERO_EARNED,heroPixels,HERO_W,HERO_H,HERO_X,HERO_Y,HERO_MOVES,HERO_COLOURS,HERO_HAIR,HERO_OUTFITS};

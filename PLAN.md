@@ -593,3 +593,14 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   teacher). A day taken on another device says so when tapped.
 - On short phones the page right after a quiz shows only the gold line, not the lines explaining it, so all 15 words fit.
 - A NEW! tag flashes over the quiz days, and Mochi points at them once (TOURS.answers), until the student has opened a day.
+
+## 12/22: the second collection (60 new pieces) and bigger rooms
+
+- **Shop:** 10 new pieces in each of the 6 parts (`fresh:1` in js/unlocks.js), from 3,100 to 330,000 gold, all at locked prices. The dearest are for the last days: 10 minutes a day at 80% right reaches 330,000 gold around day 11, at 60% right around day 18. Nothing here makes a fight easier.
+- Drawings: js/wear/outfits4, hats3, faces2, backs3, weapons2 and js/pets/e, f. A hat or face may move now (`pose` in js/hero-art.js). Big wings, tails and horns get a wider picture so nothing is cut off (`heroWide` in js/hero-view.js).
+- **Rooms:** 10 new things in each of the 8 kinds (`HOME_FRESH` in js/home.js). Drawings: js/room/patterns2, rugs2, furniture2, lights2, decor2, wallart2; the 10 new friends are monsters from the fights. furniture2 must load before lights2.
+- Things can move (`frames`, `pace`), glow (`glow`), show the time of day (`sky`) and answer a tap (`toy`). Up to 24 things stand in a room (`MAX_PUT`; it was 14).
+- The room menu has a row of picture tabs, one for each kind. On a computer or a tablet on its side it stands beside the room and shows 12 things at a time.
+- NEW! tags mark new things until they have been looked at, on this device only (`eigo.sawshop.<number>`, `eigo.sawroom.<number>`).
+- Looks and rooms are saved by name as before, so the Sheet script did not change (version 21).
+- Checks: `node tools/shop-sheet.js` and `node tools/room-sheet.js` draw every piece on a sheet; `node tools/wardrobe/check.js 1/8` to `8/8`, run side by side, wears every piece in every pose.

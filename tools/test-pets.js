@@ -1,5 +1,5 @@
 // node tools/test-pets.js : every pet the shop sells is drawn, every picture of every move is whole, and pets stand on the ground
-const assert=require('assert');Object.assign(globalThis,require('../js/pets.js'));require('../js/pets/a.js');require('../js/pets/b.js');require('../js/pets/c.js');require('../js/pets/d.js');
+const assert=require('assert');Object.assign(globalThis,require('../js/pets.js'));require('../js/pets/a.js');require('../js/pets/b.js');require('../js/pets/c.js');require('../js/pets/d.js');require('../js/pets/e.js');require('../js/pets/f.js');
 const{UNLOCKS}=require('../js/unlocks.js');let n=0;
 for(const u of UNLOCKS.filter(u=>u.part==='pet')){
   assert(PETS[u.key],'the shop sells '+u.key+' but nobody drew it');

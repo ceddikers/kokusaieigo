@@ -19,13 +19,25 @@ const HOME_SLOTS=[ // [key, name, size, which PracticeCore.shopPrice turns into 
   {key:'pet',name:['Friend','ともだち'],items:[['none',['Nobody yet','まだいない']],['snowball',['Grumpy snowball','ふきげん雪玉'],15],['fox',['Ice fox','アイスフォックス'],20],['penguin',['Scarf thief','マフラーどろぼう'],20],
     ['mochi',['Wobbly mochi','ぷるぷるおもち'],25],['seal',['Seal pup','アザラシの赤ちゃん'],25],['daruma',['Grumpy daruma','ふきげんだるま'],30],['puffin',['Grumpy puffin','ふきげんツノメドリ'],30]]},
 ];
+// the second collection (12/22; drawn in js/room/*2.js, the friends in js/area2 and js/area3): the menu marks these NEW
+const HOME_FRESH={
+  wall:[['bamboo',['Bamboo grove','竹林'],16],['candy',['Candy stripes','キャンディ柄'],18],['iceblocks',['Igloo blocks','イグルーのかべ'],22],['library',['Old library','図書館'],35],['stone',['Castle stone','お城の石かべ'],40],['beachside',['Beach sunset','夕やけの海'],45],['citynight',['City at night','夜の街'],60],['undersea',['Under the sea','海の中'],80],['goldfold',['Golden screen','金びょうぶ'],120],['spaceship',['Spaceship','宇宙船'],180]],
+  floor:[['sand',['Sandy beach','砂はま'],16],['snowfield',['Fresh snow','新雪'],18],['cobble',['Cobblestones','石だたみ'],22],['cookie',['Cookie floor','クッキーの床'],30],['redcarpet',['Red carpet','レッドカーペット'],40],['marble',['Marble and gold','金と大理石'],60],['lilypond',['Lily pond','はすの池'],80],['clouds',['Above the clouds','雲の上'],100],['dancefloor',['Dance floor','ダンスフロア'],130],['deck',['Spaceship deck','宇宙船の床'],180]],
+  rug:[['melon',['Watermelon rug','スイカのラグ'],12],['pizza',['Pizza rug','ピザのラグ'],14],['sunflower',['Sunflower rug','ひまわりのラグ'],18],['shibarug',['Shiba rug','しばいぬのラグ'],22],['pandarug',['Panda rug','パンダのラグ'],24],['donut',['Donut rug','ドーナツのラグ'],28],['mandala',['Festival rug','お祭りのラグ'],40],['koipond',['Koi pond rug','こいのラグ'],60],['magiccircle',['Magic circle','魔法じん'],100],['blackhole',['Black hole rug','ブラックホール'],160]],
+  bed:[['swing',['Garden swing','ブランコ'],50],['carbed',['Racing car bed','車のベッド'],60],['ramen',['Ramen stall','ラーメン屋台'],80],['igloo',['Igloo','イグルー'],90],['canopy',['Royal canopy bed','お姫様ベッド'],110],['onsen',['Hot spring bath','温泉'],140],['treehouse',['Little treehouse','ツリーハウス'],170],['pirateship',['Pirate ship bed','海賊船のベッド'],220],['rocket',['Rocket playhouse','ロケット'],300],['dragonthrone',['Dragon throne','竜の玉座'],500]],
+  light:[['fireflies',['Jar of fireflies','ホタルのびん'],35],['tikitorch',['Tropical torch','南国のたいまつ'],40],['campfire',['Campfire','たき火'],50],['streetlamp',['Street lamp','街灯'],55],['moonlamp',['Moon lamp','月のランプ'],70],['jellylamp',['Jellyfish lamp','クラゲのランプ'],90],['candelabra',['Golden candles','金のしょく台'],110],['discoball',['Disco ball','ミラーボール'],150],['lighthouse',['Tiny lighthouse','小さな灯台'],200],['starprojector',['Star projector','プラネタリウム'],320]],
+  decor:[['gumball',['Gumball machine','ガムボールマシン'],50],['popcorn',['Popcorn cart','ポップコーンワゴン'],60],['bigbear',['Giant teddy bear','大きなクマ'],80],['telescope',['Telescope','望遠鏡'],90],['vending',['Vending machine','自動はんばい機'],100],['drumkit',['Drum kit','ドラムセット'],120],['clawgame',['Claw machine','クレーンゲーム'],150],['jukebox',['Jukebox','ジュークボックス'],180],['fountain',['Marble fountain','大理石の噴水'],260],['goldstatue',['Golden hero statue','黄金のヒーロー像'],600]],
+  art:[['wreath',['Winter wreath','冬のリース'],25],['dartboard',['Dartboard','ダーツ'],30],['hangplants',['Hanging plants','つるす植物'],35],['cuckoo',['Cuckoo clock','はと時計'],45],['guitarwall',['Guitar on the wall','かべのギター'],50],['neonsign',['Neon ice cream','ネオンのアイス'],70],['bigtv',['Big TV','大きなテレビ'],90],['stainedglass',['Stained glass','ステンドグラス'],120],['aquawall',['Wall aquarium','かべの水そう'],180],['portal',['Portal to space','宇宙への窓'],400]],
+  pet:[['lantern',['Paper lantern ghost','ちょうちんおばけ'],40],['pine',['Walking pine','歩く松'],45],['koma',['Spinning top','こま'],50],['kite',['Grumpy kite','ふきげんなたこ'],55],['monkey',['Snow monkey','雪ザル'],60],['kadomatsu',['Walking kadomatsu','歩く門松'],70],['clione',['Sea angel','クリオネ'],80],['crab',['Snow crab','ズワイガニ'],90],['fugu',['Pufferfish','ふぐ'],100],['squid',['Glowing squid','光るイカ'],120]],
+};
+for(const s of HOME_SLOTS)s.items.push(...HOME_FRESH[s.key]);
 // pieces drawn in other files (js/room/*.js) put themselves here before this file loads
 const HOME_ADD=typeof HOME_MORE!=='undefined'?HOME_MORE:{art:{},fill:{},rug:{}};
 // A room: {wall,floor,rug, put:[[thing, across (-96..96), depth (floor 0..1, or height on the wall 0..1), facing 1 or -1], ...]}.
 // Students put their things anywhere, as many as they like up to MAX_PUT, each thing once. Rooms saved before were one thing
 // for each place; they come back with those things where they always stood.
 const HomeCore=(()=>{
-  const SURF=['wall','floor','rug'],PLACE={bed:'floor',light:'floor',decor:'floor',pet:'floor',art:'wall'},MAX_PUT=14;
+  const SURF=['wall','floor','rug'],PLACE={bed:'floor',light:'floor',decor:'floor',pet:'floor',art:'wall'},MAX_PUT=24;
   const SPOT={bed:[-46,.28],light:[34,.14],decor:[72,.1],pet:[46,.46],art:[2,.85]}; // where each kind of thing stood before
   const slotOf=k=>HOME_SLOTS.find(s=>s.items.some(i=>i[0]===k)),onWall=k=>{const s=slotOf(k);return!!s&&PLACE[s.key]==='wall'};
   const placeable=k=>{const s=slotOf(k);return!!s&&!!PLACE[s.key]&&k!=='none'};
@@ -51,7 +63,7 @@ const HomeCore=(()=>{
   return{first,free,tidy,price,has,buy,slotOf,onWall,placeable,SPOT,PLACE,SURF,MAX_PUT,fresh:()=>({own:[],use:first()})};
 })();
 
-const HOME_TEXT={mine:['My room','マイルーム'],of:['{n}’s room','{n}の部屋'],buy:['Get it: {n} gold','{n}ゴールドで買う'],poor:['Earn more gold in practice!','れんしゅうでゴールドを集めよう！'],use:['In use','使用中'],like:['Nice room!','すてき！'],liked:['{n} likes your room!','{n}が「すてき！」と言っています'],sent:['You said: nice room!','「すてき！」を送りました'],came:['{n} came to visit!','{n}が遊びに来ました！'],wave:['Wave','手をふる'],cheer:['Cheer','よろこぶ'],exit:['Square','広場'],got:['It’s yours!','手に入れた！'],flip:['Flip','向きを変える'],away:['Put away','しまう'],done:['Done','OK'],full:['Your room is full! Put something away first.','部屋がいっぱい！何かをしまってね。'],drag:['Drag it anywhere!','ドラッグして好きな場所へ！'],placed:['In your room','部屋にある'],moveL:['Left','左へ'],moveR:['Right','右へ'],moveU:['Back','奥へ'],moveD:['Front','手前へ']};
+const HOME_TEXT={fresh:['NEW!','NEW!'],mine:['My room','マイルーム'],of:['{n}’s room','{n}の部屋'],buy:['Get it: {n} gold','{n}ゴールドで買う'],poor:['Earn more gold in practice!','れんしゅうでゴールドを集めよう！'],use:['In use','使用中'],like:['Nice room!','すてき！'],liked:['{n} likes your room!','{n}が「すてき！」と言っています'],sent:['You said: nice room!','「すてき！」を送りました'],came:['{n} came to visit!','{n}が遊びに来ました！'],wave:['Wave','手をふる'],cheer:['Cheer','よろこぶ'],exit:['Square','広場'],got:['It’s yours!','手に入れた！'],flip:['Flip','向きを変える'],away:['Put away','しまう'],done:['Done','OK'],full:['Your room is full! Put something away first.','部屋がいっぱい！何かをしまってね。'],drag:['Drag it anywhere!','ドラッグして好きな場所へ！'],placed:['In your room','部屋にある'],moveL:['Left','左へ'],moveR:['Right','右へ'],moveU:['Back','奥へ'],moveD:['Front','手前へ']};
 
 const Home=(()=>{
   const{el,button,toCanvas}=SquareTools,A=SquareArt,C=A.C;
@@ -79,7 +91,8 @@ const Home=(()=>{
     flag:[48,44,(S,X,G)=>{const o=[];for(let j=0;j<26;j++)for(let i=0;i<38;i++)if(i<38-Math.max(0,8-Math.abs(j-12.5)*.7))o.push([X-19+i,G-36+j,j%26<3||j>22?'#ffd25e':i<3?'#26386f':'#3b5596']);S.part(o,1);pineStar(S,X-2,G-23,0,8)}],
   };
   const KIT={box,framed,C,A,WHITE,PAPER,BOOKS}; // for the pieces in js/room/
-  const arts=new Map(),artOf=(k,room=0)=>{const key=k==='window'?k+room:k;if(!arts.has(key)){const[w,h,f]=ART[k]||HOME_ADD.art[k],S=pxSheet(w,h);f(S,w>>1,h-3,room,KIT);arts.set(key,Object.assign(toCanvas(S.done()),{ax:w>>1,ay:h-3}))}return arts.get(key)};
+  // a moving thing (HOME_MORE.frames) has several pictures; KIT.f says which one is being drawn
+  const arts=new Map(),framesOf=k=>HOME_ADD.frames&&HOME_ADD.frames[k]||1,artOf=(k,room=0,f=0)=>{const key=(k==='window'||HOME_ADD.sky&&HOME_ADD.sky[k]?k+room:k)+'.'+f;if(!arts.has(key)){const[w,h,draw]=ART[k]||HOME_ADD.art[k],S=pxSheet(w,h);KIT.f=f;draw(S,w>>1,h-3,room,KIT);arts.set(key,Object.assign(toCanvas(S.done()),{ax:w>>1,ay:h-3}))}return arts.get(key)};
   const FILL={
     wood:(x,y)=>y%12===0?'#6d4650':(x+(y/12|0)*17)%46===0?'#7a4f50':A.rand(x>>3,y,2)>.86?'#a9785f':'#9c6c58',
     sky:(x,y)=>x%16<8?(x%16===0?'#8fb0e6':'#5a7cc0'):x%16===8?'#486bb2':'#4a6db3',
@@ -102,7 +115,7 @@ const Home=(()=>{
     for(let y=0;y<h;y++)rows.push(Array.from({length:w},(_,i)=>{const x=i-X+480;if(y<hz-5){const c=FILL[use.wall](x,y);return y<3?C.wood[1]:c}if(y<hz)return y===hz-5?C.wood[3]:y===hz-1?C.wood[0]:C.wood[2];if(y===hz)return'#3a2320';return rugAt(use.rug,(i-X)/rw,(y-ry)/rh)||FILL[use.floor](x,y,y-hz)}));
     drawn={key,c:toCanvas(rows)};return drawn.c;
   }
-  const thumb=(s,k)=>{if(s==='wall'||s==='floor')return toCanvas(Array.from({length:34},(_,y)=>Array.from({length:44},(_,x)=>FILL[k](x+480,y+3,y+3))));if(s==='rug')return toCanvas(Array.from({length:34},(_,y)=>Array.from({length:44},(_,x)=>rugAt(k,(x-21.5)/21,(y-16.5)/16))));
+  const thumb=(s,k)=>{const far=HOME_ADD.view&&HOME_ADD.view[k]?2:1;if(s==='wall'||s==='floor')return toCanvas(Array.from({length:34},(_,y)=>Array.from({length:44},(_,x)=>FILL[k]((x-22)*far+(far>1?480:502),y*far+3,y*far+3))));if(s==='rug')return toCanvas(Array.from({length:34},(_,y)=>Array.from({length:44},(_,x)=>rugAt(k,(x-21.5)/21,(y-16.5)/16))));
     if(s==='pet'){const c=el('canvas','');c.width=58;c.height=52;if(k!=='none')c.getContext('2d').drawImage(toCanvas(MONSTERS[k].draw({})),-28,-16);return c}const a=artOf(k),c=el('canvas','');c.width=a.width;c.height=a.height;c.getContext('2d').drawImage(a,0,0);return c};
 
   // owner: {id,nick,home} when visiting, or null for your own room. home: {data:{own,use},save(),purse}
@@ -110,6 +123,10 @@ const Home=(()=>{
     const t=(k,v={})=>HOME_TEXT[k][lang].replace(/\{(\w)\}/g,(_,x)=>v[x]),play=n=>typeof Sound!=='undefined'&&Sound.play(n),cast=Square.cast,K=HomeCore,mine=!owner,host=mine?(live?live.id:'me'):String(owner.id);
     const view=el('canvas','sled-view'),g=view.getContext('2d'),tags=el('div','sq-tags'),toast=el('div','toast sq-toast'),gold=el('b',''),purse=mine?el('div','sq-count hm-gold',icon('gold'),gold):null,stage=el('div','sled-stage',view,tags,el('div','hm-name',mine?t('mine'):t('of',{n:nickOf(owner.nick)})),purse,button('exit sq-exit',t('exit'),quit),toast),low=el('div','hm-low'),root=el('div','sled hm',stage,low);outer.append(root);
     let running=true,S=2,vw=1,vh=1,hz=60,tick=0,last=performance.now(),slot=0,use=K.tidy(mine?home.data.use:owner.home),trying=null,sel=null,drag=null,boxes=[],marks=[],said=0;
+    // things answer a tap: a little hop, a sound of their own (HOME_MORE.toy), and a note or a heart
+    const TOY=HOME_ADD.toy||{},pokes=new Map(),poke=b=>{const pal=K.slotOf(b.k).key==='pet',y=TOY[b.k]||(pal?'pop':'tick');pokes.set(b.k,tick);play(y);if(pal||/music|drum|bell/.test(y))marks.push([{x:b.x0+b.w/2,y:b.y0+b.h,top:Math.min(b.h,46)-4},pal?'heart':'note',tick])};
+    // new things carry a tag until their page has been opened once (home.saw and home.see keep the list on this device)
+    const NEW=new Set(Object.values(HOME_FRESH).flat().map(i=>i[0])),old=new Set(mine&&home.saw?home.saw():[]),seen=new Set(old),icons=new Map(),ICON={wall:'brick',floor:'boards',rug:'round',bed:'sofa',light:'lava',decor:'plant',art:'clock',pet:'snowball'};
     const say=x=>{toast.textContent=x;toast.classList.remove('in');void toast.offsetWidth;toast.classList.add('in')};
     const people=new Map(),add=(id,w,isMe)=>{const p={id,nick:w.nick,look:w.look,pics:new Map(),seed:String(id).charCodeAt(0)*7,x:0,y:0,u:isMe?0:20,v:.8,tu:0,tv:.8,face:1,go:null,rest:'',act:null,mine:isMe,tag:el('span','sq-tag'+(isMe?' mine':''),nickOf(w.nick))};p.top=52-heroPixels(p.look,{bare:true}).findIndex(r=>r.some(Boolean));tags.append(p.tag);people.set(id,p);return p};
     const self=add('me',me,true);self.u=self.tu=mine?-12:26;const num=(v,a,b)=>Number.isFinite(+v)?Math.max(a,Math.min(b,+v)):a;
@@ -131,14 +148,16 @@ const Home=(()=>{
     const at_=e=>{const b=view.getBoundingClientRect();return[(e.clientX-b.left)/S,(e.clientY-b.top)/S]};
     const hitAt=(x,y)=>{for(let i=boxes.length-1;i>=0;i--){const b=boxes[i];if(x>=b.x0&&x<=b.x0+b.w&&y>=b.y0&&y<=b.y0+b.h)return b}return null};
     function moveTo(p,x,y){const wall=K.onWall(p[0]),F=vh-hz;p[1]=Math.round(Math.max(-96,Math.min(96,(x-(vw>>1))/wide())));p[2]=Math.round(Math.max(wall?.3:.04,Math.min(wall?.95:.97,wall?y/hz:(y-hz)/F))*100)/100}
-    view.onpointerdown=e=>{const[x,y]=at_(e),hit=mine&&!trying?hitAt(x,y):null;
-      if(hit){const p=use.put.find(q=>q[0]===hit.k);if(sel!==hit.k){sel=hit.k;play('tick');panel()}if(p&&hit.k!=='fairy'){drag={p,dx:x-hit.x,dy:y-hit.y};view.setPointerCapture(e.pointerId)}return}
+    view.onpointerdown=e=>{const[x,y]=at_(e),any=trying?null:hitAt(x,y),hit=mine?any:null;if(any)poke(any);
+      if(hit){const p=use.put.find(q=>q[0]===hit.k);if(sel!==hit.k){sel=hit.k;panel()}if(p&&hit.k!=='fairy'){drag={p,dx:x-hit.x,dy:y-hit.y};view.setPointerCapture(e.pointerId)}return}
       if(sel){sel=null;panel()}go((x-vw/2)/wide(),(y-hz)/(vh-hz))};
     view.onpointermove=e=>{if(!drag)return;const[x,y]=at_(e);moveTo(drag.p,x-drag.dx,y-drag.dy)};
     view.onpointerup=view.onpointercancel=()=>{if(drag){drag=null;save()}};
 
     // four things at a time: each place has one or two pages, and the arrows go through them all
-    const PAGES=HOME_SLOTS.flatMap((q,i)=>Array.from({length:Math.ceil(q.items.length/4)},(_,p)=>[i,p]));let at=0;
+    // (twelve at a time on a big screen lying down, where the menu stands beside the room: css/square.css has the same rule)
+    const SIDE=matchMedia('(min-width:900px) and (min-height:560px) and (min-aspect-ratio:5/4)');let PER=0,PAGES=[],at=0;
+    function pages(){const n=SIDE.matches?12:4;if(n===PER)return false;const s=PAGES[at]?PAGES[at][0]:0;PER=n;PAGES=HOME_SLOTS.flatMap((q,i)=>Array.from({length:Math.ceil(q.items.length/n)},(_,p)=>[i,p]));at=PAGES.findIndex(p=>p[0]===s);return true}
     const turn=d=>{at=(at+d+PAGES.length)%PAGES.length;slot=PAGES[at][0]};
     const nameOf=k=>{const s=K.slotOf(k);return s?s.items.find(i=>i[0]===k)[1][lang]:k};
     // a thing comes into the room where things of its kind stood before, a little to the side if something is already there
@@ -159,9 +178,11 @@ const Home=(()=>{
       sel=null;
       const s=HOME_SLOTS[slot],step=d=>()=>{trying=null;turn(d);panel()},h=home.data,c=trying?K.price(trying):0,[,pg]=PAGES[at];
       const arrow=(d,x,l)=>{const b=button('plain sq-step',x,step(d));b.setAttribute('aria-label',l[lang]);return b},surf=K.SURF.includes(s.key);
-      const tiles=s.items.slice(pg*4,pg*4+4).map(([k,name])=>{const has=K.has(h,k),inRoom=surf?use[s.key]===k:use.put.some(p=>p[0]===k),on=trying===k||!trying&&inRoom,
-        b=button('hm-item'+(on?' on':'')+(has?'':' sale'),[thumb(s.key,k),el('span','',has?name[lang]:[icon('gold'),K.price(k).toLocaleString()])],()=>pick(k));b.setAttribute('aria-label',name[lang]+(inRoom?' ('+t('placed')+')':''));return b});
-      low.replaceChildren(el('div','hm-row',arrow(-1,'‹',['Previous','前へ']),el('b','sq-word',s.name[lang]+(s.items.length>4?' '+(pg+1)+'/'+Math.ceil(s.items.length/4):'')),arrow(1,'›',['Next','次へ'])),el('div','hm-items',tiles),trying?el('div','hm-acts',button('main hm-buy'+(home.purse.gold()<c?' poor':''),t('buy',{n:c.toLocaleString()}),buy)):el('div','sq-acts hm-acts',acts));
+      const page=s.items.slice(pg*PER,pg*PER+PER),isNew=k=>NEW.has(k)&&!seen.has(k)&&!K.has(h,k);for(const[k]of page)if(NEW.has(k))seen.add(k);if(home.see)home.see([...seen]);
+      const tabs=HOME_SLOTS.map((q,i)=>{if(!icons.has(q.key))icons.set(q.key,thumb(q.key,ICON[q.key]));const b=button('hm-tab'+(i===slot?' on':''),[icons.get(q.key)],()=>{trying=null;at=PAGES.findIndex(p=>p[0]===i);slot=i;panel()});b.setAttribute('aria-label',q.name[lang]);b.setAttribute('aria-pressed',i===slot);if(q.items.some(j=>isNew(j[0])))b.append(el('i','newdot'));return b});
+      const tiles=page.map(([k,name])=>{const has=K.has(h,k),inRoom=surf?use[s.key]===k:use.put.some(p=>p[0]===k),on=trying===k||!trying&&inRoom,
+        b=button('hm-item'+(on?' on':'')+(has?'':' sale'),[thumb(s.key,k),el('span','',has?name[lang]:[icon('gold'),K.price(k).toLocaleString()])],()=>pick(k));b.setAttribute('aria-label',name[lang]+(inRoom?' ('+t('placed')+')':''));if(NEW.has(k)&&!old.has(k)&&!has)b.append(el('b','newtag',t('fresh')));return b});
+      low.replaceChildren(el('div','hm-tabs',tabs),el('div','hm-row',arrow(-1,'‹',['Previous','前へ']),el('b','sq-word',s.name[lang]+(s.items.length>PER?' '+(pg+1)+'/'+Math.ceil(s.items.length/PER):'')),arrow(1,'›',['Next','次へ'])),el('div','hm-items',tiles),trying?el('div','hm-acts',button('main hm-buy'+(home.purse.gold()<c?' poor':''),t('buy',{n:c.toLocaleString()}),buy)):el('div','sq-acts hm-acts',acts));
     }
     // a tap on a thing you have puts it in the room (or picks it out, if it is there); on one for sale, tries it; only the red button spends gold
     function pick(k){const s=HOME_SLOTS[slot];
@@ -171,7 +192,7 @@ const Home=(()=>{
       trying=null;const q=K.slotOf(k).key;if(K.SURF.includes(q))use[q]=k;else place(k);save();play('buy');say(t('got'));self.act={k:'cheer',at:tick};panel()}
     function save(){use=K.tidy(use);if(sel&&!use.put.some(p=>p[0]===sel))sel=null;home.data.use=JSON.parse(JSON.stringify(use));home.save();if(live)live.set('home',home.data.use)}
 
-    function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;S=Math.max(1,Math.round(Math.min(w/190,h/165)));vw=Math.ceil(w/S);vh=Math.ceil(h/S);view.width=vw;view.height=vh;view.style.width=vw*S+'px';view.style.height=vh*S+'px';hz=Math.round(vh*.46)}
+    function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;S=Math.max(1,Math.round(Math.min(w/190,h/165)));if(S>2&&w/S<240&&w/(S-1)<290)S--;vw=Math.ceil(w/S);vh=Math.ceil(h/S);view.width=vw;view.height=vh;view.style.width=vw*S+'px';view.style.height=vh*S+'px';hz=Math.round(vh*.46);if(pages()&&low.firstChild)panel()}
     const watch=new ResizeObserver(fit);watch.observe(stage);fit();
     const wide=()=>Math.min(1,vw/194); // on a narrow phone everything stands a little closer together
     const px=Math.round,MARK={heart:['.XX.XX.','XXXXXXX','XXXXXXX','.XXXXX.','..XXX..','...X...'],note:['..XXXX','..X..X','..X..X','XXX.XX','XXX.XX']};
@@ -181,12 +202,13 @@ const Home=(()=>{
       g.imageSmoothingEnabled=false;g.drawImage(shell(now,vw,vh,hz),0,0);
       const shade=(x,y,w)=>{g.fillStyle='rgba(30,16,40,.28)';g.fillRect(px(x-w/2),px(y)-1,w,3)};
       // one thing, facing its way; its box is kept so a tap can find it
-      const thing=([k,u,v,f])=>{const wall=K.onWall(k),x=X+u*W,y=wall?v*hz:hz+v*F,mon=K.slotOf(k).key==='pet';
+      const thing=([k,u,v,f])=>{const wall=K.onWall(k),n=pokes.has(k)?tick-pokes.get(k):99,x=X+u*W+(wall&&n<10?[0,1,1,0,-1,-1,0,1,0,-1][n]:0),y=wall?v*hz:hz+v*F,up=!wall&&n<10?px(Math.abs(Math.sin(n*Math.PI/5))*(n<5?5:2)):0,mon=K.slotOf(k).key==='pet';
         if(k==='fairy'){boxes.push({k,x,y,x0:0,y0:0,w:vw,h:24});return}
-        if(mon){const c=cast.mon(k,'idle',tick);shade(x,y,34);g.save();g.translate(px(x),px(y));g.scale(f,1);g.drawImage(c,-MON_X,-MON_G);g.restore();boxes.push({k,x,y,x0:x-22,y0:y-44,w:44,h:46});return}
-        const a=artOf(k,room);if(!wall)shade(x,y,Math.round(a.width*.62));g.save();g.translate(px(x),px(y));g.scale(f,1);g.drawImage(a,-a.ax,-a.ay);g.restore();
+        if(mon){const c=cast.mon(k,'idle',tick);shade(x,y,34);g.save();g.translate(px(x),px(y)-up);g.scale(f,1);g.drawImage(c,-MON_X,-MON_G);g.restore();boxes.push({k,x,y,x0:x-22,y0:y-44,w:44,h:46});return}
+        const a=artOf(k,room,Math.floor(tick/(HOME_ADD.pace&&HOME_ADD.pace[k]||4))%framesOf(k));if(!wall)shade(x,y,Math.round(a.width*.62));g.save();g.translate(px(x),px(y)-up);g.scale(f,1);g.drawImage(a,-a.ax,-a.ay);g.restore();
         boxes.push({k,x,y,x0:f>0?x-a.ax:x-(a.width-a.ax),y0:y-a.ay,w:a.width,h:a.height});
-        if(K.slotOf(k).key==='light'){for(const[r,q]of[[34,.07],[24,.08],[14,.1]]){g.globalAlpha=q+(tick%9<2?.01:0);g.fillStyle='#ffe6a6';g.beginPath();g.arc(x,y-30,r,0,7);g.fill()}g.globalAlpha=1}};
+        const G=HOME_ADD.glow&&HOME_ADD.glow[k]||(K.slotOf(k).key==='light'?{c:'#ffe6a6',y:30,r:34}:null);
+        if(G){for(const[r,q]of[[1,.07],[.7,.08],[.41,.1]]){g.globalAlpha=q+(tick%9<2?.01:0);g.fillStyle=Array.isArray(G.c)?G.c[(tick>>4)%G.c.length]:G.c;g.beginPath();g.arc(x,y-G.y,G.r*r,0,7);g.fill()}g.globalAlpha=1}};
       boxes=[];
       for(const p of now.put)if(K.onWall(p[0]))thing(p); // on the wall, behind everything
       if(now.put.some(p=>p[0]==='fairy'))for(let x=-11;x<vw+10;x+=7){const u=(x/60%1+1)%1,y=8+Math.sin(u*Math.PI)*9,c=['#ff7f9c','#ffe27a','#7fdcff','#9adf95'][((x+11)/7)%4],on=(tick>>3)%4!==((x+11)/7)%4;g.fillStyle='#26386f';g.fillRect(x,px(y),7,1);g.fillStyle=on?c:'#5a6690';g.fillRect(x+2,px(y)+1,3,4);if(on){g.globalAlpha=.25;g.fillStyle=c;g.fillRect(x,px(y)-1,7,8);g.globalAlpha=1}}
@@ -202,9 +224,9 @@ const Home=(()=>{
     function loop(at){if(!running)return;if(!root.isConnected)return quit();requestAnimationFrame(loop);const dt=Math.min(.1,(at-last)/1000);if(dt<.015)return;last=at;tick=Math.floor(at/50);draw(dt)}
     function quit(){if(!running)return;running=false;watch.disconnect();off();root.remove();if(live){live.set('in',null);live.set('spot',null)}leave()}
     if(live){live.set('spot',[self.u,self.v]);live.set('in',host);for(const id of live.all().keys())look(id)}
-    panel();requestAnimationFrame(loop);
+    pages();panel();requestAnimationFrame(loop);
     return{peek:()=>({slot,use:JSON.parse(JSON.stringify(use)),sel,boxes:boxes.map(b=>({k:b.k,x:b.x0,y:b.y0,w:b.w,h:b.h,S})),trying,own:mine?home.data.own.slice():null,here:[...people.values()].map(p=>nickOf(p.nick))}),go,act,like,step:d=>{turn(d);trying=null;panel()},pick,buy,quit};
   }
-  return{open,thumb};
+  return{open,thumb,pic:artOf,shell,frames:framesOf}; // the last three are for tools/room-sheet.js
 })();
 if(typeof module!=='undefined')module.exports={HomeCore,HOME_SLOTS};

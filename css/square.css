@@ -154,13 +154,13 @@
 .hm-low{padding:.5rem .875rem .875rem;background:#0a0f2c;border-top:.25rem solid var(--red);color:#fff;text-align:center}
 .hm-row{display:grid;grid-template-columns:3.375rem 1fr 3.375rem;align-items:center}.hm-row .sq-step{min-height:2.75rem;color:var(--ink)}.hm-row .sq-word{font-size:1.1875rem}
 .hm-items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;margin:.5625rem 0 .625rem}
-.hm-item{display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-width:0;height:5.5rem;padding:.3125rem .1875rem .25rem;border:.1875rem solid transparent;background:#e6f0fc;color:var(--ink);font-size:.7813rem;font-weight:800;line-height:1.15}
-.hm-item canvas:not(.icon){width:100%;height:2.875rem;object-fit:contain;image-rendering:pixelated}.hm-item span{display:flex;align-items:center;justify-content:center;gap:.1875rem;min-height:1.625rem}.hm-item .icon{width:1rem;height:1rem}
+.hm-item{display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-width:0;height:5.5rem;padding:.3125rem .1875rem .5rem;border:.1875rem solid transparent;background:#e6f0fc;color:var(--ink);font-size:.7813rem;font-weight:800;line-height:1.15}
+.hm-item span{flex:none}.hm-item canvas:not(.icon){flex:0 1 2.875rem;min-height:0;width:100%;height:2.875rem;object-fit:contain;image-rendering:pixelated}.hm-item span{display:flex;align-items:center;justify-content:center;gap:.1875rem;min-height:1.625rem}.hm-item .icon{width:1rem;height:1rem}
 .hm-item.on{border-color:var(--gold);background:#fff}.hm-item.sale{background:#b9c8e2}.hm-item.sale.on{background:#fff}
 .hm-acts{grid-template-columns:1fr 1fr;min-height:3.25rem}.hm-low .main{margin:0 auto;min-height:3.125rem;font-size:1.125rem;width:calc(100% - .75rem)}.hm-low .hm-like{margin-bottom:.75rem}.hm-buy.poor:before{filter:grayscale(.7)}
 @media (min-width:800px) and (min-height:481px){
   .sq-play{top:3.875rem;font-size:1.25rem}.sf-top{left:50%;right:auto;width:35rem;transform:translateX(-50%)}.sf-us,.sf-them{font-size:1.125rem}.sf-ammo span{font-size:1.0625rem}.sled-stage .tg-big{font-size:3.5rem}.sq-game{font-size:1.125rem}
-  .hm-low{padding-inline:max(1.5rem,calc(50vw - 20.625rem))}.hm-item{height:6.5rem;font-size:.9375rem}.hm-item canvas:not(.icon){height:3.625rem}
+  .hm-low{padding-inline:max(1.5rem,calc(50vw - 20.625rem))}.hm-item{height:6.5rem;font-size:.9375rem}.hm-item canvas:not(.icon){flex-basis:3.625rem;height:3.625rem}
 }
 @media (max-height:480px){
   .sq-play{top:3.25rem;min-height:2.625rem}.sq-menu .card{max-width:40rem;padding:.5rem 1.125rem .75rem}.sq-menu h2{margin-bottom:.375rem;font-size:1.25rem}.sq-games{grid-template-columns:repeat(3,1fr)}.sq-game{min-height:3.375rem;font-size:.875rem}.sq-menu .plain{margin-top:.625rem;min-height:2.625rem}
@@ -244,3 +244,14 @@
 .hm-move .hm-wide{grid-column:span 2}.hm-move .sq-step{min-height:2.75rem;font-size:1.3rem;padding:0}.hm-move .plain{min-height:2.75rem;font-size:.9rem;padding:0 .3rem}
 @media (max-width:350px){.hm-move{grid-template-columns:repeat(4,2.4rem) 1fr 1fr;gap:.3rem}.hm-move .plain{font-size:.8rem}}
 @media (min-height:481px){.land .sq-pick.sq-rooms{flex-direction:column;gap:1.4rem}}
+/* the kinds of things for a room, as small pictures: one tap instead of many arrows */
+.hm-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.25rem;margin-bottom:.45rem}
+.hm-tab{position:relative;height:2.5rem;padding:.25rem;border:0;background:#26367c;display:flex;align-items:center;justify-content:center;clip-path:none;touch-action:manipulation}
+.hm-tab canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.hm-tab.on{background:#ffd94a}.hm-tab:active{transform:translateY(.12rem)}
+@media (hover:hover){.hm-tab:hover{filter:brightness(1.2)}}
+/* laptops and tablets lying down: the menu stands beside the room, with twelve things on a page (js/home.js, SIDE) */
+@media (min-width:900px) and (min-height:560px) and (min-aspect-ratio:5/4){
+  .sled.hm{flex-direction:row}.hm .hm-low{width:clamp(23rem,36vw,33rem);flex:none;border-top:0;border-left:.25rem solid var(--red);padding:1rem 1.1rem;display:flex;flex-direction:column;justify-content:center}
+  .hm .hm-items{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,1fr);height:min(30rem,calc(100vh - 14.5rem));gap:.5rem}.hm .hm-item{height:auto;min-height:0;font-size:.875rem}.hm .hm-item canvas:not(.icon){flex:1;min-height:0;height:auto}
+  .hm .hm-tab{height:2.75rem}.hm-item>.newtag{font-size:.7rem}
+}
