@@ -155,7 +155,7 @@ const Home=(()=>{
     const kindOf=k=>K.slotOf(k).key,pets=()=>mine&&home.pets?home.pets():[];if(mine)home.data.pets=pets;
     // things answer a tap: a little hop, a sound of their own (HOME_MORE.toy), and a note or a heart
     const TOY=HOME_ADD.toy||{},pokes=new Map(),poke=b=>{const pal=kindOf(b.k)==='pet',y=TOY[b.k]||(pal?'pop':'tick');pokes.set(b.k,tick);play(y);if(pal||/music|drum|bell/.test(y))marks.push([{x:b.x0+b.w/2,y:b.y0+b.h,top:Math.min(b.h,46)-4},pal?'heart':'note',tick])};
-    // new things carry a tag until their page has been opened once (home.saw and home.see keep the list on this device)
+    // new things carry a tag until they have been tried or bought; it flashes the first time only (home.saw and home.see keep the list on this device)
     const NEW=new Set(Object.values(HOME_FRESH).flat().map(i=>i[0])),old=new Set(mine&&home.saw?home.saw():[]),seen=new Set(old),icons=new Map(),ICON={wall:'brick',floor:'boards',rug:'round',bed:'sofa',light:'lava',decor:'plant',art:'clock',pet:'snowball',hang:'starmobile',small:'teaset'};
     const say=x=>{toast.textContent=x;toast.classList.remove('in');void toast.offsetWidth;toast.classList.add('in')};
     const people=new Map(),add=(id,w,isMe)=>{const p={id,nick:w.nick,look:w.look,pics:new Map(),seed:String(id).charCodeAt(0)*7,x:0,y:0,u:isMe?0:20,v:.8,tu:0,tv:.8,face:1,go:null,rest:'',act:null,mine:isMe,tag:el('span','sq-tag'+(isMe?' mine':''),nickOf(w.nick))};p.top=52-heroPixels(p.look,{bare:true}).findIndex(r=>r.some(Boolean));tags.append(p.tag);people.set(id,p);return p};
@@ -222,16 +222,18 @@ const Home=(()=>{
       sel=null;
       const s=HOME_SLOTS[slot],step=d=>()=>{trying=null;if(world)leaf(d);else turn(d);panel()},h=home.data,c=trying?K.price(trying):0,pg=world?world[1]:PAGES[at][1],list=world?thingsOf(world[0]):itemsOf(s),worldsNew=WNEW();
       const arrow=(d,x,l)=>{const b=button('plain sq-step',x,step(d));b.setAttribute('aria-label',l[lang]);return b};
-      const page=list.slice(pg*PER,pg*PER+PER),isNew=k=>NEW.has(k)&&!seen.has(k)&&!K.has(h,k);for(const[k]of page)if(NEW.has(k))seen.add(k);if(home.see)home.see([...seen]);
+      const page=list.slice(pg*PER,pg*PER+PER),isNew=k=>NEW.has(k)&&!seen.has(k)&&!K.has(h,k),untried=i=>NEW.has(i[0])&&!K.has(h,i[0])&&!seen.has('tried '+i[0]),newTag=still=>el('b','newtag'+(still?' still':''),t('fresh')),
+        later=(world?WORLD.flatMap((_,w)=>thingsOf(w)).filter(i=>!page.includes(i)):list.slice(pg*PER+PER)).filter(untried);for(const[k]of page)if(NEW.has(k))seen.add(k);if(home.see)home.see([...seen]);
       const tabs=HOME_SLOTS.map((q,i)=>{if(!icons.has(q.key))icons.set(q.key,thumb(q.key,ICON[q.key]));const b=button('hm-tab'+(i===slot&&!world?' on':''),[icons.get(q.key)],()=>{trying=null;world=null;at=PAGES.findIndex(p=>p[0]===i);slot=i;panel()});b.setAttribute('aria-label',q.name[lang]);b.setAttribute('aria-pressed',i===slot&&!world);if(q.items.some(j=>isNew(j[0])))b.append(el('i','newdot'));return b});
       const tiles=page.map(([k,name])=>{const q=kindOf(k),surf=K.SURF.includes(q),has=K.has(h,k),inRoom=surf?use[q]===k:use.put.some(p=>p[0]===k),on=trying===k||!trying&&inRoom,
-        b=button('hm-item'+(on?' on':'')+(has?'':' sale'),[shelfPic(k),el('span','',has?name[lang]:[icon('gold'),K.price(k).toLocaleString()])],()=>pick(k));b.setAttribute('aria-label',name[lang]+(inRoom?' ('+t('placed')+')':''));if(NEW.has(k)&&!old.has(k)&&!has)b.append(el('b','newtag',t('fresh')));return b});
-      low.replaceChildren(el('div','hm-tabs',tabs),el('div','hm-row',arrow(-1,'‹',['Previous','前へ']),world?el('b','sq-word hm-world',worldName(WORLD[world[0]]),el('small','',t('own',{n:list.filter(i=>K.has(h,i[0])).length,m:list.length}))):el('b','sq-word',s.name[lang]+(list.length>PER?' '+(pg+1)+'/'+Math.ceil(list.length/PER):'')),arrow(1,'›',['Next','次へ'])),el('div','hm-items',tiles),trying?el('div','hm-acts',button('main hm-buy'+(home.purse.gold()<c?' poor':''),t('buy',{n:c.toLocaleString()}),buy)):el('div','sq-acts hm-acts three',acts,worldsBtn()));
+        b=button('hm-item'+(on?' on':'')+(has?'':' sale'),[shelfPic(k),el('span','',has?name[lang]:[icon('gold'),K.price(k).toLocaleString()])],()=>pick(k));b.setAttribute('aria-label',name[lang]+(inRoom?' ('+t('placed')+')':''));if(untried([k]))b.append(newTag(old.has(k)));return b});
+      const next=arrow(1,'›',['Next','次へ']);if(later.length)next.append(newTag(later.every(i=>old.has(i[0])))); // there are more new ones further on
+      low.replaceChildren(el('div','hm-tabs',tabs),el('div','hm-row',arrow(-1,'‹',['Previous','前へ']),world?el('b','sq-word hm-world',worldName(WORLD[world[0]]),el('small','',t('own',{n:list.filter(i=>K.has(h,i[0])).length,m:list.length}))):el('b','sq-word',s.name[lang]+(list.length>PER?' '+(pg+1)+'/'+Math.ceil(list.length/PER):'')),next),el('div','hm-items',tiles),trying?el('div','hm-acts',button('main hm-buy'+(home.purse.gold()<c?' poor':''),t('buy',{n:c.toLocaleString()}),buy)):el('div','sq-acts hm-acts three',acts,worldsBtn()));
       function worldsBtn(){const b=button('skill sq-act'+(world?' on':''),[icon('star'),el('span','',t('worlds'))],()=>{trying=null;world=world?null:[airWorld(),0];panel();if(world)say(t('hint',{n:K.AIR}))});b.setAttribute('aria-pressed',!!world);if(worldsNew&&!world)b.append(el('i','newdot'));return b}
     }
     const airWorld=()=>Math.max(0,WORLD.indexOf(air));
     // a tap on a thing you have puts it in the room (or picks it out, if it is there); on one for sale, tries it; only the red button spends gold
-    function pick(k){const q=kindOf(k);
+    function pick(k){const q=kindOf(k);if(NEW.has(k)){seen.add('tried '+k);if(home.see)home.see([...seen])}
       if(!K.has(home.data,k)){trying=trying===k?null:k;play('tick');return panel()}
       trying=null;if(K.SURF.includes(q)){use[q]=k;save()}else if(k==='none'){}else if(use.put.some(p=>p[0]===k))sel=k;else if(place(k))save();play('tick');panel()}
     function buy(){if(!trying)return;const k=trying;if(!K.buy(home.data,k,home.purse)){say(t('poor'));return play('wrong')}

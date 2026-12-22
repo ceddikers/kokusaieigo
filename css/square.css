@@ -257,6 +257,7 @@
 }
 /* the ten worlds: a shelf of their own, and the colour button for a chosen thing */
 .hm-acts.three{grid-template-columns:repeat(3,minmax(0,1fr))}.hm-acts.three .sq-act{min-width:0;padding-inline:.2rem;gap:.25rem;letter-spacing:-.01em}.hm-acts.three .sq-act .icon{width:1.5rem;height:1.5rem}.hm-acts .sq-act.on{--f:var(--f-cyan);color:var(--ink)}
+.hm-row .sq-step{position:relative}.hm-row .sq-step>.newtag{left:auto;right:-.25rem;top:-.4rem;font-size:.6rem;padding:.16rem .34rem .2rem}
 .hm-world{display:flex;flex-direction:column;align-items:center;line-height:1.1;white-space:nowrap}.hm-row .hm-world{font-size:1.05rem}.hm-world small{font-size:.72rem;font-weight:800;color:#ffd94a}
 .hm-low{display:flex;flex-direction:column;justify-content:center}
 .hm-end{display:grid;gap:.5rem;align-items:stretch}.hm-end.one{grid-template-columns:1fr}.hm-low .hm-end .main{width:100%}
