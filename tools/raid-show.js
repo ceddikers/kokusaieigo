@@ -1,0 +1,13 @@
+// node tools/raid-show.js OUTDIR KEY MOVE[,MOVE] [gif] [students] : films the show of a class boss (js/raid-show.js) in a real browser. For each move a
+// sheet of pictures, OUTDIR/KEY-MOVE.png, and with "gif" a clip of it. Moves are the boss's own, and also: anger (half its health is gone), big, word,
+// frost, storm_ (the student's hits), fall. Needs `node tools/serve.js` running (PORT picks another port), and ffmpeg.
+const{chromium}=require('playwright'),fs=require('fs'),path=require('path'),{execFileSync}=require('child_process');
+const[,,OUT,key,moves='arrive',gif,n='5']=process.argv,PORT=process.env.PORT||5190,H=process.env.H||200;fs.mkdirSync(OUT,{recursive:true});
+const IDLE=k=>['idle',50,[[4,k]]],PLAN={anger:[IDLE("S.anger()")],word:[['idle',30,[[3,"S.hit('word')"],[14,"S.hit('word','#ff9ad0',false)"]]]],frost:[['idle',30,[[3,"S.hit('frost')"]]]],storm_:[['idle',52,[[2,"S.hit('snowstorm')"],...[0,1,2,3,4].map(i=>[12+i*6,"S.hit('snowfall')"])]]],big:[['idle',62,[[2,"S.hit('charge','#ffb52e')"],[28,"S.hit('big','#ffb52e')"]]]],fall:[['idle',4],['escape',100,[[0,"S.fall()"]]]],rage:[['idle',60]]};
+(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:980,height:700}});p.on('pageerror',e=>console.log('ERROR',e.message));await p.goto(`http://localhost:${PORT}/tools/raid-show.html?h=${H}`);await p.waitForFunction(()=>typeof film==='function'&&!!RAIDS.lexicon);
+  for(const m of moves.split(',')){const list=PLAN[m]||[[m,await p.evaluate(([k,m])=>RaidStage.len(RAIDS[k].moves[m])+6,[key,m])]],l=await p.evaluate(([k,list,o])=>film(k,list,o),[key,list,{n:+n,every:3,rage:m==='rage'?1:0}]),d=path.join(OUT,key+'-'+m+'-f');fs.rmSync(d,{recursive:true,force:true});fs.mkdirSync(d);
+    l.forEach((s,i)=>fs.writeFileSync(path.join(d,String(i).padStart(4,'0')+'.jpg'),Buffer.from(s.split(',')[1],'base64')));const step=Math.max(1,Math.ceil(l.length/20)),rows=Math.ceil(Math.ceil(l.length/step)/4);
+    execFileSync('ffmpeg',['-y','-loglevel','error','-i',path.join(d,'%04d.jpg'),'-vf',`select=not(mod(n\\,${step})),scale=400:-1:flags=neighbor,tile=4x${rows}`,'-frames:v','1','-fps_mode','passthrough',path.join(OUT,`${key}-${m}.png`)]);
+    if(gif==='gif')execFileSync('ffmpeg',['-y','-loglevel','error','-framerate','20','-i',path.join(d,'%04d.jpg'),'-vf','split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=3','-loop','0',path.join(OUT,`${key}-${m}.gif`)]);
+    fs.rmSync(d,{recursive:true,force:true});console.log(key,m,l.length,'pictures',JSON.stringify(await p.evaluate(()=>S.state())))}
+  await b.close();process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});

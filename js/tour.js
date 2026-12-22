@@ -87,6 +87,7 @@ const Tour=(()=>{
     let top,side;
     if(y+h+gap+bh<=vh-8){top=y+h+gap;side='below'}
     else if(y-gap-bh>=8){top=y-gap-bh;side='above'}
+    else if(on.steps[on.i].beside&&x+w+gap+bw<=vw-8){b.style.left=Math.round(x+w+gap)+'px';b.style.top=Math.round(Math.max(8,Math.min(vh-bh-8,y+(h-bh)/2)))+'px';b.dataset.side='beside';return} // beside: nothing of it may be covered
     else{top=vh-bh-8;side='over'} // a big thing (the whole fight): the bubble sits over its bottom edge
     const left=Math.min(vw-bw-8,Math.max(8,r.left+r.width/2-bw/2));
     b.style.left=Math.round(left)+'px';b.style.top=Math.round(top)+'px';b.dataset.side=side;
@@ -116,6 +117,8 @@ const TOURS={
     {at:'[data-tour=quiz]',say:['Every day from 12/22 to 1/10 there is a quiz of 15 words. Do it first each day! 12 or more right gets 3 stars, and every right answer gives gold.','12/22から1/10まで、毎日15問のクイズがあるよ。毎日まずこれをやろう！12問以上正解で星3つ。正解するたびにゴールドがもらえるよ。']},
     {at:'.home .days',say:['Your stars for each quiz day are kept here. Tap a day to see what you got right and wrong. Do the quiz every day for a streak and bonus gold!','クイズの日ごとの星がここに残るよ。日をタップすると、正解とまちがいが見られるよ。毎日続けるとボーナスゴールド！']},
     {lock:1,at:'[data-tour=practice]',say:['Practice: answer words to attack monsters! Right answers win gold and take you to new stages and bosses.','れんしゅう：単語に答えてモンスターをたおそう！正解するとゴールドがもらえて、新しいステージやボスに進めるよ。']},
+    {when:()=>!raidOpen(),at:'.home .raidgo',say:['The Class Boss Raid: your whole class against giant bosses, from Christmas Day to Monday 12/28! The winning class and the students with the most damage get a special reward. The button counts down to it.','クラスボスレイド：12月25日(金)から28日(月)まで、クラスのみんなで巨大なボスに挑むよ！優勝したクラスと、ダメージをたくさんあたえた人には特別なごほうび！ボタンに、始まるまでの時間が出ているよ。']},
+    {when:()=>raidOpen()&&!raidOver(),lock:1,at:'.home .raidgo',say:['The Class Boss Raid: your whole class against giant bosses! Fight twice a day until Monday 12/28, best with your friends. The winning class and the students with the most damage get a special reward!','クラスボスレイド：クラスのみんなで巨大なボスに挑むよ！28日(月)まで1日2回、友だちといっしょにたたかうのがおすすめ。優勝したクラスと、ダメージをたくさんあたえた人には特別なごほうび！']},
     {lock:1,at:'.home .shopgo',say:['The Shop: spend gold on clothes, pets and super rare ★ items.','ショップ：ゴールドで服やペット、超レア★アイテムが買えるよ。']},
     {lock:1,at:'.home .sqgo:not(.shopgo)',say:['The Square: meet classmates, play games together and decorate your own room.','広場：クラスメートに会ったり、一緒にゲームしたり、自分の部屋をかざったりできるよ。']},
     {lock:1,at:'.home .tiles',say:['The leaderboard, your word book, and My look to change your hero any time.','ランキング、単語帳、それにいつでも見た目を変えられるマイルックだよ。']},
@@ -136,15 +139,27 @@ const TOURS={
     {at:'.sq-acts',say:['Wave, cheer or throw a snowball!','手をふったり、よろこんだり、雪玉を投げたりできるよ！']},
     {at:'.sq-exit',say:['Change rooms here. Have fun!','ここで部屋を変えられるよ。楽しんでね！']},
   ],
-  // the class boss and New Winter, the first time each is opened
+  // the class boss, the first time it is opened: who, how strong, what for
   raid:[
-    {at:'.raidbox',say:['This is the class boss! Your whole class fights it together. The gold arrow shows you.','これがクラスボス！クラスのみんなで力を合わせてたたかうよ。金の矢印がきみだよ。']},
-    {at:'.rnav',say:['It has 10 million health! Everyone’s damage adds up. When it falls, a new boss comes with twice as much. How far can your class get?','体力はなんと1000万！みんなのダメージが全部たまるよ。たおすと、体力が2倍の新しいボスが来る。クラスでどこまで行けるかな？']},
-    {at:'.rlist',say:['This chart shows how much damage each classmate has done to this boss.','この表は、クラスのだれがどれだけダメージをあたえたかだよ。']},
+    {at:'.raidbox',beside:1,say:['This is the class boss! Your whole class fights the same one, together. This is you, under the gold arrow.','これがクラスボス！クラスのみんなで、同じボスに力を合わせてたたかうよ。金の矢印の下がきみだよ。']},
+    {at:'.rnav',say:['It has 10 million health! Everyone’s damage adds up. When it falls, a new boss comes with twice as much, again and again. How many can your class beat?','体力はなんと1000万！みんなのダメージが全部たまるよ。たおすと、体力が2倍の新しいボスが来る。それがずっと続くんだ。クラスで何体たおせるかな？']},
+    {at:'.rends',say:['The raid ends when Monday 12/28 does, at midnight. The class with the most damage wins! The winning class and the students with the most damage get a special reward.','レイドは28日(月)の24時に終わるよ。ダメージの合計がいちばん多いクラスが優勝！優勝したクラスと、ダメージをたくさんあたえた人には、特別なごほうびがあるよ。']},
+    {at:'.rhere',say:['This shows how many classmates are fighting right now. Fight at the same time and you see each other here, with every attack, live!','いま何人のクラスメートがたたかっているかがわかるよ。同じ時間にたたかうと、おたがいの姿と攻撃がその場で全部見えるんだ！']},
+    {at:'.rhere',say:['Fighting together makes everyone stronger! Each student fighting at the same time gives everyone +3% damage, up to +120%. Invite classmates who like Practice mode to join in!','いっしょにたたかうと、みんなが強くなる！同じ時間にたたかう人が1人ふえるごとに、全員のダメージが3%アップ（最大120%）。れんしゅうモードが好きなクラスメートも、さそってみよう！']},
+    {at:'.rcamp .tabs',say:['The chart below shows how much damage each classmate has done to this boss. Tap “Whole raid” for everyone’s total, and how many bosses your class has beaten.','下の表は、だれがこのボスにどれだけダメージをあたえたかだよ。「レイド全体」をタップすると、全員の合計と、クラスでたおしたボスの数が見られるよ。']},
     {at:'.rprize',say:['When the boss falls, everyone who fought gets gold. More fights, more gold! And whoever did the most damage wins this special item.','ボスをたおすと、たたかった全員がゴールドをもらえるよ。回数が多いほど多い！そして、ダメージ1位の人だけがこの特別なアイテムをもらえるんだ。']},
-    {at:'.rcamp>.main',say:['You can fight twice a day, 3 minutes each time. The words are the same as in practice, and right answers do the most damage.','たたかえるのは1日2回、1回3分。出る単語はれんしゅうと同じで、正解するのが一番のダメージだよ。']},
-    {at:'.raidbox',say:['Be careful, it hits back! If you are frozen, one right answer breaks the ice. If you are knocked out, right answers get you up sooner.','気をつけて、ボスも攻撃してくるよ！こおったら、1問正解すれば動ける。ダウンしたら、正解するほど早く復活できるよ。']},
+    {at:'.rcamp>.main',say:['You can fight twice a day, 3 minutes each time. Tap here to start. Tip: choose a time with your friends and fight together!','たたかえるのは1日2回、1回3分。ここをタップするとスタート。友だちと時間を決めて、いっしょにたたかうのがおすすめ！']},
   ],
+  // and the first time in its fight. The fight waits meanwhile (js/raid.js, battle). show: Mochi lets the boss show one of its attacks (0 or 1); it does no harm
+  raidFight:Object.assign([
+    {at:'.raidhud',say:['The fight is on! At the top you see the boss’s health and your time. The heart is your own health. The clock waits while I explain.','たたかいスタート！上にあるのがボスの体力と残り時間。ハートがきみの体力だよ。説明しているあいだ、時計は止まっているよ。']},
+    {at:'.practice.raid .ask',say:['Answer the question to attack! Right answers do the most damage, and several in a row do even more. In between, you keep hitting by yourself.','問題に答えて攻撃しよう！正解が一番大きなダメージになるよ。続けて正解するともっと強い！答えるあいだも、きみは自動で攻撃しているよ。']},
+    {at:'.raidbox',show:0,beside:1,say:['The boss hits back at everyone at once! A red line warns you first. A big hit takes your health. At 0 you are knocked out, and right answers get you up sooner.','ボスは全員に向かって攻撃してくるよ！その前に赤い文字で知らせるね。大ダメージで体力がへって、0になるとダウン。正解するほど早く復活できるよ。']},
+    {at:'.raidbox',show:1,beside:1,say:['Some attacks freeze you: one right answer breaks the ice. Others lock your skills for a few seconds. You never lose what you have already done, so go all out!','こおらされたら、1問正解すれば動けるよ。技を少しのあいだふうじる攻撃もある。もうあたえたダメージはへらないから、思いきりいこう！']},
+    {at:'.rskills',say:['Right answers fill up your skills. When one shines, tap it! Frost breaker and Blizzard hit hard, Hot cocoa heals you, and Snow fort blocks big hits.','正解すると技がたまるよ。光ったらタップ！フロスト斬りとブリザードは大ダメージ、ホットココアは回復、かまくらは大ダメージをふせぐよ。']},
+    {at:'.rmeter',say:['This is the damage chart, live. Can you get to number 1?','これはリアルタイムのダメージ順位。1位になれるかな？']},
+    {at:'.practice.raid .ask',say:['One more thing: below half its health, the boss gets angry and attacks faster. Ready? Go!','最後にひとつ。体力が半分より少なくなると、ボスは怒って攻撃が速くなるよ。じゅんびはいい？それじゃ、スタート！']},
+  ],{enter:s=>{const P=Practice.peek();if(P&&P.demo)P.demo(s.show)}}),
   // New Winter. First on the home screen, once, for everybody who is past the boss of stage 30 (also those who were long before it came)
   winterNew:(go,quiz)=>[
     {at:'.wintergo',say:['Wow, you are past the boss of stage 30! Something new is open for you: New Winter.','すごい、ステージ30のボスをこえたね！きみのために新しいものが開いたよ：「新しい冬」！']},
@@ -200,6 +215,8 @@ TOURS.practice.enter=s=>{const sh=document.querySelector('.practice .shelf');if(
     {at:'[data-tour=practice]',say:[`Practice is your game! Answer words ${r} from your book to fight monsters. There is no daily quiz for you, so play any time, as much as you like.`,`「れんしゅう」がきみのメインのゲーム！単語帳の${r}番の単語に答えて、モンスターをたおそう。きみには毎日のクイズはないから、好きなときに好きなだけ遊べるよ。`]},
     {at:'[data-tour=words]',say:['Your word book keeps every word you meet. The words you miss are kept too, so you can practise just those.','単語帳には、出てきた単語が全部残るよ。まちがえた単語も残るから、それだけをれんしゅうすることもできるよ。']},
     {at:'[data-tour=ranks]',say:['The leaderboard is for second-years only. Get words to 3 stars to climb it!','ランキングは2年生だけのものだよ。単語を星3つにして、上をめざそう！']},
+    {when:()=>!raidOpen(),at:'.home .raidgo',say:['The Class Boss Raid: your whole class against giant bosses, from Christmas Day to Monday 12/28! The winning class and the students with the most damage get a special reward. The button counts down to it.','クラスボスレイド：12月25日(金)から28日(月)まで、クラスのみんなで巨大なボスに挑むよ！優勝したクラスと、ダメージをたくさんあたえた人には特別なごほうび！ボタンに、始まるまでの時間が出ているよ。']},
+    {when:()=>raidOpen()&&!raidOver(),at:'.home .raidgo',say:['The Class Boss Raid: your whole class against giant bosses! Fight twice a day until Monday 12/28, best with your friends. The winning class and the students with the most damage get a special reward!','クラスボスレイド：クラスのみんなで巨大なボスに挑むよ！28日(月)まで1日2回、友だちといっしょにたたかうのがおすすめ。優勝したクラスと、ダメージをたくさんあたえた人には特別なごほうび！']},
     {at:'.home .shopgo',say:['The Shop: spend the gold you win in practice on clothes, pets and super rare ★ items.','ショップ：れんしゅうでもらったゴールドで、服やペット、超レア★アイテムが買えるよ。']},
     {at:'.home .sqgo:not(.shopgo)',say:['The Square: meet other second-years, play word games together and decorate your own room.','広場：ほかの2年生に会ったり、一緒に単語ゲームをしたり、自分の部屋をかざったりできるよ。']},
     {at:'[data-tour=dress]',say:['My look: change your hero any time.','マイルック：いつでもヒーローの見た目を変えられるよ。']},

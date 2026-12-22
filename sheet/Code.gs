@@ -269,7 +269,7 @@ function dashboard(ss, days, last) {
   b.setTabColor('#ffd23f');
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 23 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 24 }); }
 
 function doPost(e) {
   var m;
@@ -814,45 +814,62 @@ function board() {
 }
 
 // ---- the class boss: the damage of every student, in the tab 'Class boss' (made by the first fight). Each class has one boss at a time:
-// 10,000,000 health, and each one after it has twice as much. Which boss a class is at follows from the class's damage alone.
-// At the top: each class's damage, fights, boss and the health it has left. Under it one row for every student: all their damage, their
+// 10,000,000 health, and each one after it has twice as much, without end. Which boss a class is at follows from the class's damage alone.
+// There are columns for 20 bosses: with every student doing the most a fight can (RAID_TOP), twice a day, boss 20 would fall after seven years.
+// At the top: each class's damage, fights, how many bosses it has defeated, the boss it is at and the health that one has left. Under it one row for every student: all their damage, their
 // fights, the last one, and the damage they did to each boss. Gold = the most in the class to that boss (its winner, once it has fallen).
 // Hidden columns: how many fights each student had at each boss (the game shares out the gold by them), and each fight's damage, so the
 // same fight sent twice, or by two devices, is only counted once. The top rows are frozen, so sorting the tab never moves them.
-var RAID_TAB = 'Class boss', RAID_FIRST = 1e7, RAID_BOSSES = 10, RAID_HEAD = 9, RAID_CLASSES = ['11', '12', '13', '21', '22', '23'];
+var RAID_TAB = 'Class boss', RAID_FIRST = 1e7, RAID_BOSSES = 20, RAID_HEAD = 9, RAID_CLASSES = ['11', '12', '13', '21', '22', '23'];
 var RAID_AT = 5, RAID_FIGHTS = RAID_AT + RAID_BOSSES, RAID_LOG = RAID_FIGHTS + RAID_BOSSES; // the columns: boss 1, fights at boss 1, the fights
 var RAID_LEAST = 5, RAID_TOP = 5e7; // right answers before a fight counts, and the most damage one fight can do (a changed save is not believed)
 function raidTab() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), t = ss.getSheetByName(RAID_TAB);
-  if (t) return t;
+  if (t) return raidOld(t) ? raidGrow(t) : t;
   t = ss.insertSheet(RAID_TAB);
-  var nums = students().concat(seconds()), first = RAID_HEAD + 1, bosses = [], fights = [], i;
-  for (i = 1; i <= RAID_BOSSES; i++) { bosses.push('Boss ' + i); fights.push('Fights at ' + i); }
+  var nums = students().concat(seconds()), first = RAID_HEAD + 1;
   room(t, RAID_LOG);
-  t.getRange(1, 1, 1, 5).setValues([['Class', 'Damage', 'Fights', 'Boss now', 'Health left']]).setFontWeight('bold').setBackground('#1b2550').setFontColor('#ffffff');
-  t.getRange(2, 1, 6, 5).setValues(RAID_CLASSES.map(function (c, k) {
-    var r = k + 2, of = function (l) { return '=SUMIFS(' + l + first + ':' + l + ',A' + first + ':A,">=' + c + '01",A' + first + ':A,"<=' + c + '40")'; };
-    return [c.charAt(0) + '年' + c.charAt(1) + '組', of('B'), of('C'), '=MIN(' + RAID_BOSSES + ',INT(LOG(B' + r + '/' + RAID_FIRST + '+1,2)+0.0000000001)+1)',
-      '=MAX(0,1-(B' + r + '-' + RAID_FIRST + '*(2^(D' + r + '-1)-1))/(' + RAID_FIRST + '*2^(D' + r + '-1)))'];
-  }));
-  t.getRange(RAID_HEAD, 1, 1, RAID_LOG).setValues([['Student', 'All damage', 'Fights', 'Last fight'].concat(bosses, fights, ['Each fight'])]).setFontWeight('bold').setBackground('#1b2550').setFontColor('#ffffff');
+  raidHeads(t);
   t.getRange(first, 1, nums.length, 1).setValues(nums.map(function (n) { return [n]; }));
   t.setFrozenRows(RAID_HEAD);
   t.setFrozenColumns(1);
   raidLooks(t);
   return t;
 }
+// A tab made by version 23 has columns for 10 bosses only: it gets the others, and every number stays with its boss.
+function raidOld(t) { return t.getRange(RAID_HEAD, RAID_AT + 10).getValue() === 'Fights at 1'; }
+function raidGrow(t) {
+  t.insertColumnsAfter(RAID_AT + 19, RAID_BOSSES - 10); // after 'Fights at 10', and then after 'Boss 10'
+  t.insertColumnsAfter(RAID_AT + 9, RAID_BOSSES - 10);
+  raidHeads(t);
+  raidLooks(t);
+  return t;
+}
+function raidHeads(t) {
+  var first = RAID_HEAD + 1, bosses = [], fights = [], i;
+  for (i = 1; i <= RAID_BOSSES; i++) { bosses.push('Boss ' + i); fights.push('Fights at ' + i); }
+  t.getRange(1, 1, 1, 6).setValues([['Class', 'Damage', 'Fights', 'Bosses defeated', 'Boss now', 'Health left']]).setFontWeight('bold').setBackground('#1b2550').setFontColor('#ffffff');
+  t.getRange(2, 1, 6, 6).setValues(RAID_CLASSES.map(function (c, k) {
+    var r = k + 2, of = function (l) { return '=SUMIFS(' + l + first + ':' + l + ',A' + first + ':A,">=' + c + '01",A' + first + ':A,"<=' + c + '40")'; };
+    return [c.charAt(0) + '年' + c.charAt(1) + '組', of('B'), of('C'), '=INT(LOG(B' + r + '/' + RAID_FIRST + '+1,2)+0.0000000001)', '=D' + r + '+1',
+      '=MAX(0,1-(B' + r + '-' + RAID_FIRST + '*(2^D' + r + '-1))/(' + RAID_FIRST + '*2^D' + r + '))'];
+  }));
+  t.getRange(RAID_HEAD, 1, 1, RAID_LOG).setValues([['Student', 'All damage', 'Fights', 'Last fight'].concat(bosses, fights, ['Each fight'])]).setFontWeight('bold').setBackground('#1b2550').setFontColor('#ffffff');
+}
 function raidLooks(t) {
-  var first = RAID_HEAD + 1, a = '$A$' + first + ':$A', c = col(RAID_AT), all = t.getRange(first, RAID_AT, 600, RAID_BOSSES);
+  var first = RAID_HEAD + 1, a = '$A$' + first + ':$A', all = t.getRange(first, RAID_AT, 600, RAID_BOSSES);
+  // gold: the most in the student's own class, in the column c
+  var most = function (c, range) { return SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(' + c + first + '>0,' + c + first + '=MAXIFS(' + c + '$' + first + ':' + c + ',' + a + ',">="&INT($A' + first + '/100)*100,' + a + ',"<="&INT($A' + first + '/100)*100+99))')
+    .setBackground('#ffd23f').setBold(true).setRanges([range]).build(); };
   t.getRange(1, 1, 700, RAID_LOG).setHorizontalAlignment('center');
   t.getRange('B:B').setNumberFormat('#,##0');
-  t.getRange(2, 5, 6, 1).setNumberFormat('0.0%');
+  t.getRange(2, 4, 6, 2).setNumberFormat('0');
+  t.getRange(2, 6, 6, 1).setNumberFormat('0.0%');
   t.getRange(first, 4, 600, 1).setNumberFormat('m/d HH:mm');
   all.setNumberFormat('#,##0');
-  t.setColumnWidths(2, 1, 120); t.setColumnWidths(3, 2, 84); t.setColumnWidths(RAID_AT, RAID_BOSSES, 100);
+  t.setColumnWidths(2, 1, 120); t.setColumnWidths(3, 1, 84); t.setColumnWidths(4, 1, 120); t.setColumnWidths(RAID_AT, RAID_BOSSES, 100);
   t.hideColumns(RAID_FIGHTS, RAID_BOSSES + 1);
-  t.setConditionalFormatRules([SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(' + c + first + '>0,' + c + first + '=MAXIFS(' + c + '$' + first + ':' + c + ',' + a + ',">="&INT($A' + first + '/100)*100,' + a + ',"<="&INT($A' + first + '/100)*100+99))')
-    .setBackground('#ffd23f').setBold(true).setRanges([all]).build()]);
+  t.setConditionalFormatRules([most('B', t.getRange(first, 2, 600, 1)), most(col(RAID_AT), all)]);
   t.setTabColor('#e06666');
 }
 // what boss a class is at after this much damage, from 0, and how much of its health is left (the same as raidAt in js/practice-core.js)
@@ -908,6 +925,11 @@ function raidNow() {
   var c = CacheService.getScriptCache(), kept = c.get('raidnow');
   if (kept) return JSON.parse(kept);
   var out = {}, t = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(RAID_TAB), n = t ? t.getLastRow() - RAID_HEAD : 0;
+  if (t && raidOld(t)) { // made by version 23
+    var lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try { raidTab(); } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
+  }
   RAID_CLASSES.forEach(function (k) { out[k] = { sum: 0, who: {} }; });
   if (n > 0) t.getRange(RAID_HEAD + 1, 1, n, RAID_LOG - 1).getValues().forEach(function (r) {
     var x = out[String(r[0]).slice(0, 2)], end = 0;
@@ -919,12 +941,13 @@ function raidNow() {
   try { c.put('raidnow', JSON.stringify(out), 60); } catch (x) { }
   return out;
 }
-// A student hears of their own class only; a teacher of every class.
+// A student hears of the students in their own class only; a teacher of every class. sums: all the damage of each class, to show which one is winning.
 function raidFor(m) {
-  var all = raidNow(), out = {}, c = String(m.num).slice(0, 2);
-  if (isTest(m.num)) return { ok: true, raid: all };
+  var all = raidNow(), out = {}, sums = {}, c = String(m.num).slice(0, 2);
+  RAID_CLASSES.forEach(function (k) { sums[k] = all[k].sum; });
+  if (isTest(m.num)) return { ok: true, raid: all, sums: sums };
   out[c] = all[c];
-  return { ok: true, raid: out };
+  return { ok: true, raid: out, sums: sums };
 }
 
 // For teachers: every student who has signed up or played, both years. Each row is [number, words mastered, stage, level,

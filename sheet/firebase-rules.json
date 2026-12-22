@@ -4,9 +4,9 @@
     ".write": false,
     "rooms": {
       "$room": {
-        ".read": "auth != null && $room.matches(/^square2?-(snow|star|moon|sun)$/)",
+        ".read": "auth != null && $room.matches(/^(square2?-(snow|star|moon|sun)|raid-[12][1-3])$/)",
         "$id": {
-          ".write": "auth != null && auth.uid === $id && $room.matches(/^square2?-(snow|star|moon|sun)$/)",
+          ".write": "auth != null && auth.uid === $id && $room.matches(/^(square2?-(snow|star|moon|sun)|raid-[12][1-3])$/)",
           "$part": {
             ".validate": "$part.matches(/^[a-z]{1,8}$/) && newData.isString() && newData.val().length <= 3000"
           }

@@ -118,9 +118,10 @@ ok('visitors: 20 days show all 40 new monsters and all 20 new bosses; the boss c
   const s=P.fresh(),day='2026-12-24';P.questDay(s,day,'1101',true);for(let i=0;i<14;i++)P.answer(s,{n:401,k:'ej'},true,1,T0);assert(!P.visitDue(s,day));P.answer(s,{n:401,k:'ej'},true,1,T0);assert(P.visitDue(s,day));
   s.stage=10;assert(!P.visitDue(s,day));s.stage=5;const w=P.visitWon(s,'piano');assert(w.gold>0);assert.equal(s.stage,5);assert.equal(s.winter.ice,1);assert.equal(s.beat.piano,1);s.visit=day;assert(!P.visitDue(s,day))});
 ok('class boss: 10 million health, then twice as much each time; damage runs over into the next one',()=>{
-  assert.deepEqual([0,1,2,3].map(P.raidHp),[1e7,2e7,4e7,8e7]);assert.equal(P.raidAt(0).left,1e7);assert.equal(P.raidAt(1e7-1).left,1);assert.equal(P.raidAt(1e7).n,1);assert.equal(P.raidAt(7e7).n,3);assert.equal(P.raidAt(1e13).n,P.RAID.last);
+  assert.deepEqual([0,1,2,3].map(P.raidHp),[1e7,2e7,4e7,8e7]);assert.equal(P.raidAt(0).left,1e7);assert.equal(P.raidAt(1e7-1).left,1);assert.equal(P.raidAt(1e7).n,1);assert.equal(P.raidAt(7e7).n,3);assert.equal(P.raidAt(1e13).n,19);for(let n=0;n<30;n++)assert.deepEqual([P.raidAt(P.raidFrom(n)).n,P.raidAt(P.raidFrom(n)).hp],[n,1e7*2**n]); // without end
   assert.equal(new Set([0,1,2,3,4].map(n=>P.raidAt(P.raidFrom(n)).kind)).size,5);assert.deepEqual(P.raidSplit(9e6,2.5e7),[[0,1e6],[1,2e7],[2,4e6]]);
   // ten times as strong is about twice the damage; the order never turns round
+  assert.deepEqual([0,1,2,10,40,55].map(n=>Math.round(100*P.raidCrew(n))),[100,103,106,130,220,220]); // together: 3% each, 120% for a class of 40
   const at=k=>{const s=P.fresh();s.up.atk=k;return P.attack(s)*P.answerX(s)*P.raidPower(s)},one=at(0),ten=at(18);assert(ten/one>1.6&&ten/one<2);for(let k=0;k<80;k++)assert(at(k+1)>at(k))});
 ok('class boss: two fights a day; one closed by accident goes on with the time it had',()=>{
   const s=P.fresh(),d='2026-12-24',a=P.raidBegin(s,d);assert.equal(a,d+'a');s.boss.log[a]=[5000,4,75];assert.deepEqual([P.raidDay(s,d).open,P.raidDay(s,d).secs,P.raidDay(s,d).left],[a,75,1]);assert.equal(P.raidBegin(s,d),a);
@@ -136,6 +137,7 @@ ok('class boss: the gold is shared by fights, the prize goes to the most damage,
   assert(ta[0].won&&!tb[0].won&&!tc[0].won);assert.equal(ta[0].prize,P.PRIZE.mammoth);assert(a.own.includes(P.PRIZE.mammoth)&&!b.own.length);
   assert(Math.abs(tb[0].gold/ta[0].gold-3)<.01&&Math.abs(tc[0].gold/ta[0].gold-2)<.01);assert.equal(ta[0].gold+tb[0].gold+tc[0].gold,g*P.RAID.pool*3);assert.equal(b.gold,tb[0].gold);
   const[,twice]=of('1101',[P.PRIZE.mammoth]);assert.equal(twice[0].prize,null);assert.equal(twice[0].gold,ta[0].gold+g*P.RAID.again);
+  assert.deepEqual(P.raidChart(C).map(r=>[r.num,r.dmg,r.fights,r.place]),[['1101',8e6,2,1],['1102',3e6,3,2],['1103',1e6,2,3]]); // the whole raid
   const l=P.raidChart(C,0);assert.deepEqual(l.map(r=>[r.num,r.place]),[['1101',1],['1102',2],['1103',3]]);assert(Math.abs(l.reduce((a,r)=>a+r.part,0)-1)<1e-9);
   // this device may be ahead of the Sheet: its own new damage is added, and runs over into the next boss
   const m=P.raidClass({sum:9e6,who:{1101:[[4e6],[1],1]}},'1101',{dmg:7e6,fights:2});assert.equal(m.sum,1.2e7);assert.deepEqual(m.who['1101'],[[5e6,2e6],[2,1],2]);
@@ -146,7 +148,7 @@ ok('a quest for word stars becomes another one when no stars are left to earn',(
 ok('big numbers are short and never more than there is',()=>{assert.deepEqual([0,9999,12345,98765,148855,999999,1234567,817026e6,1e15].map(P.short),['0','9999','12.3k','98.7k','148k','999k','1.2m','817b','1q'])});
 ok('every monster of areas 4 to 7 and every class boss is drawn, named in both languages, and loaded by js/later.js',()=>{
   for(const f of['hero-art','monster-art','more-monsters','boss-art','bosses','fight-art','raid-stage'])Object.assign(globalThis,require('../js/'+f+'.js'));
-  const later=new Function('document','addEventListener','setTimeout','CLASS_BOSS',fs.readFileSync(path.join(__dirname,'../js/later.js'),'utf8')+';return LATER')({readyState:'complete'},()=>{},()=>{},true),text=new Function(fs.readFileSync(path.join(__dirname,'../js/i18n.js'),'utf8')+';return TEXT')(),missing=[],names=new Set();
+  const later=new Function('document','addEventListener','setTimeout',fs.readFileSync(path.join(__dirname,'../js/later.js'),'utf8')+';return LATER')({readyState:'complete'},()=>{},()=>{}),text=new Function(fs.readFileSync(path.join(__dirname,'../js/i18n.js'),'utf8')+';return TEXT')(),missing=[],names=new Set();
   const look=(dir,k,list)=>{const f=dir+'/'+k;if(!later.includes(f))missing.push(f+' not loaded');if(!fs.existsSync(path.join(__dirname,'../js/'+f+'.js')))return void missing.push(f+' not drawn');require('../js/'+f+'.js');if(!list)return;
     const M=list()[k],m=M&&M.moves,name=text['mon_'+k];if(!m||!['arrive','idle','hurt','escape'].every(x=>m[x]&&m[x].length))missing.push(f+' moves');if(!name||!name[0]||!name[1])missing.push(f+' name');else if(names.has(name[0]))missing.push(f+' name twice');else names.add(name[0])};
   P.AREAS.slice(3).forEach((a,i)=>{look('area'+(i+4),'land');for(const k of a.kinds.concat(a.bosses))look('area'+(i+4),k,()=>MONSTERS)});for(const k of P.RAID.bosses)look('raid',k,()=>RAIDS);

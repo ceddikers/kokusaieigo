@@ -1,0 +1,20 @@
+<!DOCTYPE html><meta charset="utf-8"><title>raid show</title><style>body{margin:0;background:#000}canvas{image-rendering:pixelated;width:960px}</style><canvas id="c"></canvas>
+<!-- Plays the class bosses' shows (js/raid-show.js) one picture at a time, for tools/raid-show.js. Nothing of the game's screens is here. -->
+<script src="../js/hero-art.js"></script><script src="../js/wardrobe.js"></script><script src="../js/monster-art.js"></script><script src="../js/more-monsters.js"></script><script src="../js/boss-art.js"></script><script src="../js/bosses.js"></script><script src="../js/fight-art.js"></script>
+<script src="../js/raid-stage.js"></script><script src="../js/raid-show.js"></script>
+<script src="../js/raid/orochi.js"></script><script src="../js/raid/gasha.js"></script><script src="../js/raid/mammoth.js"></script><script src="../js/raid/titan.js"></script><script src="../js/raid/lexicon.js"></script>
+<script>
+const out=document.getElementById('c'),H=+(new URLSearchParams(location.search).get('h')||200),baked=(g,w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d');g.forEach((r,y)=>r.forEach((k,x)=>{if(k){q.fillStyle=k;q.fillRect(x,y,1,1)}}));return{c,x:0,y:0}};
+let S,B,pics,back,crowd,T,ev,fx,fq,fim,fpx,extra=[];
+function start(key,n=5,rage){B=RAIDS[key];pics=new Map();const g=RaidStage.land(B);back=baked(g,RAID_W,RAID_H);back.sky=g[0][4];S=RaidShow.make(out);S.boss(key);if(rage)S.anger(true);T=0;ev=null;extra=[];
+  const hair=Object.keys(HERO_COLOURS.hair),style=Object.keys(HERO_HAIR),wear=Object.keys(HERO_OUTFITS),seats=[...RaidStage.seats().slice(0,n),RaidStage.SEAT].map(([x,y],i)=>({x,y,look:{hair:hair[i*7%hair.length],style:style[i*5%style.length],skin:i*3%5,outfit:wear[i*11%wear.length]}})).sort((a,b)=>a.y-b.y);
+  crowd=seats.map(c=>{const p=heroPixels(c.look,HERO_MOVES.idle[0][0]);return[baked(p,p[0].length,p.length),c.x-14,c.y-52,c]});
+  fx=document.createElement('canvas');fx.width=RAID_W;fx.height=RAID_H;fq=fx.getContext('2d');fim=fq.createImageData(RAID_W,RAID_H);fpx=new Uint32Array(fim.data.buffer)}
+const num={};const dot=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(c&&x>=0&&y>=0&&x<RAID_W&&y<RAID_H)fpx[y*RAID_W+x]=num[c]||(num[c]=(255<<24|parseInt(c.slice(5,7),16)<<16|parseInt(c.slice(3,5),16)<<8|parseInt(c.slice(1,3),16))>>>0)};
+function move(m){ev=m?[T,m]:null}
+function tick(){if(S.hold())return;T++;if(ev)S.cue(ev,T-ev[0]);extra=extra.filter(e=>{if(e[0]>T)return true;e[1](S);return false})}
+function pic(dt){const q=RaidStage.pose(B,ev,T);let a=null;if(q){const id=q[0]+q[1];if(!pics.has(id))pics.set(id,baked(B.draw(B.moves[q[0]][q[1]][0]),RAID_W,RAID_H));a=pics.get(id)}fpx.fill(0);if(q)RaidStage.effects(dot,B,q[0],q[2]);else if(ev)RaidStage.effects(dot,B,ev[1],T-ev[0]);fq.putImageData(fim,0,0);S.frame({H,sky:back.sky,back,boss:a,fx,crowd},dt)}
+// a clip: [move, ticks] after another; gives small pictures as data
+function film(key,list,{n=5,every=3,rage=0,w=480,q=.86}={}){start(key,n,rage);const o=[],small=document.createElement('canvas');small.width=w;small.height=Math.round(w*H/RAID_W);const p=small.getContext('2d');p.imageSmoothingEnabled=false;let f=0;
+  for(const[m,len,todo]of list){move(m);if(todo)for(const[k,js]of todo)extra.push([T+k,new Function('S',js)]);const end=T+len;let guard=0;while(T<end&&guard++<900){tick();for(let i=0;i<3;i++){pic(1/60);if(f++%every===0){p.drawImage(out,0,0,small.width,small.height);o.push(small.toDataURL('image/jpeg',q))}}}}return o}
+</script>

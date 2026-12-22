@@ -6,7 +6,7 @@ const LATER=[
   ...['land','duck','umbrella','geta','manju','kappa','tanuki','vending','towel','egg','pingpong','boiler','salamander','tanukiboss','train','okami'].map(f=>'area5/'+f),
   ...['land','ginger','jack','present','robot','snowglobe','flamingo','shortcake','stocking','rocker','biplane','claw','teddy','candyhouse','santabot','musicbox'].map(f=>'area6/'+f),
   ...['land','fallstar','icebat','cloudsheep','ufo','hamster','scopebird','windkid','golem','moth','yukinko','moonfisher','yukionna','hourglass','starwolf','winter'].map(f=>'area7/'+f),
-  ...(CLASS_BOSS?['mammoth','gasha','titan','orochi','lexicon']:[]).map(f=>'raid/'+f), // only once the class boss is open (js/config.js)
+  ...['mammoth','gasha','titan','orochi','lexicon'].map(f=>'raid/'+f), // before it opens too, so they are there when the countdown ends
 ];
 {
   // a file that fails (the connection dropped) is tried again twice, a little later each time

@@ -6,7 +6,7 @@ const{chromium}=require('playwright'),fs=require('fs'),path=require('path');
 const OUT=process.argv[2]||path.join(require('os').tmpdir(),'eigo-audit');fs.mkdirSync(OUT,{recursive:true});
 const SIZES={small:[320,568],phone:[375,667],tall:[390,844],big:[430,932],side:[667,375],sidetall:[844,390],tablet:[768,1024],tabside:[1024,768],wide:[1440,900]};
 const pick=(process.argv[3]||Object.keys(SIZES).join(',')).split(',');
-const BASE='http://localhost:'+(process.env.PORT||5190)+'/?audit'+(process.env.NOBOSS?'':'&boss=1')+'&sheet=test&date=2026-12-26&hour=9';
+const BASE='http://localhost:'+(process.env.PORT||5190)+'/?audit'+(process.env.NOBOSS?'':'&boss=1')+'&sheet=test&date=2026-12-26&hour=9';
 const DAY='2026-12-26';
 // PART=0/2 and PART=1/2 share the screens between two runs at the same time. ONLY=winter|raid opens only the screens whose names match
 const[PART,PARTS]=(process.env.PART||'0/1').split('/').map(Number),ONLY=new RegExp(process.env.ONLY||'.');
@@ -59,7 +59,7 @@ function check(){
       if(!window.mailed){window.mailed=1;await post({act:'send',num:'0001',pin:'1234',to:'all',text:'Remember to take the quiz every day! Good luck with practice.'})}
       localStorage.clear();const s=(k,v)=>localStorage.setItem('eigo.'+k,JSON.stringify(v));
       s('num',num);s('pin.'+num,'1234');s('lang',opts.lang||0);s('look.'+num,{style:'ponytail',hair:'pink',skin:1,eyes:'blue',outfit:'wizard',hat:'crown',weapon:'ice',back:'wings',pet:'cat'});
-      const tours={};for(const k of['home','practice','quiz','make','shop','square','raid','winter','older'])tours[k]=1;s('tour.'+num,tours);s('sawdays.'+num,1);
+      const tours={};for(const k of['home','practice','quiz','make','shop','square','raid','raidFight','winter','older'])tours[k]=1;s('tour.'+num,tours);s('sawdays.'+num,1);
       const words={};for(let i=401;i<460;i++)words[i]=[i%4,Date.now()-i*1e6,i%5===0?2:0];
       s('prac.'+num,{asked:900,right:700,stage:23,level:14,gold:123456,words,seen:Object.keys(words).map(Number).slice(-30),...opts.save});
       if(opts.quiz)s('quiz.'+num+'.'+DAY,opts.quiz);

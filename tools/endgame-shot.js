@@ -12,12 +12,12 @@ const BASE={home:{save:{}},practice:{save:{},open:'practice'}};
     const S={...BASE,...require('./endgame-scenes.js')(all),...SCENES}[name],[w,h]=SIZES[size],ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:+process.env.DSF||1}),page=await ctx.newPage(),errs=[];
     page.on('pageerror',e=>errs.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!/Failed to load|ERR_|firebase/i.test(m.text()))errs.push(m.text())});
     const list=Object.keys({...BASE,...require('./endgame-scenes.js')(all)}).sort(),num=S.num||(/raid/.test(name)?'11':'12')+String(list.indexOf(name)+1).padStart(2,'0'); // each scene its own student, so saves on the pretend Sheet do not mix
-    await page.goto(`http://localhost:${PORT}/?audit${process.env.NOBOSS?'':'&boss=1'}${process.env.KEYS?'&keys=1':''}&sheet=test&date=${S.date||DAY}&hour=9`);await page.waitForFunction(()=>typeof WORDS!=='undefined');
+    await page.goto(`http://localhost:${PORT}/?audit${process.env.NOBOSS?'':'&boss=1'}${S.over?'&ends=-600':''}${process.env.KEYS?'&keys=1':''}&sheet=test&date=${S.date||DAY}&hour=9`);await page.waitForFunction(()=>typeof WORDS!=='undefined');
     await page.evaluate(async({num,DAY,save,lang,noQuiz,seen})=>{
       const post=m=>fetch('/sheet',{method:'POST',body:JSON.stringify(m)}).then(r=>r.json());await post({act:'register',num,pin:'1234'});
       localStorage.clear();const s=(k,v)=>localStorage.setItem('eigo.'+k,JSON.stringify(v));s('num',num);s('pin.'+num,'1234');s('lang',lang);
       s('look.'+num,{style:'ponytail',hair:'pink',skin:1,eyes:'blue',outfit:'wizard',hat:'crown',weapon:'ice',back:'wings',pet:'cat'});
-      const t={lang,answers:1};for(const k of['home','practice','quiz','make','shop','square','home2','practice2',...seen||[]])t[k]=1;s('tour.'+num,t);s('sawdays.'+num,1);
+      const t={lang,answers:1};for(const k of['home','practice','quiz','make','shop','square','home2','practice2',...seen||[]])t[k]=1;if(t.raid&&!(seen||[]).includes('fightTour'))t.raidFight=1;s('tour.'+num,t);s('sawdays.'+num,1);
       const words={};for(let i=401;i<460;i++)words[i]=[i%4,Date.now()-i*1e6,i%5===0?2:0,(i%4)*2];
       s('prac.'+num,{right:700,stage:23,level:14,gold:123456,words,seen:Object.keys(words).map(Number).slice(-30),...save,asked:Math.round(Date.now()/1e3)});
       if(!noQuiz&&num[0]==='1'){const qs=QuizCore.makeQuiz(num,DAY,WORDS,SENTENCES);s('quiz.'+num+'.'+DAY,{id:num+'-x',hour:9,qs,ans:qs.map(x=>x.k==='type'?WORDS.find(w=>w.n===x.n).w:x.n),started:new Date().toISOString(),done:true,score:15})}

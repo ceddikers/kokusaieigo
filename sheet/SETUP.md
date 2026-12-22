@@ -15,7 +15,7 @@ A school account may not offer "Anyone". If so, use a personal Google account fo
 If `Code.gs` changes later: paste the new one in, then **Deploy → Manage deployments → pencil → New version**.
 That keeps the same link.
 
-Check it worked: open the web app link in a browser. It shows `"version":23`.
+Check it worked: open the web app link in a browser. It shows `"version":24`.
 
 Colours and the Dashboard: running **setup** (again) colours the tabs and makes the Dashboard. It never touches results, and it is
 safe to run any time, also after sorting a tab. To redo only the colours and the Dashboard, run **decorate**.
@@ -48,6 +48,11 @@ to come and can't sign in. To open one, write the name in `TEACHER_NAMES` here a
 
 The square (Firebase): first- and second-years have separate rooms. If `firebase-rules.json` changes, paste it into Firebase →
 Realtime Database → Rules → Publish, or the second-years' rooms won't open.
+The Class Boss Raid uses it too, to show who is fighting: its rooms (raid-11 to raid-23) are in the rules since 2026-12-23. Without
+them the raid works and damage counts, but students don't see each other and nobody gets the +3% for each student fighting together.
+
+Version 24 (2026-12-23): the **Class boss** tab counts bosses without end (20 columns) and shows how many each class has defeated. A tab
+made by version 23 gets the new columns by itself.
 
 Messages: teachers' messages are kept in the Messages tab (made the first time one is sent). To hide one, type anything in its Removed column, or remove it from the game.
 

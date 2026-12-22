@@ -138,10 +138,10 @@ const PracticeCore=(()=>{
   const skillAt=(s,k)=>perkLv(s,'skills')?1:SKILLS[k].level,perStage=s=>PER_STAGE-perk(s,'quick'),bossLife=s=>Math.round(bossHp(s.stage)/(1+perk(s,'boss')));
 
   // ---- the class boss: one giant boss for each class. Everybody's damage comes off the same health, and each one that falls is followed by
-  // one with twice as much. The Sheet adds the damage up (sheet/Code.gs, raidLog); which boss it is and how much is left follow from the total.
+  // one with twice as much, without end (last: only so that counting always stops; no class can get there). The Sheet adds the damage up (sheet/Code.gs, raidLog); which boss it is and how much is left follow from the total.
   // A student has RAID.day fights a day of RAID.secs seconds. s.boss.log keeps each one, '2026-12-24a': [damage, right answers, seconds left],
   // so two devices are joined without losing a fight or counting it twice, and a fight that was closed by accident goes on where it was.
-  const RAID={first:1e7,last:9,bosses:['mammoth','gasha','titan','orochi','lexicon'],secs:180,day:2,least:5, // least: right answers before a fight counts for the gold
+  const RAID={first:1e7,last:99,bosses:['mammoth','gasha','titan','orochi','lexicon'],secs:180,day:2,least:5,friend:.03,full:40, // least: right answers before a fight counts for the gold
     even:10900,curve:.25, // see raidPower
     every:240,rage:170,warn:40,order:['slam','ice','slam','mute'],slam:.25,heal:.02,down:200,up:60,mute:200, // its attacks, in steps of 1/20 s: raidHurt and js/raid.js
     pool:60,more:20,again:100}; // gold, in monsters' worth: see raidDue
@@ -151,6 +151,8 @@ const PracticeCore=(()=>{
   function raidSplit(sum,d){const out=[];while(d>0){const{n,left}=raidAt(sum),k=n>=RAID.last?d:Math.min(d,left);out.push([n,k]);sum+=k;d-=k}return out}
   // everybody counts: a character ten times as strong does about twice the damage here, not ten times. All of a student's hits are multiplied by this
   const raidPower=s=>{const w=attack(s)*answerX(s);return RAID.even*Math.pow(w/RAID.even,RAID.curve)/w};
+  // fighting together: everybody who is in a fight at the same moment (n, with this student) gives everybody RAID.friend more damage, up to a full class
+  const raidCrew=n=>1+RAID.friend*Math.max(0,Math.min(RAID.full,n));
   const raidBig=v=>10+v/10; // and a big move, 40 to 70 right answers' worth elsewhere, is worth 14 to 17 here: still the biggest hit there is
   const raidPay=s=>Math.max(1,Math.round(monsterGold(s.stage)*(1+.15*s.up.gold)*(1+perk(s,'gold'))*.15)); // gold for a right answer there: about what it earns in a fight
   const raidSum=s=>{let dmg=0,fights=0;for(const k in s.boss.log){const f=s.boss.log[k];dmg+=f[0];if(f[1]>=RAID.least)fights++}return{dmg,fights}};
@@ -167,8 +169,8 @@ const PracticeCore=(()=>{
   // puts new damage in a student's row w, when the class had done sum: which bosses took it, and the new fights (fights: all of them now).
   // A fight that finished a boss and went on to the next counts at both. The Sheet does the same (sheet/Code.gs, raidAdd)
   function raidAdd(w,sum,more,fights){let f=Math.max(0,fights-w[2]);for(const[n,k]of raidSplit(sum,more)){while(w[0].length<=n){w[0].push(0);w[1].push(0)}w[0][n]+=k;w[1][n]+=f||(!w[1][n]&&fights?1:0);f=0}w[2]=Math.max(w[2],fights)}
-  // the damage chart of boss n: the most first; equal = the same place. part: the share of all the damage to it
-  function raidChart(C,n){const l=Object.keys(C.who).map(k=>({num:k,dmg:C.who[k][0][n]||0,fights:C.who[k][1][n]||0})).filter(r=>r.dmg>0).sort((a,b)=>b.dmg-a.dmg||a.num-b.num),all=l.reduce((a,r)=>a+r.dmg,0);let place=0;
+  // the damage chart of boss n, or of the whole raid without n: the most first; equal = the same place. part: the share of all the damage to it
+  function raidChart(C,n){const all_=n===undefined,l=Object.keys(C.who).map(k=>({num:k,dmg:all_?C.who[k][0].reduce((a,x)=>a+(x||0),0):C.who[k][0][n]||0,fights:(all_?C.who[k][2]:C.who[k][1][n])||0})).filter(r=>r.dmg>0).sort((a,b)=>b.dmg-a.dmg||a.num-b.num),all=l.reduce((a,r)=>a+r.dmg,0);let place=0;
     l.forEach((r,i)=>{if(!i||l[i-1].dmg>r.dmg)place=i+1;r.place=place;r.part=r.dmg/all});return l}
   // when a boss falls: gold for everybody who fought it, shared out by how many fights each had, and a prize for whoever did the most damage.
   // The gold is counted in monsters' worth at each student's own stage, so it is worth the same to a beginner and to stage 80: RAID.pool of
@@ -281,6 +283,6 @@ const PracticeCore=(()=>{
   const questPay=(s,k)=>Math.round(monsterGold(s.stage)*(k==='chest'?CHEST:QUESTS[k].pay));
   // big numbers in few letters, never more than there is: 9999, 12.3k, 148k, 1.2m, then b (thousand million), t, q and s
   const short=n=>{if(n<1e4)return String(Math.round(n));let i=0;while(n>=1e3&&i<6){n/=1e3;i++}return(n<100?Math.floor(n*10+1e-6)/10:Math.floor(n))+' kmbtqs'[i]};
-  const api={short,GOLD_DAYS,GOLDEN_GAIN,dayOf,checks,isGolden,golden,checkDay,checkDue,allMastered,pickOld,WINTER_FROM,iceFor,nextIce,PERKS,perkLv,perk,perkFull,perkCost,buyPerk,newWinter,skillAt,perStage,bossLife,lucky,ROAD,VISIT_RIGHT,VISIT_ICE,VISIT_SHARE,visitors,visitDue,visitHp,visitWon,RAID,PRIZE,raidHp,raidFrom,raidAt,raidSplit,raidPower,raidBig,raidPay,raidSum,raidAdd,raidDay,raidBegin,raidAttack,raidWait,raidSlam,raidClass,raidChart,raidShare,raidDue,raidTake,questFix,DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,STAR_AT,stars,rights,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
+  const api={short,GOLD_DAYS,GOLDEN_GAIN,dayOf,checks,isGolden,golden,checkDay,checkDue,allMastered,pickOld,WINTER_FROM,iceFor,nextIce,PERKS,perkLv,perk,perkFull,perkCost,buyPerk,newWinter,skillAt,perStage,bossLife,lucky,ROAD,VISIT_RIGHT,VISIT_ICE,VISIT_SHARE,visitors,visitDue,visitHp,visitWon,RAID,PRIZE,raidHp,raidFrom,raidAt,raidSplit,raidPower,raidCrew,raidBig,raidPay,raidSum,raidAdd,raidDay,raidBegin,raidAttack,raidWait,raidSlam,raidClass,raidChart,raidShare,raidDue,raidTake,questFix,DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,STAR_AT,stars,rights,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
 })();
 if(typeof module!=='undefined')module.exports=PracticeCore;

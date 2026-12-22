@@ -6,11 +6,11 @@ const fs=require('fs'),path=require('path'),R=require('../js/practice-core.js'),
 require('../js/passives.js');const PASS=globalThis.PASSIVES;
 const lenOf=k=>+((JS('fight-art.js')+JS('skills-more.js')).match(new RegExp('(?:\\n    |S\\.)'+k+'[:=]\\{len:(\\d+)'))||[])[1],LEN=Object.fromEntries(['word','frost','cocoa','bell','blizzard'].map(k=>[k,lenOf(k)])),LAND={word:10,frost:20,attack:5};
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-// raid: a class boss fight instead ('calm' or 'rage', below half its health; 'none' = it never attacks): RAID.secs seconds with its attacks (js/raid.js)
+// crew: how many of the class fight at the same time (raidCrew). raid: a class boss fight instead ('calm' or 'rage', below half its health; 'none' = it never attacks): RAID.secs seconds with its attacks (js/raid.js)
 // one run. seq: the answers of a real fight, [step, right?], instead of chance (tools/dps-check.js). boss: a stage number to fight its boss to the end; otherwise a target that never falls, for `secs` seconds
-function run(save,{acc=.8,every=6,secs=600,boss=0,skills=true,seed=1,start=0,seq,raid}={}){
+function run(save,{acc=.8,every=6,secs=600,boss=0,skills=true,seed=1,start=0,seq,raid,crew=1}={}){
   const r=rng(seed),s=R.load(JSON.parse(JSON.stringify(save)));if(boss)s.stage=boss;const by={answers:0,'free hits':0,skills:0,passives:0,'big moves':0},add=(k,d)=>{by[k]+=d;hp-=d};
-  let hp=boss?R.bossLife(s):Infinity,life=R.maxHp(s),free=0,auto=0,busy=0,streak=start,queue=[],due=[],charge=0,owed=0,next=every*20,fifth=false;const RD=R.RAID,pow=raid?R.raidPower(s):1,end=raid?RD.secs*20:boss?20*900:secs*20;let nextHit=RD.every*.7,nthHit=0,ice=false,mute=0,down=0,fort=0,downs=0;
+  let hp=boss?R.bossLife(s):Infinity,life=R.maxHp(s),free=0,auto=0,busy=0,streak=start,queue=[],due=[],charge=0,owed=0,next=every*20,fifth=false;const RD=R.RAID,pow=raid?R.raidPower(s)*R.raidCrew(crew):1,end=raid?RD.secs*20:boss?20*900:secs*20;let nextHit=RD.every*.7,nthHit=0,ice=false,mute=0,down=0,fort=0,downs=0;
   const hit=(d,word,k0)=>{d*=pow;add(k0,d);const hush=k0==='skills'||t<mute;let k=hush?null:R.bigRoll(s,r());if(!k&&!hush&&(t>=busy||word&&fifth&&s.pass.fire))k=R.passRoll(s,word,word&&fifth,r());if(word)fifth=false;if(!k)return;const A=PASS[k],v=raid&&A.big?R.raidBig(A.power(s.pass[k])):A.power(s.pass[k]);busy=t+A.len*(A.big?1:.7);
     if(A.big){free=t+A.len;auto=free+8;next+=A.len;charge-=A.len}
     if(A.kind==='heal')life=Math.min(R.maxHp(s),life+R.maxHp(s)*v);else if(A.kind!=='gold')add(A.big?'big moves':'passives',Math.round((A.big?R.wordHit(s,streak)*pow:d)*v))};

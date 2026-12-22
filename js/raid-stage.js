@@ -17,6 +17,11 @@ const RaidStage=(()=>{
   function places(n){const rows=Math.max(1,Math.min(4,Math.ceil(n/10))),per=Math.ceil(n/rows),out=[];
     for(let r=0;r<rows;r++){const m=Math.min(per,n-r*per),gap=Math.min(26,168/Math.max(1,per-1));for(let i=0;i<m;i++)out.push([Math.round((r%2?gap/2:0)+i*gap),RAID_G+4+Math.round(r*(rows>1?38/(rows-1):0))])}
     return out}
+  // where this student stands, and the seats of the classmates who are fighting, the first taken first: near this student with room between
+  // them, and only a big crowd fills the gaps. [x, ground row]
+  const SEAT=[92,187];
+  function seats(){const grid=[];for(let r=0;r<5;r++)for(let i=0;i<9;i++)grid.push([4+i*21+(r%2?10:0),RAID_G+5+Math.round(r*9.5)]);const out=[],taken=[SEAT],D=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])*1.7);let left=grid.filter(p=>D(p,SEAT)>19);
+    while(left.length&&out.length<39){let best=null,top=-1e9;for(const p of left){const v=Math.min(38,...taken.map(q=>D(p,q)))-D(p,SEAT)*.16;if(v>top){top=v;best=p}}out.push(best);taken.push(best);left=left.filter(p=>p!==best)}return out}
   const tools={...Stage.tools,fxRand,FX_C};
   // the effects of a move, drawn with a pen in the raid picture's own coordinates
   function effects(p,B,mv,k){if(B.fx)B.fx(p,mv,k,{...tools,W:RAID_W,H:RAID_H,G:RAID_G,crack:(q,...a)=>tools.crack((x,y,c)=>q(x,y+RAID_G-ST_G,c),...a)})}
@@ -27,6 +32,6 @@ const RaidStage=(()=>{
     const q=pose(B,ev,t);if(q){const id=q[0]+q[1];if(!K.pic.has(id))K.pic.set(id,B.draw(B.moves[q[0]][q[1]][0]));K.pic.get(id).forEach((r,y)=>r.forEach((c,x)=>{if(c)g[y][x]=c}))}
     for(const{x,y,pix}of crowd)pix.forEach((r,b)=>r.forEach((c,a)=>{if(c)p(x-14+a,y-52+b,c)}));
     if(q)effects(p,B,q[0],q[2]);else if(ev)effects(p,B,ev[1],t-ev[0]);return g}
-  return{pose,places,effects,land,frame,len,at};
+  return{pose,places,seats,SEAT,effects,land,frame,len,at};
 })();
 if(typeof module!=='undefined')Object.assign(globalThis,{RAIDS,raidSheet,RAID_W,RAID_H,RAID_G}),module.exports={RaidStage,RAIDS,raidSheet,RAID_W,RAID_H,RAID_G};

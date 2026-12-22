@@ -186,16 +186,21 @@ ok('class boss: every fight is written down once, whoever sends it; the class ad
   fight('1103',{'2026-12-24a':[9e6,31,0]}); // 6 million finish boss 1, 3 million go to boss 2, and the fight counts at both
   A.deepEqual(JSON.parse(JSON.stringify(now('1102'))),{11:{sum:13e6,who:{1102:[[4e6],[1],1],1103:[[6e6,3e6],[1,1],1]}}});
   fight('1103',{'2026-12-24a':[9e6,31,60],'2026-12-24b':[1e6,3,100]});A.equal(rowT(1103)[1],10e6);A.equal(rowT(1103)[2],1); // three right answers: the damage counts, the fight does not yet
-  fight('1103',{'2026-12-24b':[2e6,9,0]});A.equal(rowT(1103)[1],11e6);A.equal(rowT(1103)[2],2);A.equal(rowT(1103)[15],2); // another device that only knows the second fight
+  fight('1103',{'2026-12-24b':[2e6,9,0]});A.equal(rowT(1103)[1],11e6);A.equal(rowT(1103)[2],2);A.equal(rowT(1103)[25],2); // another device that only knows the second fight
   fight('1201',{'2026-12-24a':[5e6,30,0]});const c=now('1102');A.deepEqual(Object.keys(c),['11']);A.equal(c['11'].sum,15e6);A.deepEqual(Object.keys(now('1201')),['12']);A.equal(Object.keys(now('0001')).length,6);
   fight('1104',{'2026-12-31a':[5e6,30,0],'2026-12-24c':[5e6,30,0],x:[5e6,30,0],'2026-12-23a':'no','2026-12-22a':[-5,3,0]});A.equal(+rowT(1104)[1]||0,0); // a day still to come, a third fight, nonsense
   fight('1105',{'2026-12-24a':[1e12,30,0]});A.equal(rowT(1105)[1],5e7);
   fight('1141',{'2026-12-24a':[5e6,30,0]});fight('0001',{'2026-12-24a':[5e6,30,0]});A.equal(rowT(1141),undefined);A.equal(now('0001')['11'].sum,65e6); // test numbers and teachers are left out
   fight('2102',{'2026-12-24a':[7e6,30,0]});A.equal(now('2102')['21'].sum,7e6);
+  A.deepEqual(JSON.parse(JSON.stringify(send({act:'raid',num:'2102'}).sums)),{11:65e6,12:5e6,13:0,21:7e6,22:0,23:0}); // each class's damage, for everybody: which one is winning
   A.equal(send({act:'raid',num:'1102'}).ok,true);A.equal(send({act:'board',num:'1102'}).raid,true);
   // the game and the Sheet count the same way, whatever the order
-  const r=C.rng('raid'),mine={sum:0,who:{}};for(let i=0;i<300;i++){const n=1301+Math.floor(r()*12),w=mine.who[n]||(mine.who[n]=[[],[],0]),d=Math.floor(r()*4e6)+1;P.raidAdd(w,mine.sum,d,w[2]+1);mine.sum+=d;const t=[Array(10).fill(0),Array(10).fill(0),0];
+  const r=C.rng('raid'),mine={sum:0,who:{}};for(let i=0;i<300;i++){const n=1301+Math.floor(r()*12),w=mine.who[n]||(mine.who[n]=[[],[],0]),d=Math.floor(r()*4e6)+1;P.raidAdd(w,mine.sum,d,w[2]+1);mine.sum+=d;const t=[Array(20).fill(0),Array(20).fill(0),0];
     const g=G_.g[n]||(G_.g[n]=t);G.raidAdd(g,G_.sum,d,g[2]+1);G_.sum+=d}
   for(const n in mine.who){A.deepEqual([...G_.g[n][0]].slice(0,mine.who[n][0].length),mine.who[n][0]);A.deepEqual([...G_.g[n][1]].slice(0,mine.who[n][1].length),mine.who[n][1])}A(P.raidAt(mine.sum).n>=4);
-  for(const x of[0,1,1e7-1,1e7,3e7,7e7-1,7e7,1e12])A.equal(G.raidAt(x).n,P.raidAt(x).n);clock.t=was});
+  for(const x of[0,1,1e7-1,1e7,3e7,7e7-1,7e7,1e10,1.03e10,1e12,1e13])A.equal(G.raidAt(x).n,P.raidAt(x).n);A.equal(P.raidAt(1.03e10).n,10);
+  // a tab made by version 23 (10 bosses) gets room for the others the first time it is looked at or written in, and nothing in it is lost
+  const old=()=>{for(const r of T().c.slice(8)){while(r.length<45)r.push('');r.splice(34,10);r.splice(14,10)}T().c[0].length=5};
+  const before=JSON.stringify(now('0001'));old();A.equal(T().c[8][14],'Fights at 1');cache.delete('raidnow');A.equal(JSON.stringify(now('0001')),before);A.deepEqual([T().c[8][14],T().c[8][24],T().c[8][44],T().c[0][3]],['Boss 11','Fights at 1','Each fight','Bosses defeated']);
+  old();fight('1103',{'2026-12-24b':[3e6,9,0]});A.equal(rowT(1103)[1],12e6);A.equal(rowT(1103)[25],2);A.deepEqual(Object.keys(JSON.parse(rowT(1103)[44])),['2026-12-24a','2026-12-24b']);clock.t=was});
 console.log(n+' checks passed');

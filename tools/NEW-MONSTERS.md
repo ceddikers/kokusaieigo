@@ -105,6 +105,9 @@ boss**, so its face, its glowing weak point and everything that matters must be 
   inside it; pieces of its power floating round it; lopsided on purpose, with each side doing its own job; a small head on a huge body, or something else that makes
   the size felt (tiny trees, a shrine, birds, windows with lights). One pose that shows it all, held at the top of its big attack.
 - Its `require` line also needs `require('../raid-stage.js')`.
+- **Its show** is in `js/raid-show.js`, `BOSS.KEY`: its colours, `heart` (the weak point), `name` (the tick its name comes on) and what happens at which tick
+  of `arrive` and the two attacks. Dark first, then light; draw it in before the blow, pause when it lands. The class must stay clear to see:
+  what stands behind them goes in the layer `mid`. Film it with `node tools/raid-show.js OUTDIR KEY arrive,a,b,anger,fall gif` and look at every sheet.
 
 ## Checking (do all of it, for every monster)
 
