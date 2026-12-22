@@ -15,7 +15,7 @@ A school account may not offer "Anyone". If so, use a personal Google account fo
 If `Code.gs` changes later: paste the new one in, then **Deploy → Manage deployments → pencil → New version**.
 That keeps the same link.
 
-Check it worked: open the web app link in a browser. It shows `"version":21`.
+Check it worked: open the web app link in a browser. It shows `"version":23`.
 
 Colours and the Dashboard: running **setup** (again) colours the tabs and makes the Dashboard. It never touches results, and it is
 safe to run any time, also after sorting a tab. To redo only the colours and the Dashboard, run **decorate**.
@@ -31,6 +31,17 @@ safe to run any time, also after sorting a tab. To redo only the colours and the
 - Practice: a calendar of practice, one row per student and one column per day, each cell the practice questions answered
   that day (darker green = more). Also the last 7 days, today's quests (of 3), accuracy and practice days (15+ right answers).
   It makes itself at the first sync after version 20 and counts from that day: earlier days were never recorded. Safe to sort.
+
+Student tabs (version 23): **Students**, **Classes** and **Hard words** sit beside the Dashboard. They update each time the Sheet is opened
+on a computer, and from the menu **Eigo Tango → Update the student tabs**. The Google Sheets phone app does not update them. They are for
+reading: anything typed into them is written over. They only read the other tabs, and nothing in them runs while students play.
+- Students: one row per student. What to know says it in words (red: look first, yellow: keep an eye on, green: doing well, grey: not
+  signed up). Then quizzes, practice, words and the game, with New Winters. Rest the mouse on a heading to read what it means; the
+  arrows in the headings show one class or sort. The next update puts the rows back in number order.
+- Classes: the six classes side by side, who to check on, who has not signed up, who did well, and what time of day the quiz is taken.
+- Hard words: the 30 words most often wrong, in the quizzes (with the usual wrong answers) and in practice for each year. A word needs
+  5 answers in the quizzes, or 5 students in practice, before it is listed.
+What counts as a low average (9) or a long time away (5 days) is set at the top of that part of `Code.gs`: `LOW_SCORE`, `AWAY_DAYS`.
 
 Teachers: 0001 Bill, 0002 Ando, 0003 Ikemoto, 0004 Fong, 0005 Iwasaki, 0006 Jonathan, 0007 Fukui. 0008 is kept for a teacher still
 to come and can't sign in. To open one, write the name in `TEACHER_NAMES` here and in `TEACHERS` in `js/quiz-core.js`.

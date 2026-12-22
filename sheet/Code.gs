@@ -89,6 +89,7 @@ function setup() {
   progress();
   progress(SECOND_TAB);
   decorate();
+  report(true);
 }
 
 // ---- colours, totals and the Dashboard. Run by setup(); safe to run again on its own (it only redoes the colours,
@@ -228,7 +229,7 @@ function dashboard(ss, days, last) {
   b.getRange(P, 1).setValue('Practice').setFontSize(16).setFontWeight('bold');
   b.getRange(P + 1, 1).setFormula('=IFERROR("Today: "&COUNTIF(' + todays + ',">0")&" students practised, "&TEXT(SUM(' + todays + '),"#,##0")&" questions answered","No practice yet")').setFontSize(12);
   var ph = P + 3, CL = [[1, 1], [1, 2], [1, 3], [2, 1], [2, 2], [2, 3]];
-  head(ph, 1, ['Day'].concat(CL.map(function (x) { return x[0] + '-' + x[1]; }), ['Everyone']));
+  head(ph, 1, ['Day'].concat(CL.map(function (x) { return x[0] + '年' + x[1] + '組'; }), ['Everyone']));
   var rows = [];
   for (var i = 0; i < pdays; i++) {
     var c = col(PDAY + i), r = 'Practice!' + c + '$2:' + c, R = ph + 1 + i;
@@ -240,7 +241,7 @@ function dashboard(ss, days, last) {
   b.getRange(ph + 1, 1, pdays, 8).setFormulas(rows).setHorizontalAlignment('center');
   b.getRange(ph + 1, 1, pdays, 1).setNumberFormat('m/d');
   b.insertChart(b.newChart().setChartType(Charts.ChartType.LINE).addRange(b.getRange(ph, 1, pdays + 1, 7)).setPosition(ph, 10, 0, 0)
-    .setOption('title', 'Practice questions answered each day (year-class)').setOption('vAxis', { minValue: 0 }).setOption('width', 560).setOption('height', 300)
+    .setOption('title', 'Practice questions answered each day, class by class').setOption('vAxis', { minValue: 0 }).setOption('width', 560).setOption('height', 300)
     .setOption('colors', ['#4a86e8', '#e06666', '#f6b26b', '#6aa84f', '#8e7cc3', '#46bdc6']).setOption('pointSize', 4).build());
 
   var tt = Math.max(ph + pdays + 2, ph + 17), most = function (colN, lo, title) {
@@ -268,7 +269,7 @@ function dashboard(ss, days, last) {
   b.setTabColor('#ffd23f');
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 22 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 23 }); }
 
 function doPost(e) {
   var m;
@@ -283,6 +284,7 @@ function doPost(e) {
   if ((m.act === 'start' || m.act === 'finish') && early(m)) return reply({ ok: false, error: 'early' });
   if (m.act === 'sync') return reply(sync(m));
   if (m.act === 'peek') return reply(peek(m));
+  if (m.act === 'raid') return reply(raidFor(m));
   if (m.act === 'mail') return reply(mail(m));
   if (m.act === 'send') return reply(send(m));
   if (m.act === 'unsend') return reply(unsend(m));
@@ -300,7 +302,7 @@ function doPost(e) {
 function valid(m) {
   if (m.act === 'board' && m.num === undefined) return true; // an older game asks without a number
   if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num)) && !apart(m.num) && !isSecond(m.num) || gone(m.num)) return false;
-  if (m.act === 'peek' || m.act === 'mail' || m.act === 'board') return true;
+  if (m.act === 'peek' || m.act === 'mail' || m.act === 'board' || m.act === 'raid') return true;
   if (m.act === 'today') return isTest(m.num) && quizDays().indexOf(m.date) >= 0;
   if (m.act === 'hard') return isTest(m.num) && (m.date === 'all' || quizDays().indexOf(m.date) >= 0);
   if (m.act === 'send') return isTest(m.num) && typeof m.text === 'string' && /^(all|c[123]|g2|\d{4})$/.test(String(m.to));
@@ -605,6 +607,7 @@ function sync(m) {
     whole(o.asked, 0), whole(o.right, 0), when(), tidyLook(m.look), rev + 1, m.save]]);
   CacheService.getScriptCache().put('rev.' + m.num, String(rev + 1), 21600);
   practiceLog(m.num, o, whole(row[4], 0));
+  raidLog(m.num, o);
   return { ok: true, rev: rev + 1, days: q.days, resets: q.resets };
 }
 
@@ -731,12 +734,24 @@ function today(m) {
 function hard(m) {
   var cache = CacheService.getScriptCache(), key = 'hard.' + m.date, kept = cache.get(key);
   if (kept) return JSON.parse(kept);
+  var all = wordTally(m.date), lists = all.tally.map(function (t) {
+    return Object.keys(t).map(function (w) { return t[w]; }).filter(function (e) { return e[2] > 0; })
+      .sort(function (a, b) { return b[2] / b[1] - a[2] / a[1] || b[2] - a[2]; }).slice(0, 40)
+      .map(function (e) { return [e[0], e[1], e[2], topWrong(e)]; });
+  });
+  var out = { ok: true, date: m.date, takers: all.takers, lists: lists };
+  cache.put(key, JSON.stringify(out), 60);
+  return out;
+}
+function topWrong(e) { return Object.keys(e[3]).sort(function (a, b) { return e[3][b] - e[3][a]; }).slice(0, 3); }
+// Every word asked on that day ('all': every day), for everyone and for each class: [word, times asked, times wrong, { wrong answer: how often }]
+function wordTally(date) {
   var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Daily'), tally = [{}, {}, {}, {}], takers = [0, 0, 0, 0];
   var n = s ? s.getLastRow() - 1 : 0;
   if (n > 0) s.getRange(2, 1, n, 8 + QUESTIONS).getValues().forEach(function (r) {
     var num = +r[0], c = Math.floor(num / 100) - 10;
     if (r[4] !== 'finished' || String(r[7]).indexOf('SECOND TRY') >= 0 || !(c >= 1 && c <= 3) || gone(num)) return;
-    if (m.date !== 'all' && day(r[1]) !== m.date) return;
+    if (date !== 'all' && day(r[1]) !== date) return;
     takers[0]++; takers[c]++;
     r.slice(8, 8 + QUESTIONS).forEach(function (cell) {
       var t = String(cell).replace(/^'/, ''), ok = / ○$/.test(t), x = t.match(/^(.*) × \((.*)\)$/), w = ok ? t.slice(0, -2) : x && x[1];
@@ -747,14 +762,7 @@ function hard(m) {
       });
     });
   });
-  var lists = tally.map(function (t) {
-    return Object.keys(t).map(function (w) { return t[w]; }).filter(function (e) { return e[2] > 0; })
-      .sort(function (a, b) { return b[2] / b[1] - a[2] / a[1] || b[2] - a[2]; }).slice(0, 40)
-      .map(function (e) { return [e[0], e[1], e[2], Object.keys(e[3]).sort(function (a, b) { return e[3][b] - e[3][a]; }).slice(0, 3)]; });
-  });
-  var out = { ok: true, date: m.date, takers: takers, lists: lists };
-  cache.put(key, JSON.stringify(out), 60);
-  return out;
+  return { tally: tally, takers: takers };
 }
 
 // The days this student finished (the scores are left out on purpose: they are only for the teacher), and the days a teacher
@@ -784,7 +792,7 @@ function boardFor(m) {
   if (m.num !== undefined && !pinOk(m)) return { ok: false, error: 'pin' };
   if (m.num !== undefined && isTest(m.num)) return all;
   var year = m.num !== undefined && isSecond(m.num) ? '2' : '1';
-  return { ok: true, raid: all.raid, rows: all.rows.filter(function (r) { return String(r[0]).charAt(0) === year; }) };
+  return { ok: true, raid: true, rows: all.rows.filter(function (r) { return String(r[0]).charAt(0) === year; }) };
 }
 // Everyone who has played: [number, words, stage, level, quizzes done, look, right answers in practice]. Kept for a minute, so a whole class can look at once.
 function board() {
@@ -800,23 +808,125 @@ function board() {
       return [+r[0], +r[1], +r[2], +r[3], done[r[0]] || 0, JSON.parse(r[7]), +r[5] || 0];
     }));
   });
-  var raid = null;
-  try { raid = raidStart(rows); } catch (x) { } // no class boss for a minute is better than no leaderboard
-  var out = { ok: true, rows: rows, raid: raid };
+  var out = { ok: true, rows: rows, raid: true }; // raid: tells the game that this script keeps the highest stage, which New Winter needs
   try { cache.put('board', JSON.stringify(out), 60); } catch (x) { } // too big to keep: it is simply read again
   return out;
 }
-// The class boss: how many right answers each class had when its first boss came. The game counts the class's right answers
-// from there, so every class starts with a boss at full health. Kept with the file as hidden data (not in a tab), which needs no
-// permission the script does not have already.
-function raidStart(rows) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet(), kept = ss.getDeveloperMetadata().filter(function (m) { return m.getKey() === 'raid'; })[0];
-  if (kept) return JSON.parse(kept.getValue());
-  var start = { 11: 0, 12: 0, 13: 0, 21: 0, 22: 0, 23: 0 };
-  rows.forEach(function (r) { var c = String(r[0]).slice(0, 2); if (c in start) start[c] += r[6]; });
-  ss.addDeveloperMetadata('raid', JSON.stringify(start));
-  return start;
+
+// ---- the class boss: the damage of every student, in the tab 'Class boss' (made by the first fight). Each class has one boss at a time:
+// 10,000,000 health, and each one after it has twice as much. Which boss a class is at follows from the class's damage alone.
+// At the top: each class's damage, fights, boss and the health it has left. Under it one row for every student: all their damage, their
+// fights, the last one, and the damage they did to each boss. Gold = the most in the class to that boss (its winner, once it has fallen).
+// Hidden columns: how many fights each student had at each boss (the game shares out the gold by them), and each fight's damage, so the
+// same fight sent twice, or by two devices, is only counted once. The top rows are frozen, so sorting the tab never moves them.
+var RAID_TAB = 'Class boss', RAID_FIRST = 1e7, RAID_BOSSES = 10, RAID_HEAD = 9, RAID_CLASSES = ['11', '12', '13', '21', '22', '23'];
+var RAID_AT = 5, RAID_FIGHTS = RAID_AT + RAID_BOSSES, RAID_LOG = RAID_FIGHTS + RAID_BOSSES; // the columns: boss 1, fights at boss 1, the fights
+var RAID_LEAST = 5, RAID_TOP = 5e7; // right answers before a fight counts, and the most damage one fight can do (a changed save is not believed)
+function raidTab() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), t = ss.getSheetByName(RAID_TAB);
+  if (t) return t;
+  t = ss.insertSheet(RAID_TAB);
+  var nums = students().concat(seconds()), first = RAID_HEAD + 1, bosses = [], fights = [], i;
+  for (i = 1; i <= RAID_BOSSES; i++) { bosses.push('Boss ' + i); fights.push('Fights at ' + i); }
+  room(t, RAID_LOG);
+  t.getRange(1, 1, 1, 5).setValues([['Class', 'Damage', 'Fights', 'Boss now', 'Health left']]).setFontWeight('bold').setBackground('#1b2550').setFontColor('#ffffff');
+  t.getRange(2, 1, 6, 5).setValues(RAID_CLASSES.map(function (c, k) {
+    var r = k + 2, of = function (l) { return '=SUMIFS(' + l + first + ':' + l + ',A' + first + ':A,">=' + c + '01",A' + first + ':A,"<=' + c + '40")'; };
+    return [c.charAt(0) + '年' + c.charAt(1) + '組', of('B'), of('C'), '=MIN(' + RAID_BOSSES + ',INT(LOG(B' + r + '/' + RAID_FIRST + '+1,2)+0.0000000001)+1)',
+      '=MAX(0,1-(B' + r + '-' + RAID_FIRST + '*(2^(D' + r + '-1)-1))/(' + RAID_FIRST + '*2^(D' + r + '-1)))'];
+  }));
+  t.getRange(RAID_HEAD, 1, 1, RAID_LOG).setValues([['Student', 'All damage', 'Fights', 'Last fight'].concat(bosses, fights, ['Each fight'])]).setFontWeight('bold').setBackground('#1b2550').setFontColor('#ffffff');
+  t.getRange(first, 1, nums.length, 1).setValues(nums.map(function (n) { return [n]; }));
+  t.setFrozenRows(RAID_HEAD);
+  t.setFrozenColumns(1);
+  raidLooks(t);
+  return t;
 }
+function raidLooks(t) {
+  var first = RAID_HEAD + 1, a = '$A$' + first + ':$A', c = col(RAID_AT), all = t.getRange(first, RAID_AT, 600, RAID_BOSSES);
+  t.getRange(1, 1, 700, RAID_LOG).setHorizontalAlignment('center');
+  t.getRange('B:B').setNumberFormat('#,##0');
+  t.getRange(2, 5, 6, 1).setNumberFormat('0.0%');
+  t.getRange(first, 4, 600, 1).setNumberFormat('m/d HH:mm');
+  all.setNumberFormat('#,##0');
+  t.setColumnWidths(2, 1, 120); t.setColumnWidths(3, 2, 84); t.setColumnWidths(RAID_AT, RAID_BOSSES, 100);
+  t.hideColumns(RAID_FIGHTS, RAID_BOSSES + 1);
+  t.setConditionalFormatRules([SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(' + c + first + '>0,' + c + first + '=MAXIFS(' + c + '$' + first + ':' + c + ',' + a + ',">="&INT($A' + first + '/100)*100,' + a + ',"<="&INT($A' + first + '/100)*100+99))')
+    .setBackground('#ffd23f').setBold(true).setRanges([all]).build()]);
+  t.setTabColor('#e06666');
+}
+// what boss a class is at after this much damage, from 0, and how much of its health is left (the same as raidAt in js/practice-core.js)
+function raidAt(sum) {
+  var n = 0;
+  while (n < RAID_BOSSES - 1 && sum >= RAID_FIRST * (Math.pow(2, n + 1) - 1)) n++;
+  return { n: n, left: RAID_FIRST * Math.pow(2, n) - (sum - RAID_FIRST * (Math.pow(2, n) - 1)) };
+}
+// new damage in a student's row w ([damage to each boss], [fights at each boss], all fights), when the class had done sum (raidAdd in js/practice-core.js)
+function raidAdd(w, sum, more, fights) {
+  var f = Math.max(0, fights - w[2]);
+  while (more > 0) {
+    var b = raidAt(sum), k = b.n >= RAID_BOSSES - 1 ? more : Math.min(more, b.left);
+    w[0][b.n] += k; w[1][b.n] += f || (!w[1][b.n] && fights ? 1 : 0); f = 0; sum += k; more -= k;
+  }
+  w[2] = Math.max(w[2], fights);
+}
+// After a student's sync: the damage of their fights that the tab does not have yet. Nearly every sync has none, and then nothing is read.
+// Teachers and test numbers are left out. The class's damage is added up under a lock, so two students at once are both counted.
+function raidLog(num, o) {
+  var log = o.boss && o.boss.log;
+  if (apart(num) || !log || typeof log !== 'object') return;
+  var now = {}, last = japanDate(EARLY_HOURS);
+  Object.keys(log).sort().slice(-80).forEach(function (k) {
+    var f = log[k];
+    if (/^20\d\d-\d\d-\d\d[ab]$/.test(k) && k.slice(0, 10) <= last && Array.isArray(f) && f[0] > 0) now[k] = [Math.min(RAID_TOP, Math.floor(f[0])), Math.min(999, whole(f[1], 0))];
+  });
+  var c = CacheService.getScriptCache(), key = 'raid.' + num, is = JSON.stringify(now);
+  if (is === '{}' || c.get(key) === is) return;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return; // the next sync sends the same fights again
+  try {
+    var t = raidTab(), first = RAID_HEAD + 1, n = t.getLastRow() - RAID_HEAD, all = t.getRange(first, 1, n, 2).getValues(), r = 0, sum = 0, cls = String(num).slice(0, 2);
+    all.forEach(function (x, i) { if (String(x[0]) === String(num)) r = first + i; if (String(x[0]).slice(0, 2) === cls) sum += +x[1] || 0; });
+    if (!r) { r = first + n; t.getRange(r, 1).setValue(+num); }
+    var row = t.getRange(r, 1, 1, RAID_LOG).getValues()[0], had = {}, more = 0, fights = 0, k;
+    try { had = JSON.parse(row[RAID_LOG - 1] || '{}'); } catch (x) { }
+    for (k in now) { more += Math.max(0, now[k][0] - (had[k] ? had[k][0] : 0)); had[k] = had[k] ? [Math.max(had[k][0], now[k][0]), Math.max(had[k][1], now[k][1])] : now[k]; }
+    for (k in had) if (had[k][1] >= RAID_LEAST) fights++;
+    var num0 = function (x) { return +x || 0; }, w = [row.slice(RAID_AT - 1, RAID_FIGHTS - 1).map(num0), row.slice(RAID_FIGHTS - 1, RAID_LOG - 1).map(num0), num0(row[2])];
+    if (more > 0 || fights > w[2]) {
+      raidAdd(w, sum, more, fights);
+      var blank = function (x) { return x || ''; };
+      t.getRange(r, 2, 1, RAID_LOG - 1).setValues([[num0(row[1]) + more, w[2], new Date()].concat(w[0].map(blank), w[1].map(blank), [JSON.stringify(had)])]);
+      c.remove('raidnow');
+    }
+    c.put(key, is, 21600);
+  } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
+}
+// Every class: { '11': { sum: all its damage, who: { '1101': [[damage to each boss], [fights at each boss], all fights] } } }. Kept for a minute,
+// or until the next damage.
+function raidNow() {
+  var c = CacheService.getScriptCache(), kept = c.get('raidnow');
+  if (kept) return JSON.parse(kept);
+  var out = {}, t = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(RAID_TAB), n = t ? t.getLastRow() - RAID_HEAD : 0;
+  RAID_CLASSES.forEach(function (k) { out[k] = { sum: 0, who: {} }; });
+  if (n > 0) t.getRange(RAID_HEAD + 1, 1, n, RAID_LOG - 1).getValues().forEach(function (r) {
+    var x = out[String(r[0]).slice(0, 2)], end = 0;
+    if (!x || !(r[1] > 0)) return;
+    for (var i = 0; i < RAID_BOSSES; i++) if (r[RAID_AT - 1 + i] > 0) end = i + 1;
+    var part = function (from) { return r.slice(from - 1, from - 1 + end).map(function (v) { return +v || 0; }); };
+    x.sum += +r[1]; x.who[r[0]] = [part(RAID_AT), part(RAID_FIGHTS), +r[2] || 0];
+  });
+  try { c.put('raidnow', JSON.stringify(out), 60); } catch (x) { }
+  return out;
+}
+// A student hears of their own class only; a teacher of every class.
+function raidFor(m) {
+  var all = raidNow(), out = {}, c = String(m.num).slice(0, 2);
+  if (isTest(m.num)) return { ok: true, raid: all };
+  out[c] = all[c];
+  return { ok: true, raid: out };
+}
+
 // For teachers: every student who has signed up or played, both years. Each row is [number, words mastered, stage, level,
 // questions answered, right answers, last played (ms, 0 = never), look (or null), quizzes done, practice in the last 7 days].
 // Kept for a minute.
@@ -883,3 +993,344 @@ function when(iso) {
   return isNaN(d.getTime()) ? '' : Utilities.formatDate(d, ZONE, 'yyyy-MM-dd HH:mm:ss');
 }
 function reply(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+// ---- the student tabs: Students, Classes and Hard words, for reading only. They are made from the other tabs, and written again each
+// time the Sheet is opened on a computer, from the menu Eigo Tango → Update the student tabs, and by setup(). Nothing here runs while
+// a student plays or takes a quiz, so it can never slow the game down. Anything typed into these three tabs is written over.
+// Students: one row for each student. Classes: the six classes side by side, who to check on, who did well, when the quiz is taken.
+// Hard words: the words most often wrong, in the quizzes and in practice.
+var LOW_SCORE = 9, AWAY_DAYS = 5, LAST_DAYS = 14; // a low quiz average; days without playing before it is mentioned; days in the small chart
+var CLASSES = ['11', '12', '13', '21', '22', '23'], NAVY = '#1b2550';
+var NOTE_COLOURS = { red: '#f4b6b0', yellow: '#fff2a8', green: '#d4efc9', grey: '#eeeeee', none: '#ffffff' };
+// the words of each quiz day (RANGES in js/quiz-core.js) and words 401-1400 in order (js/words.js); tools/test-report.js checks both
+var QUIZ_WORDS = [[401, 443], [444, 490], [491, 537], [538, 583], [584, 626], [627, 670], [671, 710], [711, 755], [756, 799], [800, 842],
+  [843, 881], [882, 923], [924, 966], [967, 1000], [1001, 1061], [1062, 1130], [1131, 1197], [1198, 1257], [1258, 1330], [1331, 1400]];
+var FIRST_WORD = 401, WORD_LIST = (
+  'debate|criticize|accuse|insist|object|protest|controversial|bound|bet|demand|desire|praise|honor|chat|refer|mention|convey|demonstrate|emphasize|' +
+  'exaggerate|reply|respond|whisper|remark|observe|theory|analysis|phenomenon|device|experiment|chemical|fuel|nuclear|statistics|pursue|accomplish|' +
+  'overcome|fulfill|devote|strive|aim|challenge|trial|dizzy|appetite|starve|mental|rest|surgery|disease|stomachache|symptom|cancer|ambulance|recover|sore|' +
+  'swell|cough|bleed|faint|exhaust|cure|disabled|stiff|muscle|tongue|sense|sweat|gender|nationality|citizen|civil|racial|rural|domestic|global|suburb|' +
+  'border|burden|impact|status|equal|relationship|reputation|trend|service|religion|moral|standard|prosperity|crisis|prejudice|discrimination|charity|' +
+  'benefit|welfare|community|individual|official|immigrant|volunteer|interact|contribute|abolish|impose|access|duty|responsible|policy|elect|industry|' +
+  'income|profit|tax|expense|debt|deposit|charge|wage|recession|consume|waste|invest|import|financial|hire|employ|resign|qualify|assign|occupation|career|' +
+  'profession|unemployment|document|department|branch|retail|colleague|system|structure|architecture|construction|function|surface|aspect|edge|makeup|' +
+  'consist|compose|attach|connect|relate|associate|stick|thief|crime|motive|punish|violate|legal|enemy|conflict|compete|defeat|victim|obstacle|harm|' +
+  'invade|endanger|interrupt|spoil|spectator|relative|departure|destination|transportation|vehicle|baggage|via|lead|rise|flow|burst|melt|commute|' +
+  'accompany|emit|progress|advance|deal|handle|treat|clue|restrict|limit|forbid|ban|refuse|reject|persuade|convince|inspire|discourage|promote|boost|' +
+  'expand|extend|broaden|spread|tie|fasten|fix|install|resist|obey|engage|bump|bend|hug|stare|gaze|glance|glimpse|stretch|stumble|press|drag|lean|scratch|' +
+  'bow|nod|sigh|yawn|sneeze|bury|perform|adopt|escape|scatter|fold|hang|release|strike|beat|protect|twist|skip|expose|stir|shake|polish|attend|imitate|' +
+  'conduct|struggle|burn|cheat|participate|exist|arise|occur|involve|require|counterpart|advent|maintain|last|persist|examine|gain|obtain|acquire|search|' +
+  'logical|scholarship|instruction|determine|conclude|distinguish|classify|estimate|organize|recognize|suppose|assume|care|approve|notice|aware|conscious|' +
+  'concerned|regard|commit|doubt|memorize|forgive|grant|recall|outlook|perspective|abandon|eliminate|rid|remove|resource|conservation|preserve|disaster|' +
+  'planet|environment|horizon|layer|agriculture|crop|soil|weed|pollen|drown|leak|climate|atmosphere|forecast|humid|tropical|solar|species|pesticide|' +
+  'extinct|feed|energetic|greedy|brave|generous|intellectual|curious|imaginative|afford|eager|selfish|aggressive|cruel|addicted|stubborn|bold|guilty|' +
+  'innocent|sincere|modest|stupid|indifferent|punctual|coward|precise|accurate|proper|tidy|efficient|reasonable|significant|precious|essential|' +
+  'fundamental|outweigh|critical|serious|complex|complicated|delicate|plain|obvious|remarkable|outstanding|various|diversity|sort|marvelous|active|' +
+  'positive|pure|steady|flexible|ripe|stable|negative|vague|weird|rough|severe|passive|vain|fake|risky|odd|ignorant|contrast|valid|rare|casual|available|' +
+  'practical|abstract|brand-new|secondhand|rapid|urgent|shallow|sharp|calm|naked|independent|tense|narrow|vacant|vivid|awkward|objective|manual|alike|' +
+  'alien|tend|deserve|fragment|range|scale|unique|particular|typical|general|ordinary|account|calculate|measure|decline|split|volume|proportion|dozen|' +
+  'amount|mass|shortage|enormous|spare|arrange|adapt|match|fit|emergency|occasion|accidental|current|temporary|permanent|previous|former|contemporary|' +
+  'lately|immediately|deadline|decade|supply|replace|exchange|substitute|submit|alternative|deliver|enclose|envelope|trick|load|content|household|good|' +
+  'luxury|credit|questionnaire|reservation|fuss|reward|farewell|reception|portion|laundry|nap|wake|vending machine|grocery|appointment|consult|register|' +
+  'dye|subscribe|guarantee|wipe|sweep|transfer|divorce|fate|destiny|flavor|perfume|ingredient|bitter|aisle|track|district|facility|height|distant|locate|' +
+  'occupy|surround|classical|civilization|heritage|script|tale|literature|tragedy|poetry|biography|term|proverb|dialect|fluent|translate|define|interpret|' +
+  'quote|literally|indicate|reveal|announce|broadcast|prove|advertise|clarify|seek|entertain|amuse|attract|fascinate|absorb|fond|scare|alarm|amaze|' +
+  'irritate|upset|puzzle|confuse|bore|frustrate|disappoint|embarrass|ashamed|uneasy|hesitate|reluctant|tremble|boast|jealous|envy|yell|respect|despair|' +
+  'emotion|sympathy|shame|confidence|courage|passion|sorrow|ignore|offend|depress|owe|fear|method|medium|means|extent|extremely|total|largely|moderate|' +
+  'somewhat|subtle|possibly|eventually|necessarily|frankly|ironically|moreover|otherwise|regardless|worth|according to|despite|propose|dismiss|bless|' +
+  'glory|compliment|feast|declare|highlight|imply|recite|ray|radiation|laboratory|oxygen|molecule|compound|tissue|cell|gene|substance|solid|satellite|' +
+  'orbit|launch|attempt|capacity|capable|attain|desperate|dedicate|pain|strain|remedy|pharmacy|physician|disorder|pregnant|clinical|heal|infect|ankle|' +
+  'thumb|forehead|chin|chest|breast|lung|organ|vision|skeleton|sensation|code|agenda|liberty|committee|humanity|mankind|authority|justice|insurance|' +
+  'hardship|poverty|chaos|isolation|region|proof|warranty|principle|origin|setting|mission|project|monument|revolution|contract|infrastructure|negotiate|' +
+  'cooperate|restore|found|conservative|affair|agency|council|kingdom|republic|empire|aid|reform|minister|parliament|territory|poll|fortune|property|fund|' +
+  'stock|labor|overwork|firm|union|administration|secretary|editor|client|recruit|basis|element|constitute|unify|combine|unite|link|relevant|murder|' +
+  'arrest|prison|vice|witness|bullet|sword|wound|triumph|military|strategy|conquer|defend|dominate|rob|deprive|devastate|crash|hazard|debris|orphan|slave|' +
+  'acquaintance|merchant|resident|crew|chase|proceed|fade|dissolve|float|sink|bounce|transform|shift|modify|revise|enhance|lower|voyage|confirm|ensure|' +
+  'address|approach|resolve|settle|enrich|warn|force|appeal|applause|leap|grab|seize|cast|stun|illuminate|uncover|mend|react|endure|bind|encounter|trace|' +
+  'undergo|seal|incorporate|emerge|unfold|derive|generate|possess|retain|secure|capture|monitor|investigate|detect|inquiry|specialize|semester|biology|' +
+  'ecology|philosophy|geography|institution|faculty|intermediate|notion|concept|meditation|insight|caution|will|option|prospect|cherish|intend|suspect|' +
+  'identify|permit|acknowledge|perceive|evaluate|cultivate|shade|breeze|desert|fog|moisture|damp|path|trail|stream|tide|reef|habitat|volcano|mine|swallow|' +
+  'web|mosquito|cattle|kitten|organism|wildlife|beast|ape|flock|vein|breed|reproduce|talkative|earnest|diligent|principal|prime|definite|evident|' +
+  'prominent|marked|grace|charm|fancy|rational|magnificent|superior|loyal|horrible|miserable|dull|nasty|insane|ridiculous|rotten|notorious|evil|mess|vast|' +
+  'huge|tiny|sphere|strip|vessel|internal|mobile|steep|intense|inevitable|neutral|brief|bare|mutual|potential|tough|conventional|supreme|resemble|' +
+  'contrary|category|scope|given|peculiar|sufficient|numerous|substantial|unit|diameter|arithmetic|quantity|deficiency|maximum|bunch|lessen|era|session|' +
+  'pause|annual|eternal|initial|prior|subsequent|meanwhile|routine|souvenir|brick|pole|mischief|superstition|storage|shelter|garment|canal|cabinet|' +
+  'incident|circumstance|fetch|distribute|purchase|statue|sculpture|myth|craft|journal|encyclopedia|heaven|funeral|soul|priest|faith|sacred|divine|Muslim|' +
+  'context|singular|command|instance|dialogue|usage|vowel|pronoun|accent|outline|remote|ambition|temper|affection|enthusiasm|rage|incredible|chuckle|dare|' +
+  'scream|soothe|tempt|scold|oppress|threaten|mourn|sacrifice|curse|stem|trigger|consequence|process|resort|formula|procedure|extraordinary|absolute|' +
+  'overwhelming|altogether|entire|tremendous|sheer|partial|barely|approximately|frequently|apparently|merely|nevertheless|somehow|thus|afterward|' +
+  'on behalf of'
+).split('|');
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Eigo Tango').addItem('Update the student tabs', 'report').addToUi();
+  if (SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Summary')) report();
+}
+// again: true also redoes the headings, colours and chart (setup does this)
+function report(again) {
+  var all = reportStudents(), at = 'Updated ' + when().slice(5, 16).replace('-', '/') + '. It updates each time the Sheet is opened, or from the menu: Eigo Tango → Update the student tabs.';
+  studentsTab(all, at, again === true);
+  classesTab(all, at, again === true);
+  hardTab(all, at, again === true);
+}
+function mean(list) { return list.length ? list.reduce(function (a, b) { return a + b; }, 0) / list.length : ''; }
+function round1(v) { return v === '' ? '' : Math.round(v * 10) / 10; }
+function className(c) { return c.charAt(0) + '年' + c.charAt(1) + '組'; }
+
+// Everything the tabs show about each student, from Summary, Practice and the saved games. Only reads.
+function reportStudents() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), today = japanDate(0), days = quizDays(), quiz = {}, practice = {}, rows = {}, back = [], i;
+  ss.getSheetByName('Summary').getRange(3, 1, students().length, days.length + 1).getValues().forEach(function (r) { quiz[r[0]] = r.slice(1); });
+  for (i = LAST_DAYS - 1; i >= 0; i--) back.push(japanDate(-24 * i));
+  var p = ss.getSheetByName(PRACTICE_TAB);
+  if (p && p.getLastRow() > 1) {
+    var all = p.getRange(1, 1, p.getLastRow(), p.getLastColumn()).getValues(), head = all[0].map(day);
+    var cols = back.map(function (d) { return head.indexOf(d, PDAY - 1); });
+    all.slice(1).forEach(function (r) { practice[r[0]] = cols.map(function (k) { return k < 0 ? 0 : +r[k] || 0; }); });
+  }
+  [progressTab(), progressTab(SECOND_TAB)].forEach(function (t) {
+    if (t.getLastRow() > 1) t.getRange(2, 1, t.getLastRow() - 1, PIN_COL).getValues().forEach(function (r) { rows[r[0]] = r; });
+  });
+  var next = days.filter(function (d) { return d < today; }).length; // the place of today's quiz in the list; before the first day: the first
+  return students().concat(seconds()).filter(function (n) { return !gone(n); }).map(function (n) {
+    var r = rows[n] || [], o = read(r[9] ? String(r[9]) : '{}') || {}, w = o.words || {}, q = isSecond(n) ? null : quiz[n] || [], k;
+    var s = { num: n, cls: String(n).slice(0, 2), quiz: !!q, words: w, last: r[8] > 0 ? played(r[6]) : 0, asked: whole(o.asked, 0), right: 0, days: practice[n] || back.map(function () { return 0; }),
+      practised: whole(o.pdays, 0), mastered: 0, golden: 0, stage: whole(o.stage, 1), level: whole(o.level, 1), winters: o.winter ? whole(o.winter.n, 0) : 0 };
+    s.right = Math.min(s.asked, whole(o.right, 0));
+    s.top = Math.max(s.stage, whole(o.top, 0));
+    s.week = s.days.slice(-7).reduce(function (a, b) { return a + b; }, 0);
+    s.away = s.last ? Math.max(0, Math.round((Date.parse(today) - Date.parse(Utilities.formatDate(new Date(s.last), ZONE, 'yyyy-MM-dd'))) / 864e5)) : '';
+    var missed = [];
+    for (k in w) if (Array.isArray(w[k])) {
+      if (w[k][0] >= 3) { s.mastered++; if (w[k][4] >= 3) s.golden++; }
+      else if (w[k][2] >= 2 && WORD_LIST[k - FIRST_WORD]) missed.push([WORD_LIST[k - FIRST_WORD], w[k][2]]);
+    }
+    s.review = missed.sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).map(function (x) { return x[0]; }).join(', ');
+    s.scores = (q || []).filter(function (v) { return typeof v === 'number'; });
+    s.missed = q ? days.filter(function (d, j) { return d < today && (q[j] === '' || q[j] === undefined); }).length : 0;
+    s.average = round1(mean(s.scores));
+    s.change = s.scores.length >= 5 ? round1(mean(s.scores.slice(-3)) - mean(s.scores.slice(0, -3))) : '';
+    s.signed = String(r[PIN_COL - 1] === undefined ? '' : r[PIN_COL - 1]).trim() !== '' || r[8] > 0 || s.scores.length > 0;
+    var at = q && QUIZ_WORDS[next + (typeof q[next] === 'number' ? 1 : 0)], known = 0; // the quiz they take next, as in the game
+    if (at) for (k = at[0]; k <= at[1]; k++) if (Array.isArray(w[k]) && w[k][0] >= 3) known++;
+    s.ready = at ? known / (at[1] - at[0] + 1) : '';
+    s.note = noteFor(s);
+    return s;
+  });
+}
+// What a teacher should know about a student, in plain words, with its colour. order: how soon to look at them (0: no need).
+function noteFor(s) {
+  if (!s.signed) return { text: 'Not signed up yet', colour: 'grey', order: 0 };
+  var bad = [], order = 0, add = function (text, much) { bad.push(text); order += much; };
+  if (s.missed >= 2) add('Missed ' + s.missed + ' quizzes', s.missed >= 3 ? 10 + s.missed : 5);
+  if (s.scores.length >= 2 && s.average < LOW_SCORE) add('Low quiz scores', 10);
+  if (s.change !== '' && s.change <= -3) add('Quiz scores going down', 5);
+  if (!s.asked) add('Has not practised yet', 4); else if (s.away >= AWAY_DAYS) add('Not played for ' + s.away + ' days', 3);
+  if (s.asked >= 50 && s.right / s.asked < 0.6) add('Often wrong in practice', 3);
+  if (bad.length) return { text: bad.join(' · '), colour: order >= 10 ? 'red' : 'yellow', order: order };
+  if (s.scores.length >= 3 && !s.missed && s.scores.every(function (v) { return v >= PASS; })) return { text: 'Passed every quiz', colour: 'green', order: 0 };
+  if (s.change !== '' && s.change >= 3) return { text: 'Quiz scores going up', colour: 'green', order: 0 };
+  return { text: '', colour: 'none', order: 0 };
+}
+
+// A report tab, made the first time beside the Dashboard. made: true when it is new.
+function reportTab(name, place) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), t = ss.getSheetByName(name);
+  return t ? { tab: t, made: false } : { tab: ss.insertSheet(name, place), made: true };
+}
+function heading(t, r, c, names) { t.getRange(r, c, 1, names.length).setValues([names]).setFontWeight('bold').setBackground(NAVY).setFontColor('#ffffff').setHorizontalAlignment('center').setVerticalAlignment('middle').setWrap(true); }
+function section(t, r, c, text) { t.getRange(r, c).setValue(text).setFontSize(13).setFontWeight('bold'); }
+// exactly n rows of this width: the rest is filled with empty cells, so nothing is left from last time
+function fill(rows, n, width) {
+  var out = [];
+  for (var i = 0; i < n; i++) { var r = (rows[i] || []).slice(); while (r.length < width) r.push(''); out.push(r); }
+  return out;
+}
+
+// [group, heading, width, what it means, number format, value]
+var STUDENT_COLS = [
+  ['', 'Student', 66, '', '0', function (s) { return s.num; }],
+  ['', 'Class', 66, '', '@', function (s) { return className(s.cls); }],
+  ['', 'What to know', 310, 'Red: look at this student first. Yellow: keep an eye on them. Green: doing well. Grey: not signed up.', '@', function (s) { return s.note.text; }],
+  ['Quiz', 'Done', 56, 'Quizzes finished.', '0', function (s) { return s.quiz ? s.scores.length : ''; }],
+  ['Quiz', 'Missed', 60, 'Quiz days that have passed with no quiz taken. A make-up brings it down.', '0', function (s) { return s.quiz ? s.missed : ''; }],
+  ['Quiz', 'Average', 66, 'Average quiz score, out of 15. 12 is a pass.', '0.0', function (s) { return s.average; }],
+  ['Quiz', 'Change', 66, 'The average of the last 3 quizzes compared with the ones before. Needs 5 quizzes.', '▲ 0.0;▼ 0.0;"same"', function (s) { return s.change; }],
+  ['Quiz', 'Ready for next quiz', 78, 'How many of the next quiz\'s words they have mastered in practice.', '0%', function (s) { return s.ready; }],
+  ['Practice', 'Last 14 days', 130, 'One bar for each day, today on the right. A taller bar is more questions, compared with their own best day.', '', function (s) {
+    return s.days.some(Boolean) ? '=SPARKLINE({' + s.days.join(',') + '},{"charttype","column";"color","#57b85e";"ymin",0})' : ''; }],
+  ['Practice', 'Questions, last 7 days', 84, 'Practice questions answered in the last 7 days.', '#,##0', function (s) { return s.week; }],
+  ['Practice', 'Practice days', 72, 'Days with 15 or more right answers.', '0', function (s) { return s.practised; }],
+  ['Practice', 'Right', 60, 'How often they are right in practice.', '0%', function (s) { return s.asked ? s.right / s.asked : ''; }],
+  ['Practice', 'Last played', 92, '', '[=0]"Today";[=1]"Yesterday";0" days ago"', function (s) { return s.away; }],
+  ['Words', 'Mastered', 74, 'Words with 3 stars (6 right answers). Year 1 has 1000 words, Year 2 has 374.', '0', function (s) { return s.mastered; }],
+  ['Words', 'Golden', 62, 'Mastered words typed right again 1, 2 and 4 days later: the ones they will really remember.', '0', function (s) { return s.golden; }],
+  ['Words', 'Words to review', 220, 'The words they miss most and have not mastered yet.', '@', function (s) { return s.review; }],
+  ['Game', 'New Winters', 72, 'Times they started the climb again from stage 1 for snow crystals (possible after stage 30).', '0', function (s) { return s.winters; }],
+  ['Game', 'Highest stage', 72, 'The highest stage they have ever reached.', '0', function (s) { return s.top; }],
+  ['Game', 'Stage now', 62, 'A New Winter puts this back to 1.', '0', function (s) { return s.stage; }],
+  ['Game', 'Level', 56, 'A New Winter puts this back to 1.', '0', function (s) { return s.level; }]
+];
+function studentsTab(all, at, again) {
+  var x = reportTab('Students', 1), t = x.tab, W = STUDENT_COLS.length, n = all.length;
+  if (x.made || again) studentsLooks(t, W, n);
+  t.getRange(2, 1).setValue(at);
+  t.getRange(5, 1, n, W).setValues(all.map(function (s) {
+    return STUDENT_COLS.map(function (c, i) { return s.signed || i < 3 ? c[5](s) : ''; });
+  }));
+  t.getRange(5, 3, n, 1).setBackgrounds(all.map(function (s) { return [NOTE_COLOURS[s.note.colour]]; }));
+}
+function studentsLooks(t, W, n) {
+  var bands = { '': NAVY, Quiz: '#2f6db5', Practice: '#2e7d4f', Words: '#7a4fa3', Game: '#b5651d' }, first = 5, before = null;
+  var at = function (name) { for (var i = 0; i < W; i++) if (STUDENT_COLS[i][1] === name) return t.getRange(first, i + 1, n, 1); };
+  room(t, W);
+  t.getRange(1, 1).setValue('Students').setFontSize(18).setFontWeight('bold');
+  t.getRange(2, 1).setFontColor('#666666');
+  t.getRange(3, 1, 1, W).setValues([STUDENT_COLS.map(function (c) { var name = c[0] === before ? '' : c[0]; before = c[0]; return name; })])
+    .setBackgrounds([STUDENT_COLS.map(function (c) { return bands[c[0]]; })]).setFontColor('#ffffff').setFontWeight('bold');
+  heading(t, 4, 1, STUDENT_COLS.map(function (c) { return c[1]; }));
+  t.getRange(4, 1, 1, W).setBackgrounds([STUDENT_COLS.map(function (c) { return bands[c[0]]; })]).setNotes([STUDENT_COLS.map(function (c) { return c[3]; })]);
+  STUDENT_COLS.forEach(function (c, i) { t.setColumnWidth(i + 1, c[2]); if (c[4]) t.getRange(first, i + 1, n, 1).setNumberFormat(c[4]); });
+  t.getRange(first, 1, n, W).setHorizontalAlignment('center').setVerticalAlignment('middle');
+  at('What to know').setHorizontalAlignment('left').setWrap(true);
+  at('Words to review').setHorizontalAlignment('left');
+  t.setFrozenRows(4);
+  t.setFrozenColumns(3);
+  var is = function (range) { return SpreadsheetApp.newConditionalFormatRule().setRanges([range]); };
+  t.setConditionalFormatRules([
+    is(at('Missed')).whenNumberGreaterThan(2).setBackground('#f4b6b0').build(),
+    is(at('Missed')).whenNumberBetween(1, 2).setBackground('#fff2a8').build(),
+    is(at('Change')).whenNumberGreaterThan(0).setFontColor('#1e7d34').setBold(true).build(),
+    is(at('Change')).whenNumberLessThan(0).setFontColor('#b3261e').setBold(true).build(),
+    is(at('Last played')).whenNumberGreaterThan(AWAY_DAYS - 1).setFontColor('#b3261e').build(),
+    is(at('New Winters')).whenNumberGreaterThan(0).setBackground('#cfe8ff').setBold(true).build(),
+    is(at('Golden')).whenNumberGreaterThan(0).setBackground('#ffe9a8').setBold(true).build(),
+    scale(at('Average'), [0, '#e67c73'], [15, '#57bb8a'], [11.5, '#ffe599']),
+    scale(at('Ready for next quiz'), [0, '#ffffff'], [1, '#57bb8a']),
+    scale(at('Questions, last 7 days'), [0, '#ffffff'], [600, '#57bb8a'], [150, '#d9f0d0']),
+    scale(at('Right'), [0.5, '#e67c73'], [0.95, '#57bb8a'], [0.75, '#ffe599']),
+    scale(at('Mastered'), [0, '#ffffff'], [400, '#b79ad6'])
+  ]);
+  if (!t.getFilter()) t.getRange(4, 1, n + 1, W).createFilter(); // the small arrows in the headings: choose one class, or sort
+  t.setTabColor('#ffd23f');
+}
+
+var CLASS_HEAD = ['Class', 'Signed up', 'Played in the last 7 days', 'Questions each, last 7 days', 'Right in practice', 'Words mastered each', 'Ready for next quiz', 'Quiz average', 'Quizzes missed', 'New Winters'];
+var TIMES = [['Before 9:00', 0, 8], ['9:00 to 11:59', 9, 11], ['12:00 to 14:59', 12, 14], ['15:00 to 17:59', 15, 17], ['18:00 to 20:59', 18, 20], ['21:00 or later', 21, 23]];
+var CHECK_ON = 15, BEST = 5;
+function classesTab(all, at, again) {
+  var x = reportTab('Classes', 2), t = x.tab;
+  if (x.made || again) classesLooks(t);
+  t.getRange(2, 1).setValue(at);
+  var of = function (c) { return all.filter(function (s) { return s.cls === c; }); }, sum = function (l, k) { return l.reduce(function (a, s) { return a + s[k]; }, 0); };
+  t.getRange(5, 1, 6, CLASS_HEAD.length).setValues(CLASSES.map(function (c) {
+    var them = of(c), l = them.filter(function (s) { return s.signed; }), n = l.length, asked = sum(l, 'asked'), scores = [], first = c.charAt(0) === '1';
+    l.forEach(function (s) { scores = scores.concat(s.scores); });
+    return [className(c), n + ' of ' + them.length, l.filter(function (s) { return s.away !== '' && s.away < 7; }).length, n ? Math.round(sum(l, 'week') / n) : '', asked ? sum(l, 'right') / asked : '',
+      n ? Math.round(sum(l, 'mastered') / n) : '', n && l[0].ready !== '' ? mean(l.map(function (s) { return +s.ready || 0; })) : '', round1(mean(scores)), first ? sum(l, 'missed') : '', sum(l, 'winters')];
+  }));
+
+  var check = all.filter(function (s) { return s.note.order > 0; }).sort(function (a, b) { return b.note.order - a.note.order || a.num - b.num; });
+  t.getRange(12, 1).setValue('Students to check on: ' + check.length);
+  t.getRange(14, 1, CHECK_ON, 3).setValues(fill(check.map(function (s) { return [s.num, className(s.cls), s.note.text]; }), CHECK_ON, 3));
+  t.getRange(14, 1, CHECK_ON, 1).setBackgrounds(fill(check.map(function (s) { return [NOTE_COLOURS[s.note.colour]]; }), CHECK_ON, 1).map(function (r) { return [r[0] || NOTE_COLOURS.none]; }));
+  t.getRange(14 + CHECK_ON, 1).setValue(check.length > CHECK_ON ? 'and ' + (check.length - CHECK_ON) + ' more: see What to know in the Students tab' : '');
+  t.getRange(14, 8, 6, 2).setValues(CLASSES.map(function (c) {
+    var no = of(c).filter(function (s) { return !s.signed; }).map(function (s) { return s.num; });
+    return [className(c), no.length ? no.slice(0, 10).join(', ') + (no.length > 10 ? ' and ' + (no.length - 10) + ' more' : '') : 'Everyone has signed up'];
+  }));
+
+  var best = function (c, value) {
+    var l = all.filter(function (s) { return s[value] > 0; }).sort(function (a, b) { return b[value] - a[value] || b.mastered - a.mastered; });
+    t.getRange(34, c, BEST, 2).setValues(fill(l.map(function (s) { return [s.num, s[value]]; }), BEST, 2));
+  };
+  best(1, 'winters'); best(4, 'golden'); best(7, 'practised'); best(10, 'change');
+
+  var d = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Daily'), hours = TIMES.map(function () { return []; });
+  if (d.getLastRow() > 1) d.getRange(2, 1, d.getLastRow() - 1, 8).getValues().forEach(function (r) {
+    if (r[4] !== 'finished' || String(r[7]).indexOf('SECOND TRY') >= 0 || gone(r[0])) return;
+    TIMES.forEach(function (h, i) { if (r[2] !== '' && r[2] >= h[1] && r[2] <= h[2]) hours[i].push(+r[3] || 0); });
+  });
+  t.getRange(43, 1, TIMES.length, 3).setValues(TIMES.map(function (h, i) { return [h[0], hours[i].length, round1(mean(hours[i]))]; }));
+}
+function classesLooks(t) {
+  t.getRange(1, 1).setValue('Classes').setFontSize(18).setFontWeight('bold');
+  t.getRange(2, 1).setFontColor('#666666');
+  heading(t, 4, 1, CLASS_HEAD);
+  section(t, 12, 1, 'Students to check on');
+  heading(t, 13, 1, ['Student', 'Class', 'What to know', '', '', '']);
+  section(t, 12, 8, 'Not signed up yet');
+  heading(t, 13, 8, ['Class', 'Students', '', '', '']);
+  section(t, 31, 1, 'Well done');
+  [[1, 'Most New Winters', 'New Winters'], [4, 'Most golden words', 'Golden words'], [7, 'Most practice days', 'Practice days'], [10, 'Quiz scores going up', 'Points higher']].forEach(function (b) {
+    t.getRange(32, b[0]).setValue(b[1]).setFontWeight('bold');
+    heading(t, 33, b[0], ['Student', b[2]]);
+  });
+  section(t, 41, 1, 'When students take the quiz');
+  heading(t, 42, 1, ['Time', 'Quizzes', 'Average score']);
+  [[5, 6, 10], [34, BEST, 11], [43, TIMES.length, 3]].forEach(function (b) { t.getRange(b[0], 1, b[1], b[2]).setHorizontalAlignment('center'); });
+  t.getRange(14, 1, CHECK_ON, 2).setHorizontalAlignment('center');
+  t.getRange(14, 8, 6, 1).setHorizontalAlignment('center');
+  t.getRange(14, 3, CHECK_ON, 1).setHorizontalAlignment('left');
+  t.getRange(14, 9, 6, 1).setHorizontalAlignment('left').setNumberFormat('@');
+  t.getRange(14 + CHECK_ON, 1).setFontColor('#666666');
+  t.getRange(5, 5, 6, 1).setNumberFormat('0%');
+  t.getRange(5, 7, 6, 1).setNumberFormat('0%');
+  t.getRange(5, 8, 6, 1).setNumberFormat('0.0');
+  t.getRange(34, 11, BEST, 1).setNumberFormat('0.0');
+  t.getRange(43, 3, TIMES.length, 1).setNumberFormat('0.0');
+  t.setColumnWidths(1, 12, 104);
+  t.setConditionalFormatRules([
+    scale(t.getRange(5, 4, 6, 1), [0, '#ffffff'], [300, '#57bb8a']),
+    scale(t.getRange(5, 5, 6, 1), [0.5, '#e67c73'], [0.95, '#57bb8a'], [0.75, '#ffe599']),
+    scale(t.getRange(5, 7, 6, 1), [0, '#ffffff'], [1, '#57bb8a']),
+    scale(t.getRange(5, 8, 6, 1), [0, '#e67c73'], [15, '#57bb8a'], [11.5, '#ffe599']),
+    scale(t.getRange(43, 3, TIMES.length, 1), [0, '#e67c73'], [15, '#57bb8a'], [11.5, '#ffe599'])
+  ]);
+  t.getCharts().forEach(function (c) { t.removeChart(c); });
+  t.insertChart(t.newChart().setChartType(Charts.ChartType.COLUMN).addRange(t.getRange(42, 1, TIMES.length + 1, 2)).setPosition(41, 5, 0, 0)
+    .setOption('title', 'Quizzes taken at each time of day').setOption('vAxis', { minValue: 0 }).setOption('width', 620).setOption('height', 260)
+    .setOption('colors', ['#4a86e8']).setOption('legend', { position: 'none' }).build());
+  t.setTabColor('#ffd23f');
+}
+
+// The words most often wrong. A word counts once enough answers are in (HARD_LEAST), so one unlucky answer does not put it at the top.
+var HARD_ROWS = 30, HARD_LEAST = 5;
+function hardTab(all, at, again) {
+  var x = reportTab('Hard words', 3), t = x.tab, tally = wordTally('all').tally[0], put = function (c, width, rows) { t.getRange(6, c, HARD_ROWS, width).setValues(fill(rows.length ? rows : [['None yet']], HARD_ROWS, width)); };
+  if (x.made || again) hardLooks(t);
+  t.getRange(2, 1).setValue(at);
+  var worst = function (l) { return l.filter(function (e) { return e[2] > 0; }).sort(function (a, b) { return b[3] - a[3] || b[2] - a[2]; }).slice(0, HARD_ROWS); };
+  put(1, 5, worst(Object.keys(tally).map(function (w) { var e = tally[w]; return [w, e[1], e[2], e[2] / e[1], text(topWrong(e).join(', '))]; }).filter(function (e) { return e[1] >= HARD_LEAST; })));
+  [['1', 7], ['2', 12]].forEach(function (y) {
+    var by = {};
+    all.forEach(function (s) {
+      if (s.cls.charAt(0) === y[0]) for (var k in s.words) {
+        var w = s.words[k], name = WORD_LIST[k - FIRST_WORD];
+        if (!name || !Array.isArray(w)) continue;
+        var e = by[k] || (by[k] = [name, 0, 0, 0]); // the word, students who tried it, times wrong, times right
+        e[1]++; e[2] += whole(w[2], 0); e[3] += Math.max(whole(w[3], 0), [0, 2, 4, 6][w[0]] || 0);
+      }
+    });
+    put(y[1], 4, worst(Object.keys(by).map(function (k) { var e = by[k]; return [e[0], e[1], e[2], e[2] / Math.max(1, e[2] + e[3])]; }).filter(function (e) { return e[1] >= HARD_LEAST; })));
+  });
+}
+function hardLooks(t) {
+  t.getRange(1, 1).setValue('Hard words').setFontSize(18).setFontWeight('bold');
+  t.getRange(2, 1).setFontColor('#666666');
+  section(t, 4, 1, 'In the quizzes (Year 1)');
+  heading(t, 5, 1, ['Word', 'Times asked', 'Times wrong', 'Wrong', 'Wrong answers given most']);
+  section(t, 4, 7, 'In practice (Year 1)');
+  section(t, 4, 12, 'In practice (Year 2)');
+  [7, 12].forEach(function (c) { heading(t, 5, c, ['Word', 'Students who tried it', 'Times wrong', 'Wrong']); t.setColumnWidth(c, 130); t.setColumnWidth(c + 1, 104); t.setColumnWidths(c + 2, 2, 78); });
+  t.setColumnWidth(1, 130); t.setColumnWidths(2, 3, 78); t.setColumnWidth(5, 260); t.setColumnWidth(6, 30); t.setColumnWidth(11, 30);
+  t.getRange(6, 1, HARD_ROWS, 15).setHorizontalAlignment('center');
+  t.setConditionalFormatRules([4, 10, 15].map(function (c) {
+    t.getRange(6, c, HARD_ROWS, 1).setNumberFormat('0%');
+    t.getRange(6, c - 3, HARD_ROWS, 1).setHorizontalAlignment('left').setFontWeight('bold');
+    return scale(t.getRange(6, c, HARD_ROWS, 1), [0.1, '#ffffff'], [0.8, '#e67c73']);
+  }));
+  t.getRange(6, 5, HARD_ROWS, 1).setHorizontalAlignment('left');
+  t.setFrozenRows(5);
+  t.setTabColor('#ffd23f');
+}
