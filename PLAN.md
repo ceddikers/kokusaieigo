@@ -616,4 +616,5 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - The menu keeps its height whatever it shows, so the room never moves.
 - Saved in the same place and way as before: the Sheet script did not change (version 21), nor did the Firebase rules (a full room is well under the 3,000 letters they allow).
 - Drawings: js/wear/outfits5, hats4, faces3, backs4, weapons3; js/pets/g, h; js/room/patterns3, rugs3, furniture3, lights3, decor3, wallart3, hang, small.
+- The NEW! tag stays on a piece in the shop until it has been tried on or bought, and on a world until it has been opened (kept on the student's own device, `sawshop`).
 - When more things come: give them `fresh:1` (shop) or put them in `HOME_FRESH` (rooms), and change `NEWEST` in js/app.js so the NEW! tags on the home screen show again.

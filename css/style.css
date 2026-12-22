@@ -692,6 +692,7 @@ button.day{width:100%;touch-action:manipulation}button.day:hover{filter:brightne
 @media (prefers-reduced-motion:reduce){.newtag,.ribbon.fresh button.day:before{animation:none}}
 /* the new collection: a small tag on each new piece, a dot where there is more to see. They sit on corners and move nothing */
 .newdot{position:absolute;z-index:2;right:.18rem;top:.12rem;width:.62rem;height:.62rem;border-radius:50%;background:#ff4163;box-shadow:0 0 0 .13rem #fff;pointer-events:none;animation:newflash 1.1s steps(1) infinite}
+.newtag.still{animation:none}.pick.more>.newtag{font-size:.6rem;color:#3a1c00}
 .pick>.newtag,.hm-item>.newtag{left:.1rem;top:.1rem;font-size:.6rem;padding:.16rem .34rem .2rem}.sqgo>.newtag{right:-.3rem;top:-.75rem;font-size:.8rem}
 @media (prefers-reduced-motion:reduce){.newdot{animation:none}}
 /* the ten worlds in the shop: whole costumes */
