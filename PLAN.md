@@ -562,7 +562,7 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - A "Quests 1/3" chip on the home picture (bottom left) opens the list. Kept in the practice save (`quest`), so it syncs with it.
   Rules in js/practice-core.js (QUESTS, questDay, questAdd), checked in tools/test-practice.js.
 
-## 12/22: polish (branch `polish`, not on the website until the teacher says so)
+## 12/22: polish (on the website since 12/22)
 - A quiz result shown for the first time celebrates (`celebrate` in js/app.js): the stars land one by one with sparks, the score
   and gold count up, paper falls from 9 right, and 15 out of 15 says "Perfect!". Buttons work all the while. js/cheer.js draws
   sparks and paper on one sheet over the page that can't be touched; nothing moves the layout, and it is off with reduced motion.
