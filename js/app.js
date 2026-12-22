@@ -228,8 +228,8 @@
       const part=LOOK_PARTS.find(p=>p.key===tab);
       tabs.replaceChildren(...LOOK_PARTS.map(p=>{const b=button('tab'+(p===part?' on':''),t('part_'+p.key),()=>{tab=p.key;page=null;view=()=>creator(look,tab);fill()});b.setAttribute('aria-pressed',p===part);return b}));
       grid.className='grid '+(part.thumb||'swatches');
-      // what the student has first, then what studying earns (shown locked); shop pieces only once bought
-      const all=part.list.filter(k=>{const l=locked(part.key,k);return!l||k===look[part.key]||l.by[0]!=='gold'}).sort((a,b)=>!!locked(part.key,a)-!!locked(part.key,b)),many=all.length>cap,per=cap-1,pages=many?Math.ceil(all.length/per):1;
+      // what the student has first, then what studying earns (shown locked); shop pieces only once bought, class-boss prizes only while it is open
+      const all=part.list.filter(k=>{const l=locked(part.key,k);return!l||k===look[part.key]||l.by[0]!=='gold'&&(l.by[0]!=='raid'||CLASS_BOSS)}).sort((a,b)=>!!locked(part.key,a)-!!locked(part.key,b)),many=all.length>cap,per=cap-1,pages=many?Math.ceil(all.length/per):1;
       if(page===null)page=many?Math.floor(Math.max(0,all.indexOf(look[part.key]))/per):0;page%=pages;
       grid.replaceChildren(...(many?all.slice(page*per,page*per+per):all).map(k=>{
         const name=LOOK_NAMES[part.key][k][lang],on=look[part.key]===k,lock=locked(part.key,k),b=button('pick'+(on?' on':''),'',()=>{look={...look,[part.key]:k};view=()=>creator(look,tab);me.wear(look);fill()});
@@ -330,9 +330,9 @@
       if(!doneOn(d))return el('div',cls,...kids);const b=button(cls,kids,()=>tapped(d));b.setAttribute('aria-label',t('quizOf',{d:+m+'/'+ +dd}));return b;
     }));
     const me=heroCanvas(myLook(),'big-hero',cheer===true&&'victory');if(cheer===true)view=()=>home();
-    const ps=myPrac(),was=JSON.stringify([ps.quest,ps.raid]),Q=questFor(ps,date),boss=Raid.state(num,ps,raidClass()),winters=Raid.counts(num);if(q&&(q.done||q.fin))PracticeCore.questAdd(ps,'quiz'); // a quiz finished on another device counts too
-    if(JSON.stringify([ps.quest,ps.raid])!==was)Store.set('prac.'+num,ps);
-    const n0=num;Board.get(num).then(news=>{if(news&&num===n0&&last===home&&!Tour.active()&&root.querySelector('.home')&&(!!boss!==!!Raid.state(num,myPrac(),raidClass())||winters!==Raid.counts(num))){draw();setTimeout(()=>{if(last===home&&num===n0)tour(false)},900)}}); // the class boss's button needs the leaderboard
+    const ps=myPrac(),was=JSON.stringify(ps.quest),Q=questFor(ps,date),boss=Raid.state(num,ps,raidClass()),winters=Raid.counts(num);if(q&&(q.done||q.fin))PracticeCore.questAdd(ps,'quiz'); // a quiz finished on another device counts too
+    if(JSON.stringify(ps.quest)!==was)Store.set('prac.'+num,ps);
+    const n0=num,seen0=raidSays(boss),fresher=news=>{if(news&&num===n0&&last===home&&!Tour.active()&&root.querySelector('.home')&&(seen0!==raidSays(Raid.state(num,myPrac(),raidClass()))||winters!==Raid.counts(num))){draw();setTimeout(()=>{if(last===home&&num===n0)tour(false)},900)}};Board.get(num).then(fresher);Raid.get(num).then(fresher); // New Winter's button needs the leaderboard, the class boss's the class's damage
     const qn=Q.list.filter(x=>x[2]).length,questChip=button('mini questbtn'+(qn===3?' all':''),[icon(qn===3?'star':'scroll'),el('span','',t('questsN',{n:qn}))],()=>show(questList));questChip.dataset.tour='quests';
     // a missed quiz day (or one started and never finished) can be taken later; the Sheet marks it as a make-up
     const md=d=>{const[,m,dd]=d.split('-');return +m+'/'+ +dd},missed=two||teacher()?[]:C.days.filter(d=>d<date&&(r=>!r||!r.done&&!r.elsewhere&&!r.fin)(Store.quiz(num,d)));
@@ -357,7 +357,8 @@
 
   // beside the practice button: the class boss (its name and health, a mark when a chest waits) and New Winter
   const isPupil=()=>/^[12][1-3]\d\d$/.test(num)&&!C.isTest(num),raidClass=()=>isPupil()?num.slice(0,2):second()?'21':'11'; // a teacher starts at the first class and can look at every class
-  function raidButton(b){const hp=el('i','');hp.style.width=Math.round(100*b.left/b.hp)+'%';const k=button('main raidgo',[icon('raid'),el('span','words',t('raid'),el('small','',b.name[lang])),el('span','rhp',hp)],()=>practise(null,true));k.dataset.tour='raid';if(b.open&&isPupil())k.append(el('b','newtag',t('raidReady')));return k}
+  const raidLeft=b=>Math.max(.1,Math.round(1000*b.left/b.hp)/10),raidSays=b=>b?[b.n,raidLeft(b),b.open].join():'';
+  function raidButton(b){const hp=el('i','');hp.style.width=Math.round(100*b.left/b.hp)+'%';const k=button('main raidgo',[icon('raid'),el('span','words',t('raid'),el('small','',t('raidShort',{n:b.n+1,p:raidLeft(b)}))),el('span','rhp',hp)],()=>practise(null,true));k.dataset.tour='raid';if(b.open&&isPupil())k.append(el('b','newtag',t('raidReady')));return k}
   function winterButton(s){const k=button('main wintergo',[icon('frost'),el('span','words',t('newWinter'),el('small','',t('crystalN',{n:s.winter.ice})))],()=>show(winter));k.dataset.tour='winter';if(Winter.canBuy(s))k.append(el('b','newtag','!'));return k}
   function winter(tab){
     const early=()=>{const{date}=now();return quizFirst(date,Store.quiz(num,date))};if(early())return home();
@@ -414,7 +415,7 @@
       done:r=>{Square.open(box,{me:me(),people:[],lang,room:r,home:room,live:Live.cloud(at()+ROOMS[r].key),words:pool,leave:rooms});squareTour(n)}});
     document.body.append(box);root.hidden=true;pick();
   }
-  const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home),all:()=>practise(),older:olderTour,sync:()=>sync(false,false),teacher:!isPupil()});
+  const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home),all:()=>practise(),older:olderTour,sync:keep=>sync(keep),wear:(part,key)=>Store.set('look.'+num,{...myLook(),[part]:key}),teacher:!isPupil()});
   // the words met in practice: the last 50, the most missed and the mastered ones, in pages that fit the screen
   function book(tab='recent'){
     const s=PracticeCore.load(Store.get('prac.'+num)),all=new Map();

@@ -27,7 +27,7 @@ function sheet(body){
   }
   return pretend.G.doPost({postData:{contents:body}});
 }
-setInterval(()=>{if(pretend)for(const k of['board','roster'])pretend.cache.delete(k)},8e3); // the real Sheet forgets these after a minute; the pretend cache never does by itself
+setInterval(()=>{if(pretend)for(const k of['board','roster','raidnow'])pretend.cache.delete(k)},2e3); // the real Sheet forgets these after a minute; the pretend cache never does by itself
 http.createServer((q,r)=>{
   if(q.method==='POST'&&q.url==='/sheet'){let b='';q.on('data',d=>b+=d).on('end',()=>setTimeout(()=>{r.writeHead(200,{'Content-Type':'application/json'});r.end(JSON.stringify(sheet(b)))},300));return}
   let u;try{u=decodeURIComponent(q.url.split('?')[0])}catch(e){u='/'}

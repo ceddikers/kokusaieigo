@@ -634,11 +634,16 @@ For students who have mastered everything. Ideas came from idle games (prestige,
   1, 4, 5, 6, 7, 2, 3 (`ROAD`), 50 stages each. So that everybody meets them, two visit each day among the usual monsters, and one new boss
   visits after 15 right answers (once a day, no stage lost, +1 crystal): 20 days show all of them (`visitors`).
 - **Class boss (made, NOT OPEN: the user will open it later).** `CLASS_BOSS` in js/config.js is false, so nothing in the game shows or mentions it and its drawings do not load; `?boss=1` on localhost shows it.
-  The Sheet has counted since 12/22, so on opening day rename the two 'raid' in `raidStart` (sheet/Code.gs) to 'raid2' and paste it: every class then starts at full health. Each class fights one giant boss (320x200 picture, js/raid.js, js/raid/*.js) with up to 40 classmates' own characters on the screen. Its health
-  is shared: every right answer in practice by anyone in the class is a hit. The Sheet keeps each class's starting count (`raidStart`), the leaderboard's
-  right answers do the rest. 20 right answers of your own before it falls open a chest: gold and 3 crystals. Five bosses in turn, each stronger.
-  A classmate attacks when their total has gone up; students are never told who is online. **It needs Sheet script version 22**; on an older
-  script its button and New Winter's do not appear (the old script would show a student who starts again as stage 1 on the leaderboard).
+  **It needs Sheet script version 23.** On an older script its button does not appear. Its tab starts empty, so nothing has to be reset on opening day.
+  - Every class has the same boss: 10 million health. When it falls the next comes with twice as much (up to boss 10; five drawings in turn). The question is how far a class gets.
+  - Each student has 2 fights a day of 3 minutes (js/raid.js). Free hits, right answers, skills and passives do damage; the words are practice's. A fight left halfway goes on later the same day.
+  - Strong characters count for more, but softened (`raidPower`): ten times as strong does about twice the damage, so everybody's fights matter. Big moves are softened too (`raidBig`).
+  - It hits back, after a 2-second warning: a slam (a quarter of your health; a snow fort blocks it), ice (stuck until one right answer), a lock on skills and passives (10 s). At 0 health a student
+    is out for 10 s, 3 s less for each right answer. Below half its health it attacks faster. In the simulation (tools/dps.js, `raid`) this costs 5 to 30% of the damage.
+  - **Rewards.** Gold is shared by how often each student fought it (a fight counts from 5 right answers), at each student's own stage's worth. The student with the most damage to a boss also wins
+    its prize, which nobody can buy: `PRIZE` in js/practice-core.js, drawn in js/wear/raid-prizes.js. Someone who wins the same prize again gets extra gold.
+  - **Records.** The Sheet's `Class boss` tab has every student's damage: in all, for each boss, number of fights and last fight; each class's total on top; the best of each class on gold. The game shows
+    the same as a chart under the boss (every earlier boss too), and the first three and yourself during a fight. Teachers can look at every class, and try a fight that is not counted.
 - The new art loads after the page has opened (js/later.js). A worker draws poses ahead (js/draw-worker.js, js/draw-help.js), so weak phones stay smooth: with
   the processor slowed 6 times, the piano boss went from 9 to 72 pictures a second and the serpent from 11 to 90. Without workers the page draws as before.
 - Tools: tools/NEW-MONSTERS.md (how to draw one), check-art.js, check-fx.js, raid-film.js, endgame-shot.js (pictures of these screens for a made-up student).

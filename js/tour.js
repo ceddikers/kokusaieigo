@@ -139,8 +139,11 @@ const TOURS={
   // the class boss and New Winter, the first time each is opened
   raid:[
     {at:'.raidbox',say:['This is the class boss! Your whole class fights it together. The gold arrow shows you.','これがクラスボス！クラスのみんなで力を合わせてたたかうよ。金の矢印がきみだよ。']},
-    {at:'.practice .ask',say:['Every right answer hits it, here or in normal practice. The words are the same as in practice.','正解するたびに攻撃！ここでも、ふつうのれんしゅうでも当たるよ。出る単語はれんしゅうと同じ。']},
-    {at:'.raidhud',say:['Its health is shared by the class, so everyone’s answers add up. Get 20 right answers of your own before it falls, and you can open a chest of gold and snow crystals. Then a stronger boss comes!','体力はクラスで共通。みんなの正解が全部たまるよ。自分も20問正解しておくと、たおしたあとに宝箱（ゴールドと雪の結晶）を開けられるよ。そのあとは、もっと強いボスが来る！']},
+    {at:'.rnav',say:['It has 10 million health! Everyone’s damage adds up. When it falls, a new boss comes with twice as much. How far can your class get?','体力はなんと1000万！みんなのダメージが全部たまるよ。たおすと、体力が2倍の新しいボスが来る。クラスでどこまで行けるかな？']},
+    {at:'.rlist',say:['This chart shows how much damage each classmate has done to this boss.','この表は、クラスのだれがどれだけダメージをあたえたかだよ。']},
+    {at:'.rprize',say:['When the boss falls, everyone who fought gets gold. More fights, more gold! And whoever did the most damage wins this special item.','ボスをたおすと、たたかった全員がゴールドをもらえるよ。回数が多いほど多い！そして、ダメージ1位の人だけがこの特別なアイテムをもらえるんだ。']},
+    {at:'.rcamp>.main',say:['You can fight twice a day, 3 minutes each time. The words are the same as in practice, and right answers do the most damage.','たたかえるのは1日2回、1回3分。出る単語はれんしゅうと同じで、正解するのが一番のダメージだよ。']},
+    {at:'.raidbox',say:['Be careful, it hits back! If you are frozen, one right answer breaks the ice. If you are knocked out, right answers get you up sooner.','気をつけて、ボスも攻撃してくるよ！こおったら、1問正解すれば動ける。ダウンしたら、正解するほど早く復活できるよ。']},
   ],
   // New Winter. First on the home screen, once, for everybody who is past the boss of stage 30 (also those who were long before it came)
   winterNew:(go,quiz)=>[
@@ -157,7 +160,7 @@ const TOURS={
     {wtab:1,later:1,at:'.winter .wlist.stays',say:['You keep all of these. Your words and stars never go away, and the leaderboard still shows your highest stage.','これは全部そのまま。単語と星は絶対になくならないよ。ランキングにも、いちばん高いステージがそのまま出るよ。']},
     {when:()=>!!document.querySelector('.winter.hasquiz'),wtab:1,later:1,at:'.winter .wlist.stays',say:['The daily quizzes are not part of New Winter. Your quiz scores, stars, streak and quiz gold don’t change, and you still do the quiz every day.','毎日のクイズは「新しい冬」には入らないよ。クイズの点数、星、連続記録、クイズでもらえるゴールドは変わらないよ。クイズは今までどおり毎日やろうね。']},
     {wtab:0,later:1,at:'.winter .perks',say:['Spend crystals here, in the Crystal shop. These powers stay for good, so you climb faster and further every time.','結晶はこの「結晶ショップ」で使おう。ここの力はずっとなくならないから、毎回もっと速く、もっと遠くまで行けるよ。']},
-    {wtab:0,at:'.winter .shop-gold',say:CLASS_BOSS?['Your crystals are counted here. Visiting bosses and class bosses give you some too.','結晶の数はここ。お客さんのボスやクラスボスからももらえるよ。']:['Your crystals are counted here. Visiting bosses give you some too.','結晶の数はここ。お客さんのボスからももらえるよ。']},
+    {wtab:0,at:'.winter .shop-gold',say:['Your crystals are counted here. Visiting bosses give you some too.','結晶の数はここ。お客さんのボスからももらえるよ。']},
     {wtab:1,later:1,at:'.winter .shop-act .main',say:['Ready? Start here. I will ask you one more time, so you can’t do it by accident. There is no hurry!','準備ができたらここから。もう一度聞くから、まちがえて始まることはないよ。あわてなくてだいじょうぶ！']},
   ],
   // the first practice fight, then the passives list (the tour opens it, and closes it again at the end)

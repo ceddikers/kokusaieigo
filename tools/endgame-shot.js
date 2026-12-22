@@ -9,10 +9,10 @@ const BASE={home:{save:{}},practice:{save:{},open:'practice'}};
 (async()=>{
   const b=await chromium.launch();
   for(const size of sizes.split(','))for(const name of scenes.split(',')){
-    const S={...BASE,...require('./endgame-scenes.js')(all),...SCENES}[name],[w,h]=SIZES[size],ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:1}),page=await ctx.newPage(),errs=[];
+    const S={...BASE,...require('./endgame-scenes.js')(all),...SCENES}[name],[w,h]=SIZES[size],ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:+process.env.DSF||1}),page=await ctx.newPage(),errs=[];
     page.on('pageerror',e=>errs.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!/Failed to load|ERR_|firebase/i.test(m.text()))errs.push(m.text())});
     const list=Object.keys({...BASE,...require('./endgame-scenes.js')(all)}).sort(),num=S.num||(/raid/.test(name)?'11':'12')+String(list.indexOf(name)+1).padStart(2,'0'); // each scene its own student, so saves on the pretend Sheet do not mix
-    await page.goto(`http://localhost:${PORT}/?audit${process.env.NOBOSS?'':'&boss=1'}&sheet=test&date=${S.date||DAY}&hour=9`);await page.waitForFunction(()=>typeof WORDS!=='undefined');
+    await page.goto(`http://localhost:${PORT}/?audit${process.env.NOBOSS?'':'&boss=1'}${process.env.KEYS?'&keys=1':''}&sheet=test&date=${S.date||DAY}&hour=9`);await page.waitForFunction(()=>typeof WORDS!=='undefined');
     await page.evaluate(async({num,DAY,save,lang,noQuiz,seen})=>{
       const post=m=>fetch('/sheet',{method:'POST',body:JSON.stringify(m)}).then(r=>r.json());await post({act:'register',num,pin:'1234'});
       localStorage.clear();const s=(k,v)=>localStorage.setItem('eigo.'+k,JSON.stringify(v));s('num',num);s('pin.'+num,'1234');s('lang',lang);
@@ -28,5 +28,5 @@ const BASE={home:{save:{}},practice:{save:{},open:'practice'}};
     for(const step of S.steps||[]){if(step==='shot')await shot();else if(typeof step==='number')await page.waitForTimeout(step);else if(typeof step==='function')await step(page);else await page.locator(step).first().click({timeout:4000}).catch(e=>errs.push('click '+step+': '+e.message.split('\n')[0]))}
     await shot();if(errs.length)console.log(size,name,'ERRORS',[...new Set(errs)].join(' | '));await ctx.close();
   }
-  await b.close();console.log('done');
+  await b.close();console.log('done');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1)});

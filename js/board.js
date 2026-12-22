@@ -18,8 +18,8 @@ const Board=(()=>{
     catch(e){state='boardOff'}
     redraw();
   }
-  // for the class boss (js/raid.js): the last board on this device, and a quiet look for a newer one. raid: each class's right answers when
-  // its first boss came, from version 22 of the Sheet's script
+  // for the home screen: the last board on this device, and a quiet look for a newer one. raid: set when the Sheet's script is new enough
+  // for New Winter (version 22 or later; 23 sends true). The class boss's numbers come from the act raid (js/raid.js)
   function kept(num){if(num===asker&&rows)return{rows,raid};const k=Store.get('board');return k&&k.num===num&&Array.isArray(k.rows)?{rows:k.rows,raid:k.raid||null}:null}
   async function get(num,age=5*60e3){
     if(num!==asker){const k=kept(num);asker=num;rows=k&&k.rows;raid=k&&k.raid;at=tried=0}

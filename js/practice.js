@@ -10,7 +10,7 @@ const Practice=(()=>{
   let P=null; // the fight goes on in here while the student changes language or looks at another screen
 
   // extra: {older: the words before these, always: the quizzes are over (older words may be on without mastering), whole: practice asks every word already,
-  // raid: the class boss instead of monsters (js/raid.js), cls: which class}
+  // raid: the class boss instead of monsters (js/raid.js), cls: which class, for a teacher}
   function open(num,look,quizzes,pool,focus,extra={}){
     if(!P||P.num!==num)P={num,s:R.load(Store.get('prac.'+num)),streak:0,recent:[],q:null,phase:'ask',timed:false,t:0,ev:[],due:[],queue:[],nums:[],mon:null,spawnAt:4,free:0,auto:0,life:0,news:[],busy:0,scene:0,fifth:false,show:null,wipe:0,rest:false};
     P.look=look;P.quizzes=quizzes;P.pool=pool&&pool.length?pool:WORDS;P.focus=focus||0;P.older=extra.older||[];P.always=!!extra.always;P.whole=!!extra.whole;P.raid=!!extra.raid;P.cls=extra.cls||''; // focus: how many words, when practising only the student's mistakes
@@ -109,7 +109,7 @@ const Practice=(()=>{
 
   // ---- the screen
   function view(ui){
-    const{el,button,t,lang,meanings,pop,leave,all}=ui,s=P.s,raid=P.raid?Raid.fight({...ui,P,save}):null;
+    const{el,button,t,lang,meanings,pop,leave,all}=ui,s=P.s,rui={...ui,P,save},raid=P.raid?Raid.fight(rui):null;
     const canvas=el('canvas','');canvas.width=ST_W;canvas.height=ST_H;canvas.setAttribute('aria-hidden','true');
     const pen=canvas.getContext('2d'),seen={};let img=pen.createImageData(ST_W,ST_H),px=new Uint32Array(img.data.buffer);
     const num=h=>seen[h]||(seen[h]=(255<<24|parseInt(h.slice(5),16)<<16|parseInt(h.slice(3,5),16)<<8|parseInt(h.slice(1,3),16))>>>0);
@@ -203,7 +203,7 @@ const Practice=(()=>{
       const had=R.stars(s,q.n),could=canOld(),out=earning(()=>R.answer(s,q,ok,P.streak,Date.now()));P.gained=R.stars(s,q.n)>had;save();if(Prefs.get().auto)Say.word(word.get(q.n).w);
       if(out.levels){P.life=R.maxHp(s);P.news.push(['levelUp',{n:s.level}])}for(const k of out.skills)P.news.push(['newSkill',{x:TEXT['skill_'+k]}]);
       if(P.gained&&R.stars(s,q.n)===3)P.news.push(['wordMastered',{w:word.get(q.n).w}]);if(q.check)P.news.push(!ok?['goldMiss',{}]:out.check>=R.GOLD_DAYS.length?['wordGolden',{w:word.get(q.n).w,n:R.golden(s)}]:['goldStep',{n:out.check,d:R.GOLD_DAYS[out.check]}]);if(!could&&canOld()){P.offer=true;if(s.old)P.news.push([P.whole?'goldOn':'oldOn',{}])}if(ok&&[10,25,50,100].includes(P.streak))P.news.push(['streak'+P.streak,{}]);
-      if(raid){P.life=R.maxHp(s);if(ok)raid.hit();else raid.miss();if(ok)P.wait=setTimeout(()=>{if(ask.isConnected)next()},650)}
+      if(raid){raid.answer(ok);if(ok)P.wait=setTimeout(()=>{if(ask.isConnected&&raid.on())next()},650)}
       else if(ok){const hit=R.wordHit(s,P.streak),w=P.queue.find(x=>x[0]==='word');P.life=Math.min(R.maxHp(s),P.life+R.maxHp(s)*.04);w?w[1]+=hit:P.queue.push(['word',hit]);P.wait=setTimeout(()=>{if(ask.isConnected)next()},650)}
       else P.owed=true;
       draw();side();
@@ -268,7 +268,7 @@ const Practice=(()=>{
     let shown=0,wiped=P.wipe;
     function paint(){
       fit();if(P.offer&&P.phase==='ask'&&!raid){P.offer=false;if(ui.older)ui.older()}
-      if(raid){raid.paint();P.rest=true}else fight();
+      if(raid){raid.paint();P.rest=true;if(!raid.on())return side()}else fight();
       if(typeof Tour!=='undefined'&&Tour.active()){P.rest=true;if(P.deadline){P.paused=P.paused||Math.max(1,P.deadline-Date.now());P.deadline=Date.now()+P.paused}}else P.paused=0; // the clock waits while Mochi explains
       clock.style.visibility=P.noClock?'hidden':'';const left=P.deadline?(P.deadline-Date.now())/(P.q.time*1000):1;size(clock.fill,left);clock.classList.toggle('run',!!P.deadline);clock.classList.toggle('ice',P.phase==='ask'&&!!P.ice);clock.classList.toggle('low',!!P.deadline&&left<.3);
       if(P.deadline&&left<=0)done(null);
@@ -282,10 +282,14 @@ const Practice=(()=>{
       const m=P.mon;size(life.fill,P.life/R.maxHp(s));size(foe.fill,m?m.hp/m.max:0);if(m)put(foeName,named(m.kind)[lang]);fitName();if(m)rage.hidden=!m.boss;/* between two monsters the empty bar and the name wait where they are */if(m&&m.boss)size(rage.fill,P.owed?1:m.charge/R.BOSS_WAIT);P.rest=!!panel||P.phase==='wrong';
       if(P.wipe!==wiped){wiped=P.wipe;arena.classList.remove('swept');void arena.offsetWidth;arena.classList.add('swept')}
     }
-    const timer=setInterval(()=>{if(!arena.isConnected||arena.closest('.leaving')){clearInterval(timer);clear();save();if(raid)raid.end();return}if(document.hidden)return;if(raid)raid.step();else step();paint()},50);
+    const timer=setInterval(()=>{if(!arena.isConnected||arena.closest('.leaving')){clearInterval(timer);clear();if(raid){raid.end();P.q=null}save();return}if(document.hidden)return;if(raid)raid.step();else step();paint()},50);
+    if(raid){ // the class boss: its camp and its fights take turns (js/raid.js). The questions are only there in a fight
+      const page=el('div','practice raid',arena,ask,raid.side,raid.skills,keys,button('exit',t('exit'),leave));
+      Object.assign(rui,{next,banner,callOut,stop(){clear();P.q=null;P.phase='ask';P.deadline=0;P.news=[];P.offer=false;keys.replaceChildren();page.classList.remove('keyed');ask.replaceChildren()},mode(on){ask.hidden=!on}});
+      rui.stop();raid.mode();paint();return page;
+    }
     if(!P.q||P.phase!=='ask')next();else draw();
     paint();
-    if(raid)return el('div','practice raid'+(keys.firstChild?' keyed':''),arena,ask,keys,button('exit',t('exit'),leave));
     return el('div','practice'+(keys.firstChild?' keyed':''),arena,ask,skills,shop,keys,shelf,box,opener,button('exit',t('exit'),leave));
   }
   return{open,view,digits,reset(){P=null},peek:()=>P,canOld:()=>!!P&&canOld()};

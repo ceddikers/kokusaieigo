@@ -102,15 +102,13 @@ ok('crystal shop: prices, limits, and each power does something',()=>{
 ok('two devices: the one with more New Winters leads the climb, and words, golden checks and the highest stage are kept from both',()=>{
   const a=P.load({asked:500,stage:60,top:60,gold:900,words:{401:[3,5,0,6,3,0]}}),b=P.load({asked:400,stage:4,top:55,gold:10,winter:{n:1,ice:12,made:12,perk:{}},words:{401:[3,5,0,6,1,20],402:[3,9,0,6]}});
   for(const m of[P.merge(a,b),P.merge(b,a)]){assert.equal(m.stage,4);assert.equal(m.gold,10);assert.equal(m.top,60);assert.equal(m.winter.n,1);assert(P.isGolden(m,401));assert.equal(P.stars(m,402),3);assert.equal(m.asked,500)}});
-ok('two devices never lose snow crystals, powers or chests, nor count one twice',()=>{
-  const day='2026-12-24',base=()=>P.load({asked:300,right:200,stage:12,raid:{got:0,from:100}}),same=(m,w)=>{assert.equal(m.winter.ice,w.ice);assert.equal(m.winter.made,w.made)},both=(a,b,f)=>{const j=s=>JSON.parse(JSON.stringify(s));for(const m of[P.merge(j(a),j(b)),P.merge(j(b),j(a)),P.merge(P.merge(j(a),j(b)),j(a))])f(m)};
-  // a chest opened on the phone, then nothing more answered there; the tablet answered as many, or more
-  for(const more of[0,40]){const a=base(),b=base();b.asked+=more;b.right+=more;assert(P.raidOpen(a,P.RAID.hp(0)+5));both(a,b,m=>{same(m,{ice:3,made:3});assert.equal(m.raid.got,1);assert.equal(P.raidOpen(m,P.RAID.hp(0)+5),null)})}
-  // the same visitor beaten on both, and another chest on one: 1 + 3; a power bought on the other stays bought
-  const a=base(),b=base();P.visitWon(a,'piano',1,day);P.visitWon(b,'piano',1,day);P.raidOpen(a,P.RAID.hp(0));P.visitWon(b,'train',1,'2026-12-25');P.visitWon(b,'claw',1,'2026-12-26');assert(P.buyPerk(b,'atk'));assert.equal(b.winter.ice,0);b.asked+=9;
-  both(a,b,m=>{same(m,{ice:3,made:6});assert.equal(P.perkLv(m,'atk'),1)});assert.equal(JSON.stringify(P.merge(a,b).winter),JSON.stringify(P.merge(b,a).winter));
+ok('two devices never lose snow crystals or powers, nor count one twice',()=>{
+  const day='2026-12-24',base=()=>P.load({asked:300,right:200,stage:12}),same=(m,w)=>{assert.equal(m.winter.ice,w.ice);assert.equal(m.winter.made,w.made)},both=(a,b,f)=>{const j=s=>JSON.parse(JSON.stringify(s));for(const m of[P.merge(j(a),j(b)),P.merge(j(b),j(a)),P.merge(P.merge(j(a),j(b)),j(a))])f(m)};
+  // the same visitor beaten on both, and others on one: 1 + 2; a power bought on the other stays bought
+  const a=base(),b=base();P.visitWon(a,'piano',1,day);P.visitWon(b,'piano',1,day);P.visitWon(b,'train',1,'2026-12-25');P.visitWon(b,'claw',1,'2026-12-26');assert(P.buyPerk(b,'atk'));assert.equal(b.winter.ice,0);b.asked+=9;
+  both(a,b,m=>{same(m,{ice:0,made:3});assert.equal(P.perkLv(m,'atk'),1)});assert.equal(JSON.stringify(P.merge(a,b).winter),JSON.stringify(P.merge(b,a).winter));
   // an old copy of the game drops all of it: it comes back from the other device, whoever answered more
-  const old=base();delete old.winter;delete old.raid;delete old.visit;old.asked+=500;both(a,old,m=>{same(m,{ice:4,made:4});assert.deepEqual(m.raid,a.raid)});
+  const old=base();delete old.winter;delete old.visit;old.asked+=500;both(a,old,m=>same(m,{ice:1,made:1}));
   // practice days are the most of either
   const w=base(),v=base();w.stage=40;w.pdays=6;v.pdays=9;P.newWinter(w,T0);both(w,v,m=>{assert.equal(m.pdays,9);assert.equal(m.winter.n,1);assert.equal(m.winter.ice,P.iceFor(40));assert.equal(m.stage,1)});
   const many=P.fresh();for(let i=0;i<400;i++)P.visitWon(many,'piano',1,'d'+i);assert.equal(many.winter.ice,400);assert(Object.keys(many.winter.got).length<=200);same(P.merge(many,JSON.parse(JSON.stringify(many))),{ice:400,made:400})});
@@ -119,11 +117,29 @@ ok('visitors: 20 days show all 40 new monsters and all 20 new bosses; the boss c
   assert.equal(kinds.size,40);assert.equal(bosses.size,20);const L=P.AREAS.slice(3);assert(L.every(a=>a.kinds.length===10&&a.bosses.length===5&&a.kinds.every(k=>kinds.has(k))&&a.bosses.every(k=>bosses.has(k))));
   const s=P.fresh(),day='2026-12-24';P.questDay(s,day,'1101',true);for(let i=0;i<14;i++)P.answer(s,{n:401,k:'ej'},true,1,T0);assert(!P.visitDue(s,day));P.answer(s,{n:401,k:'ej'},true,1,T0);assert(P.visitDue(s,day));
   s.stage=10;assert(!P.visitDue(s,day));s.stage=5;const w=P.visitWon(s,'piano');assert(w.gold>0);assert.equal(s.stage,5);assert.equal(s.winter.ice,1);assert.equal(s.beat.piano,1);s.visit=day;assert(!P.visitDue(s,day))});
-ok('class boss: hits add up from the class, bosses fall in order, and a chest needs 20 right answers of your own',()=>{
-  const rows=[[1101,0,1,1,0,{},300],[1102,0,1,1,0,{},200],[1201,0,1,1,0,{},999]];assert.equal(P.raidHits(rows,100,'11','1101',310),410);assert.equal(P.raidHits(rows,100,'11','1103',5),405);assert.equal(P.raidHits(rows,100,'11','0001',50),400);assert.equal(P.raidHits(rows,9999,'11','1101',0),0);
-  assert.equal(P.raidAt(0).kind,P.RAID.bosses[0]);assert.equal(P.raidAt(P.RAID.hp(0)-1).left,1);assert.equal(P.raidAt(P.RAID.hp(0)).n,1);assert.equal(new Set([0,1,2,3,4].map(n=>P.RAID.bosses[n])).size,5);for(let n=0;n<30;n++)assert(P.RAID.hp(n+1)>=P.RAID.hp(n));
-  const s=P.fresh();s.right=50;const H=P.RAID.hp(0);let m=P.raidMine(s,H-10);assert.equal(m.mine,0);assert.equal(m.chests,0);s.right=60;assert.equal(P.raidOpen(s,H+1),null);assert(P.raidMine(s,H+1).chests===1);s.right=70;const c=P.raidOpen(s,H+1);assert(c.gold>0);assert.equal(c.ice,P.RAID.ice);assert.equal(s.winter.ice,P.RAID.ice);assert.equal(P.raidOpen(s,H+1),null);
-  const late=P.fresh();late.right=500;assert.equal(P.raidMine(late,H+50).chests,0)}); // a boss that fell before a student first looked is not theirs
+ok('class boss: 10 million health, then twice as much each time; damage runs over into the next one',()=>{
+  assert.deepEqual([0,1,2,3].map(P.raidHp),[1e7,2e7,4e7,8e7]);assert.equal(P.raidAt(0).left,1e7);assert.equal(P.raidAt(1e7-1).left,1);assert.equal(P.raidAt(1e7).n,1);assert.equal(P.raidAt(7e7).n,3);assert.equal(P.raidAt(1e13).n,P.RAID.last);
+  assert.equal(new Set([0,1,2,3,4].map(n=>P.raidAt(P.raidFrom(n)).kind)).size,5);assert.deepEqual(P.raidSplit(9e6,2.5e7),[[0,1e6],[1,2e7],[2,4e6]]);
+  // ten times as strong is about twice the damage; the order never turns round
+  const at=k=>{const s=P.fresh();s.up.atk=k;return P.attack(s)*P.answerX(s)*P.raidPower(s)},one=at(0),ten=at(18);assert(ten/one>1.6&&ten/one<2);for(let k=0;k<80;k++)assert(at(k+1)>at(k))});
+ok('class boss: two fights a day; one closed by accident goes on with the time it had',()=>{
+  const s=P.fresh(),d='2026-12-24',a=P.raidBegin(s,d);assert.equal(a,d+'a');s.boss.log[a]=[5000,4,75];assert.deepEqual([P.raidDay(s,d).open,P.raidDay(s,d).secs,P.raidDay(s,d).left],[a,75,1]);assert.equal(P.raidBegin(s,d),a);
+  assert.equal(P.raidSum(s).fights,0);s.boss.log[a]=[9000,5,0];assert.deepEqual(P.raidSum(s),{dmg:9000,fights:1});assert.equal(P.raidBegin(s,d),d+'b');s.boss.log[d+'b'][2]=0;assert.equal(P.raidBegin(s,d),null);assert.equal(P.raidDay(s,'2026-12-25').left,2);
+  // two devices: of the same fight the most damage and the least time; different fights are all kept; gold paid on one is not lost or paid twice
+  const x=P.load({asked:50,gold:100,boss:{log:{[a]:[9000,5,30]},got:{0:700}}}),y=P.load({asked:90,gold:40,boss:{log:{[a]:[7000,6,20],[d+'b']:[100,1,180]},got:{}}});
+  for(const m of[P.merge(x,y),P.merge(y,x),P.merge(P.merge(x,y),x)]){assert.deepEqual(m.boss,{log:{[a]:[9000,6,20],[d+'b']:[100,1,180]},got:{0:700}});assert.equal(m.gold,740)}
+  assert.equal(JSON.stringify(P.merge(x,y).boss),JSON.stringify(P.merge(y,x).boss));assert.deepEqual(P.load({raid:{got:0,from:-1},boss:{log:null,got:3}}).boss,{log:{},got:{}});
+  const w=P.load({...x,stage:40});P.newWinter(w,T0);assert.equal(P.raidSum(w).dmg,9000)}); // a New Winter leaves it alone
+ok('class boss: the gold is shared by fights, the prize goes to the most damage, and each is given once',()=>{
+  const C={sum:1.2e7,who:{1101:[[6e6,2e6],[1,1],2],1102:[[3e6],[3],3],1103:[[1e6],[2],2]}},of=(num,own=[])=>{const s=P.fresh();s.stage=s.top=20;s.own=own;return[s,P.raidTake(s,C,num),P.raidTake(s,C,num)]};
+  const[a,ta,again]=of('1101'),[b,tb]=of('1102'),[,tc]=of('1103'),[,none]=of('1104'),g=P.monsterGold(20);assert.equal(again.length,0);assert.equal(none.length,0);assert.equal(ta.length,1); // boss 2 has not fallen
+  assert(ta[0].won&&!tb[0].won&&!tc[0].won);assert.equal(ta[0].prize,P.PRIZE.mammoth);assert(a.own.includes(P.PRIZE.mammoth)&&!b.own.length);
+  assert(Math.abs(tb[0].gold/ta[0].gold-3)<.01&&Math.abs(tc[0].gold/ta[0].gold-2)<.01);assert.equal(ta[0].gold+tb[0].gold+tc[0].gold,g*P.RAID.pool*3);assert.equal(b.gold,tb[0].gold);
+  const[,twice]=of('1101',[P.PRIZE.mammoth]);assert.equal(twice[0].prize,null);assert.equal(twice[0].gold,ta[0].gold+g*P.RAID.again);
+  const l=P.raidChart(C,0);assert.deepEqual(l.map(r=>[r.num,r.place]),[['1101',1],['1102',2],['1103',3]]);assert(Math.abs(l.reduce((a,r)=>a+r.part,0)-1)<1e-9);
+  // this device may be ahead of the Sheet: its own new damage is added, and runs over into the next boss
+  const m=P.raidClass({sum:9e6,who:{1101:[[4e6],[1],1]}},'1101',{dmg:7e6,fights:2});assert.equal(m.sum,1.2e7);assert.deepEqual(m.who['1101'],[[5e6,2e6],[2,1],2]);
+  assert.deepEqual(P.raidClass({sum:5,who:{}},'1101',{dmg:0,fights:0}),{sum:5,who:{}});const same=P.raidClass(C,'1101',{dmg:8e6,fights:2});assert.equal(same.sum,C.sum);assert.deepEqual(same.who,C.who)});
 ok('a quest for word stars becomes another one when no stars are left to earn',()=>{
   const s=know(P.fresh(),words);s.quest={day:'d',list:[['quiz',1,1],['stars',2,0],['right',3,0]],chest:0};assert(P.questFix(s,words));assert(!s.quest.list.some(x=>x[0]==='stars'));assert.equal(new Set(s.quest.list.map(x=>x[0])).size,3);assert(!P.questFix(s,words));
   const t=P.fresh();t.quest={day:'d',list:[['stars',0,0]],chest:0};assert(!P.questFix(t,words))});

@@ -3,11 +3,11 @@
 const PracticeCore=(()=>{
   const PER_STAGE=5,MAX_STARS=3,TIME={pick:15,type:20};
   const SKILLS={frost:{level:3,need:6},cocoa:{level:5,need:8},bell:{level:8,need:12},blizzard:{level:12,need:10},fort:{level:16,need:10}}; // unlock level, right answers to charge
-  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,spd:0,gold:0,word:0},charge:{frost:0,cocoa:0,bell:0,blizzard:0,fort:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false,help:{},guard:0,seen:[],at:0,sq:{},paid:[],own:[],spent:0,quest:{},pday:{d:'',n:0},pdays:0,old:0,top:1,winter:{n:0,ice:0,made:0,perk:{},got:{}},raid:{got:0,from:-1},visit:''}); /* visit: the last day a visiting boss came. old: 1 = older words are switched on; top: the highest stage ever; winter, raid: see below. */ /* pdays: practice days, a day with DAY_RIGHT right answers (second-years earn the quiz gear with these) */ // words[n]: [stars, when, times missed, right answers, golden checks passed, the day of the next check]; seen: the last 50 words asked, newest last
+  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,spd:0,gold:0,word:0},charge:{frost:0,cocoa:0,bell:0,blizzard:0,fort:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false,help:{},guard:0,seen:[],at:0,sq:{},paid:[],own:[],spent:0,quest:{},pday:{d:'',n:0},pdays:0,old:0,top:1,winter:{n:0,ice:0,made:0,perk:{},got:{}},boss:{log:{},got:{}},visit:''}); /* visit: the last day a visiting boss came. old: 1 = older words are switched on; top: the highest stage ever; winter, boss (the class boss): see below. */ /* pdays: practice days, a day with DAY_RIGHT right answers (second-years earn the quiz gear with these) */ // words[n]: [stars, when, times missed, right answers, golden checks passed, the day of the next check]; seen: the last 50 words asked, newest last
   // old or damaged saves fall back to a fresh value for anything missing
   function load(s){const f=fresh();if(!s||typeof s!=='object')return f;for(const k of Object.keys(f))if(s[k]!=null&&typeof s[k]===typeof f[k])f[k]=Array.isArray(f[k])?(Array.isArray(s[k])?s[k]:f[k]):typeof f[k]==='object'?{...f[k],...s[k]}:s[k];
     if('hp'in f.up){for(let i=0;i<(f.up.hp|0);i++)f.gold+=Math.round(18*Math.pow(1.24,i));delete f.up.hp} // the Health upgrade became Attack speed: its gold comes back
-    for(const k of['perk','got'])if(!f.winter[k]||typeof f.winter[k]!=='object')f.winter[k]={};f.top=Math.max(f.top,f.stage);return f}
+    for(const k of['perk','got'])if(!f.winter[k]||typeof f.winter[k]!=='object')f.winter[k]={};for(const k of['log','got'])if(!f.boss[k]||typeof f.boss[k]!=='object')f.boss[k]={};f.top=Math.max(f.top,f.stage);return f}
   // two devices, one student: the one with more New Winters leads, then the one with more questions answered; for every word the most stars and right answers count
   function merge(a,b){
     a=load(a);b=load(b);const ahead=(b.winter.n||0)-(a.winter.n||0),[lead,other]=ahead?ahead>0?[b,a]:[a,b]:(b.asked||0)>(a.asked||0)||(b.asked||0)===(a.asked||0)&&(b.at||0)>(a.at||0)?[b,a]:[a,b],out=load(JSON.parse(JSON.stringify(lead)));
@@ -17,9 +17,12 @@ const PracticeCore=(()=>{
     if((other.sq.at||0)>(out.sq.at||0))out.sq=other.sq; // the village square: the newer nickname and room
     out.told=[...new Set([...out.told,...other.told])];out.paid=[...new Set([...out.paid,...other.paid])].slice(-30);out.own=[...new Set([...out.own,...other.own])];if(!ahead&&other.spent>out.spent){out.gold=Math.max(0,out.gold-(other.spent-out.spent));out.spent=other.spent} /* gold spent in a shop on the other device stays spent */out.best=Math.max(out.best,other.best);
     for(const k of['asked','right','top','pdays'])out[k]=Math.max(out[k],other[k]);if(other.visit>out.visit)out.visit=other.visit;
-    out.winter=joinWinter(a.winter,b.winter);const x=out.raid,y=other.raid;if(y.from>=0&&(x.from<0||y.got>x.got||y.got===x.got&&y.from<x.from))out.raid=y;return out;
+    out.winter=joinWinter(a.winter,b.winter);
+    // the class boss: of the same fight the most damage and the least time left; gold paid on one device only is added
+    const x=out.boss,y=other.boss,tidy=o=>Object.fromEntries(Object.keys(o).sort().map(k=>[k,o[k]]));for(const k in y.log){const p=x.log[k],q=y.log[k];x.log[k]=p?[Math.max(p[0],q[0]),Math.max(p[1],q[1]),Math.min(p[2],q[2])]:q}
+    for(const k in y.got)if(!(k in x.got)){x.got[k]=y.got[k];out.gold+=+y.got[k]||0}out.boss={log:tidy(x.log),got:tidy(x.got)};return out;
   }
-  // snow crystals. winter.got keeps where each came from ('v2026-12-26': that day's visitor, 'c3': the chest of the class's boss 3, 'w1': the
+  // snow crystals. winter.got keeps where each came from ('v2026-12-26': that day's visitor, 'w1': the
   // first New Winter), so two devices are joined without losing one or counting one twice: made is all of them, ice what the powers left over
   function earnIce(s,id,k){const w=s.winter,more=Math.max(0,k-(w.got[id]||0));if(!more)return 0;w.got[id]=k;w.made+=more;w.ice+=more;const ids=Object.keys(w.got);if(ids.length>200)delete w.got[ids[0]];return more}
   function joinWinter(a,b){const sum=g=>Object.values(g).reduce((n,k)=>n+(+k||0),0),got={...a.got},perk={...a.perk};for(const k in b.got)got[k]=Math.max(got[k]||0,b.got[k]);for(const k in b.perk)perk[k]=Math.max(perk[k]||0,b.perk[k]);
@@ -134,18 +137,48 @@ const PracticeCore=(()=>{
     s.winter.n++;earnIce(s,'w'+s.winter.n,ice);s.at=at;return ice}
   const skillAt=(s,k)=>perkLv(s,'skills')?1:SKILLS[k].level,perStage=s=>PER_STAGE-perk(s,'quick'),bossLife=s=>Math.round(bossHp(s.stage)/(1+perk(s,'boss')));
 
-  // ---- the class boss: every right answer in practice by anyone in the class hits it once. The Sheet counts (hits: the class's right
-  // answers since its first boss came); which boss that is and how much is left follow from the number alone. When one falls, everyone
-  // with RAID.need right answers of their own since their last chest can open its chest.
-  const RAID={ice:3,pay:40,need:20,hp:n=>[400,600,900,1200,1500][n]||Math.min(3000,1500+(n-4)*300),bosses:['mammoth','gasha','titan','orochi','lexicon']};
+  // ---- the class boss: one giant boss for each class. Everybody's damage comes off the same health, and each one that falls is followed by
+  // one with twice as much. The Sheet adds the damage up (sheet/Code.gs, raidLog); which boss it is and how much is left follow from the total.
+  // A student has RAID.day fights a day of RAID.secs seconds. s.boss.log keeps each one, '2026-12-24a': [damage, right answers, seconds left],
+  // so two devices are joined without losing a fight or counting it twice, and a fight that was closed by accident goes on where it was.
+  const RAID={first:1e7,last:9,bosses:['mammoth','gasha','titan','orochi','lexicon'],secs:180,day:2,least:5, // least: right answers before a fight counts for the gold
+    even:10900,curve:.25, // see raidPower
+    every:240,rage:170,warn:40,order:['slam','ice','slam','mute'],slam:.25,heal:.02,down:200,up:60,mute:200, // its attacks, in steps of 1/20 s: raidHurt and js/raid.js
+    pool:60,more:20,again:100}; // gold, in monsters' worth: see raidDue
+  const raidHp=n=>RAID.first*Math.pow(2,n),raidFrom=n=>RAID.first*(Math.pow(2,n)-1); // from: all the damage it takes to get to boss n (0, 1, 2...)
+  function raidAt(sum){let n=0;while(n<RAID.last&&sum>=raidFrom(n+1))n++;const hp=raidHp(n),left=Math.max(0,hp-(sum-raidFrom(n)));return{n,hp,left,kind:RAID.bosses[n%RAID.bosses.length]}}
+  // damage d dealt when the class had already done sum: how much of it each boss took, [[boss, damage], ...]
+  function raidSplit(sum,d){const out=[];while(d>0){const{n,left}=raidAt(sum),k=n>=RAID.last?d:Math.min(d,left);out.push([n,k]);sum+=k;d-=k}return out}
+  // everybody counts: a character ten times as strong does about twice the damage here, not ten times. All of a student's hits are multiplied by this
+  const raidPower=s=>{const w=attack(s)*answerX(s);return RAID.even*Math.pow(w/RAID.even,RAID.curve)/w};
+  const raidBig=v=>10+v/10; // and a big move, 40 to 70 right answers' worth elsewhere, is worth 14 to 17 here: still the biggest hit there is
   const raidPay=s=>Math.max(1,Math.round(monsterGold(s.stage)*(1+.15*s.up.gold)*(1+perk(s,'gold'))*.15)); // gold for a right answer there: about what it earns in a fight
-  // the class's hits so far. rows: the leaderboard's; start: the class's right answers when its first boss came; my: this device's own count, which may be ahead
-  function raidHits(rows,start,cls,me,my){let n=-start;for(const r of rows)if(String(r[0]).slice(0,2)===cls)n+=String(r[0])===me?Math.max(r[6]||0,my):r[6]||0;if(!rows.some(r=>String(r[0])===me)&&me.slice(0,2)===cls)n+=my;return Math.max(0,n)}
-  function raidAt(hits){let n=0,h=Math.max(0,hits);while(h>=RAID.hp(n))h-=RAID.hp(n++);return{n,hit:h,hp:RAID.hp(n),left:RAID.hp(n)-h,kind:RAID.bosses[n%RAID.bosses.length]}}
-  // a student's own side of it. The first look starts their count: bosses that fell before that are not theirs
-  function raidMine(s,hits){const b=raidAt(hits);if(s.raid.from<0)s.raid={got:b.n,from:s.right};const mine=Math.max(0,s.right-s.raid.from),chests=Math.max(0,b.n-s.raid.got);return{...b,mine,chests,open:chests>0&&mine>=RAID.need}}
-  function raidOpen(s,hits){const m=raidMine(s,hits);if(!m.open)return null;const ice=RAID.ice*m.chests,gold=Math.round(monsterGold(Math.max(s.top,s.stage))*RAID.pay)*m.chests;
-    for(let i=m.n-m.chests;i<m.n;i++)earnIce(s,'c'+i,RAID.ice);s.raid={got:m.n,from:s.right};s.gold+=gold;return{ice,gold,chests:m.chests}}
+  const raidSum=s=>{let dmg=0,fights=0;for(const k in s.boss.log){const f=s.boss.log[k];dmg+=f[0];if(f[1]>=RAID.least)fights++}return{dmg,fights}};
+  // the day's fights: open is one with time left (its key), left how many can still be begun
+  function raidDay(s,day){const l=Array.from({length:RAID.day},(_,i)=>day+'abcdef'[i]),open=l.find(k=>s.boss.log[k]&&s.boss.log[k][2]>0);return{open:open||null,secs:open?s.boss.log[open][2]:RAID.secs,left:l.filter(k=>!s.boss.log[k]).length,next:l.find(k=>!s.boss.log[k])||null}}
+  function raidBegin(s,day){const d=raidDay(s,day),k=d.open||d.next;if(k&&!s.boss.log[k])s.boss.log[k]=[0,0,RAID.secs];return k} // the fight to go on with, or a new one; null when both are done
+  // its attacks. rage (below half its health): they come sooner. What the n-th attack of a fight is:
+  const raidAttack=n=>RAID.order[n%RAID.order.length],raidWait=(left,hp)=>left<hp/2?RAID.rage:RAID.every,raidSlam=s=>Math.round(maxHp(s)*RAID.slam);
+  // the class as this device knows it. C: what the Sheet sent, {sum, who:{number:[[damage to each boss],[fights at each boss],all fights]}};
+  // my: this student's own fights, which may be ahead of the Sheet
+  function raidClass(C,me,my){
+    const who={};for(const k in C.who)who[k]=[C.who[k][0].slice(),C.who[k][1].slice(),C.who[k][2]||0];let sum=C.sum||0;if(!my)return{sum,who};
+    const w=who[me]||(who[me]=[[],[],0]),had=w[0].reduce((a,x)=>a+(x||0),0),more=my.dmg-had;if(more>0){raidAdd(w,sum,more,my.fights);sum+=more}if(!(had+Math.max(0,more)))delete who[me];return{sum,who}}
+  // puts new damage in a student's row w, when the class had done sum: which bosses took it, and the new fights (fights: all of them now).
+  // A fight that finished a boss and went on to the next counts at both. The Sheet does the same (sheet/Code.gs, raidAdd)
+  function raidAdd(w,sum,more,fights){let f=Math.max(0,fights-w[2]);for(const[n,k]of raidSplit(sum,more)){while(w[0].length<=n){w[0].push(0);w[1].push(0)}w[0][n]+=k;w[1][n]+=f||(!w[1][n]&&fights?1:0);f=0}w[2]=Math.max(w[2],fights)}
+  // the damage chart of boss n: the most first; equal = the same place. part: the share of all the damage to it
+  function raidChart(C,n){const l=Object.keys(C.who).map(k=>({num:k,dmg:C.who[k][0][n]||0,fights:C.who[k][1][n]||0})).filter(r=>r.dmg>0).sort((a,b)=>b.dmg-a.dmg||a.num-b.num),all=l.reduce((a,r)=>a+r.dmg,0);let place=0;
+    l.forEach((r,i)=>{if(!i||l[i-1].dmg>r.dmg)place=i+1;r.place=place;r.part=r.dmg/all});return l}
+  // when a boss falls: gold for everybody who fought it, shared out by how many fights each had, and a prize for whoever did the most damage.
+  // The gold is counted in monsters' worth at each student's own stage, so it is worth the same to a beginner and to stage 80: RAID.pool of
+  // them for a student with as many fights as the average, twice that for twice the fights. A later boss pays RAID.more more each.
+  function raidShare(s,C,n,me){const l=raidChart(C,n),my=l.find(r=>r.num===String(me));if(!my||!my.fights)return null;const fights=l.reduce((a,r)=>a+r.fights,0),people=l.filter(r=>r.fights>0).length,won=my.place===1;
+    return{n,kind:RAID.bosses[n%RAID.bosses.length],mine:my.fights,fights,part:my.fights/fights,place:my.place,won,gold:Math.round(monsterGold(Math.max(s.top,s.stage))*(RAID.pool+RAID.more*n)*people*my.fights/fights)}}
+  const PRIZE={mammoth:'weapon:rivertusk',gasha:'hat:foxfireskull',titan:'back:driftstones',orochi:'weapon:serpentblade',lexicon:'back:wordwings'};
+  // the fallen bosses this student has not been paid for yet, and paying for them. A prize won before pays gold instead
+  const raidDue=(s,C,me)=>{const out=[];for(let n=0;n<raidAt(C.sum).n;n++)if(!(n in s.boss.got)){const d=raidShare(s,C,n,me);if(d)out.push(d)}return out};
+  function raidTake(s,C,me){return raidDue(s,C,me).map(d=>{const id=PRIZE[d.kind],more=d.won&&s.own.includes(id)?Math.round(monsterGold(Math.max(s.top,s.stage))*RAID.again):0;s.boss.got[d.n]=d.gold+more;s.gold+=d.gold+more;if(d.won&&!more)s.own.push(id);return{...d,gold:d.gold+more,prize:d.won&&!more?id:null}})}
 
   // what one answer changes; returns what to celebrate
   /* a practice day: DAY_RIGHT right answers on one day (the day the quests belong to, set by the page) */
@@ -248,6 +281,6 @@ const PracticeCore=(()=>{
   const questPay=(s,k)=>Math.round(monsterGold(s.stage)*(k==='chest'?CHEST:QUESTS[k].pay));
   // big numbers in few letters, never more than there is: 9999, 12.3k, 148k, 1.2m, then b (thousand million), t, q and s
   const short=n=>{if(n<1e4)return String(Math.round(n));let i=0;while(n>=1e3&&i<6){n/=1e3;i++}return(n<100?Math.floor(n*10+1e-6)/10:Math.floor(n))+' kmbtqs'[i]};
-  const api={short,GOLD_DAYS,GOLDEN_GAIN,dayOf,checks,isGolden,golden,checkDay,checkDue,allMastered,pickOld,WINTER_FROM,iceFor,nextIce,PERKS,perkLv,perk,perkFull,perkCost,buyPerk,newWinter,skillAt,perStage,bossLife,lucky,ROAD,VISIT_RIGHT,VISIT_ICE,VISIT_SHARE,visitors,visitDue,visitHp,visitWon,raidPay,raidHits,RAID,raidAt,raidMine,raidOpen,questFix,DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,STAR_AT,stars,rights,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
+  const api={short,GOLD_DAYS,GOLDEN_GAIN,dayOf,checks,isGolden,golden,checkDay,checkDue,allMastered,pickOld,WINTER_FROM,iceFor,nextIce,PERKS,perkLv,perk,perkFull,perkCost,buyPerk,newWinter,skillAt,perStage,bossLife,lucky,ROAD,VISIT_RIGHT,VISIT_ICE,VISIT_SHARE,visitors,visitDue,visitHp,visitWon,RAID,PRIZE,raidHp,raidFrom,raidAt,raidSplit,raidPower,raidBig,raidPay,raidSum,raidAdd,raidDay,raidBegin,raidAttack,raidWait,raidSlam,raidClass,raidChart,raidShare,raidDue,raidTake,questFix,DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,STAR_AT,stars,rights,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
 })();
 if(typeof module!=='undefined')module.exports=PracticeCore;
