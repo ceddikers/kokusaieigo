@@ -32,10 +32,11 @@ ok('the daily quiz pays into practice once a day: more for a high score, more fo
   const c=P.quizReward(s,'2026-12-27',15,15,9);assert.equal(c.gold,g*48);assert.equal(P.quizReward(P.fresh(),'2026-12-25',0,15,1).gold,0);assert.equal(s.double,20);
   assert.deepEqual(P.merge(s,P.load({asked:-1,paid:['2026-12-30']})).paid.sort(),['2026-12-25','2026-12-26','2026-12-27','2026-12-30']);assert.deepEqual(P.load({}).paid,[]);
   const Q=require('../js/quiz-core.js'),done=new Set(['2026-12-25','2026-12-27','2026-12-28']);assert.deepEqual(['2026-12-28','2026-12-26','2026-12-24','2027-01-08'].map(d=>Q.streak(d,x=>done.has(x))),[2,0,0,0])});
-ok('the shop sells a piece once, for monsters\' worth at the student\'s stage',()=>{
-  assert.equal(P.shopPrice(25,1),150);assert.equal(P.shopPrice(25,50),48000);assert.equal(P.shopPrice(10,1),60);
-  const s=P.fresh();s.stage=20;s.gold=1000;assert.equal(P.buyWear(s,'hat:santa',30),0);assert.deepEqual(s.own,[]);
-  s.gold=5000;const c=P.buyWear(s,'hat:santa',30);assert.equal(c,P.shopPrice(30,20));assert.equal(s.gold,5000-c);assert.deepEqual(s.own,['hat:santa']);assert.equal(P.buyWear(s,'hat:santa',30),0);
+ok('the shop sells a piece once, at a locked price that is the same at every stage',()=>{
+  assert.deepEqual([10,30,50,100,500].map(n=>P.shopPrice(n)),[60,430,1100,3800,69000]);
+  for(const st of[1,20,95]){const v=P.fresh();v.stage=st;v.gold=1e6;assert.equal(P.buyWear(v,'outfit:idol',50),1100)}
+  const s=P.fresh();s.stage=20;s.gold=400;assert.equal(P.buyWear(s,'hat:santa',30),0);assert.deepEqual(s.own,[]);
+  s.gold=5000;const c=P.buyWear(s,'hat:santa',30);assert.equal(c,P.shopPrice(30));assert.equal(s.gold,5000-c);assert.deepEqual(s.own,['hat:santa']);assert.equal(P.buyWear(s,'hat:santa',30),0);
   // bought on one device, then more practice on another: the item stays and so does the spending
   {const a=P.fresh();a.asked=10;a.gold=5000;P.buyWear(a,'pet:seal',10);const b=P.fresh();b.asked=30;b.gold=5000+400;const m=P.merge(a,b);
    assert.deepEqual(m.own,['pet:seal']);assert.equal(m.gold,5400-a.spent);assert.equal(P.merge(m,a).gold,m.gold);assert.equal(P.merge(m,m).gold,m.gold)}

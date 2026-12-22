@@ -1,7 +1,7 @@
 'use strict';
 // Everybody has a small room of their own, behind the door in the square. Things for it cost gold from practice, priced like the
-// clothes shop: monsters' worth at the student's stage (PracticeCore.shopPrice). Others can come in and look. A room is only one choice for each place: {wall:'wood',floor:'boards',...}.
-const HOME_SLOTS=[ // [key, name, price in monsters' worth at the student's stage]; the first of each is free. New pieces are drawn in js/room/.
+// clothes shop: locked prices, the same for everyone (PracticeCore.shopPrice). Others can come in and look. A room is only one choice for each place: {wall:'wood',floor:'boards',...}.
+const HOME_SLOTS=[ // [key, name, size, which PracticeCore.shopPrice turns into a price]; the first of each is free. New pieces are drawn in js/room/.
   {key:'wall',name:['Wall','かべ'],items:[['wood',['Wooden wall','木のかべ']],['sky',['Blue stripes','青いしま'],8],['night',['Starry night','星空'],12],['rose',['Red check','赤いチェック'],12],
     ['brick',['Brick wall','レンガのかべ'],15],['sakura',['Cherry blossoms','桜'],20],['waves',['Wave pattern','青海波'],20],['aurora',['Aurora','オーロラ'],30]]},
   {key:'floor',name:['Floor','ゆか'],items:[['boards',['Boards','板']],['tatami',['Tatami','たたみ'],8],['tiles',['Ice tiles','氷のタイル'],12],['plum',['Soft carpet','ふかふかじゅうたん'],12],
@@ -44,10 +44,10 @@ const HomeCore=(()=>{
     return out;
   }
   const worth=k=>{for(const s of HOME_SLOTS)for(const i of s.items)if(i[0]===k)return i[2]||0;return null};
-  const price=(k,stage=1)=>{const w=worth(k);return!w?0:typeof PracticeCore!=='undefined'?PracticeCore.shopPrice(w,stage):w*6};
+  const price=k=>{const w=worth(k);return!w?0:typeof PracticeCore!=='undefined'?PracticeCore.shopPrice(w):w*6};
   const has=(h,k)=>free(k)||h.own.includes(k);
   // purse: {gold(), spend(n), earn(n)}. h: {own:[...],use:{...}}
-  function buy(h,k,purse,stage=1){const c=price(k,stage);if(has(h,k)||worth(k)==null||purse.gold()<c)return false;purse.spend(c);h.own.push(k);return true}
+  function buy(h,k,purse){const c=price(k);if(has(h,k)||worth(k)==null||purse.gold()<c)return false;purse.spend(c);h.own.push(k);return true}
   return{first,free,tidy,price,has,buy,slotOf,onWall,placeable,SPOT,PLACE,SURF,MAX_PUT,fresh:()=>({own:[],use:first()})};
 })();
 
@@ -157,17 +157,17 @@ const Home=(()=>{
             wall?false:button('plain hm-flip',t('flip'),()=>{const p=P();p[3]=-p[3];save();play('tick')}),button('plain hm-away'+(wall?' hm-wide':''),t('away'),()=>{use.put=use.put.filter(q=>q[0]!==sel);sel=null;save();play('tick');panel()})),
           button('main hm-done',t('done'),()=>{sel=null;panel()}))}
       sel=null;
-      const s=HOME_SLOTS[slot],step=d=>()=>{trying=null;turn(d);panel()},h=home.data,st=home.stage?home.stage():1,c=trying?K.price(trying,st):0,[,pg]=PAGES[at];
+      const s=HOME_SLOTS[slot],step=d=>()=>{trying=null;turn(d);panel()},h=home.data,c=trying?K.price(trying):0,[,pg]=PAGES[at];
       const arrow=(d,x,l)=>{const b=button('plain sq-step',x,step(d));b.setAttribute('aria-label',l[lang]);return b},surf=K.SURF.includes(s.key);
       const tiles=s.items.slice(pg*4,pg*4+4).map(([k,name])=>{const has=K.has(h,k),inRoom=surf?use[s.key]===k:use.put.some(p=>p[0]===k),on=trying===k||!trying&&inRoom,
-        b=button('hm-item'+(on?' on':'')+(has?'':' sale'),[thumb(s.key,k),el('span','',has?name[lang]:[icon('gold'),K.price(k,st).toLocaleString()])],()=>pick(k));b.setAttribute('aria-label',name[lang]+(inRoom?' ('+t('placed')+')':''));return b});
+        b=button('hm-item'+(on?' on':'')+(has?'':' sale'),[thumb(s.key,k),el('span','',has?name[lang]:[icon('gold'),K.price(k).toLocaleString()])],()=>pick(k));b.setAttribute('aria-label',name[lang]+(inRoom?' ('+t('placed')+')':''));return b});
       low.replaceChildren(el('div','hm-row',arrow(-1,'‹',['Previous','前へ']),el('b','sq-word',s.name[lang]+(s.items.length>4?' '+(pg+1)+'/'+Math.ceil(s.items.length/4):'')),arrow(1,'›',['Next','次へ'])),el('div','hm-items',tiles),trying?el('div','hm-acts',button('main hm-buy'+(home.purse.gold()<c?' poor':''),t('buy',{n:c.toLocaleString()}),buy)):el('div','sq-acts hm-acts',acts));
     }
     // a tap on a thing you have puts it in the room (or picks it out, if it is there); on one for sale, tries it; only the red button spends gold
     function pick(k){const s=HOME_SLOTS[slot];
       if(!K.has(home.data,k)){trying=trying===k?null:k;play('tick');return panel()}
       trying=null;if(K.SURF.includes(s.key)){use[s.key]=k;save()}else if(k==='none'){}else if(use.put.some(p=>p[0]===k))sel=k;else if(place(k))save();play('tick');panel()}
-    function buy(){if(!trying)return;const k=trying;if(!K.buy(home.data,k,home.purse,home.stage?home.stage():1)){say(t('poor'));return play('wrong')}
+    function buy(){if(!trying)return;const k=trying;if(!K.buy(home.data,k,home.purse)){say(t('poor'));return play('wrong')}
       trying=null;const q=K.slotOf(k).key;if(K.SURF.includes(q))use[q]=k;else place(k);save();play('buy');say(t('got'));self.act={k:'cheer',at:tick};panel()}
     function save(){use=K.tidy(use);if(sel&&!use.put.some(p=>p[0]===sel))sel=null;home.data.use=JSON.parse(JSON.stringify(use));home.save();if(live)live.set('home',home.data.use)}
 

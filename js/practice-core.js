@@ -119,10 +119,11 @@ const PracticeCore=(()=>{
     r.each=Math.round(g*r.times);r.extra=Math.round(g*r.bonus*r.times);r.gold=r.each*r.right+r.extra;
     s.gold+=r.gold;s.double=Math.max(s.double,r.double);s.paid=s.paid.concat([date]).slice(-30);return r}
 
-  // ---- the shop: clothes for gold. A price is monsters' worth at the student's stage, rounded to two figures,
-  // so a hat costs the same effort at stage 5 and stage 80. Pieces are kept as part:key.
-  const shopPrice=(worth,stage)=>{const g=worth*monsterGold(stage);if(g<100)return Math.max(5,Math.round(g/5)*5);const u=Math.pow(10,Math.floor(Math.log10(g))-1);return Math.round(g/u)*u};
-  function buyWear(s,id,worth){const c=shopPrice(worth,s.stage);if(s.own.includes(id)||s.gold<c)return 0;s.gold-=c;s.spent+=c;s.own.push(id);return c}
+  // ---- the shop: clothes for gold. Every price is locked: the same for everyone, at every stage, rounded to two figures.
+  // size (10 to 500, in js/unlocks.js and js/home.js) says how big a treat it is: 10 -> 60 gold, 50 -> 1,100, 100 -> 3,800, 500 -> 69,000.
+  // Even 5 minutes a day reaches the dearest by the end of the vacation. Pieces are kept as part:key.
+  const shopPrice=size=>{const g=60*Math.pow(size/10,1.8);if(g<100)return Math.max(5,Math.round(g/5)*5);const u=Math.pow(10,Math.floor(Math.log10(g))-1);return Math.round(g/u)*u};
+  function buyWear(s,id,size){const c=shopPrice(size);if(s.own.includes(id)||s.gold<c)return 0;s.gold-=c;s.spent+=c;s.own.push(id);return c}
 
   // ---- questions
   const pieces=w=>w.s.flatMap(([,m])=>m.replace(/（[^）]*）|\([^)]*\)/g,'').split(/[、，・；;\/]/)).map(x=>x.replace(/[～~\s]/g,'').replace(/^[をにがのとで]+/,'')).filter(Boolean);

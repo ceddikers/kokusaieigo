@@ -23,9 +23,9 @@ ok('rooms: things go anywhere, each once, up to a limit; old rooms keep their th
   A.deepEqual(r.put,[['sofa',96,.97,-1],['clock',0,.3,1]],'clamped, once each, only things that stand or hang');
   const many=HOME_SLOTS.flatMap(s=>s.items.map(i=>[i[0],0,.5,1]));A.equal(H.tidy({put:many}).put.length,H.MAX_PUT);
   A.deepEqual(H.tidy(H.tidy(old)),H.tidy(old),'tidy twice is the same');A(JSON.stringify(H.tidy({put:many})).length<1500,'fits the square easily')});
-ok('rooms: things cost gold once, never more than you have, priced by the stage',()=>{
+ok('rooms: things cost gold once, never more than you have, at a locked price',()=>{
   globalThis.PracticeCore=require('../js/practice-core.js');
   let gold=300;const p={gold:()=>gold,spend:n=>{gold-=n}},h=H.fresh(),all=HOME_SLOTS.flatMap(s=>s.items.map(i=>i[0]));A.equal(new Set(all).size,all.length,'every thing has its own name');
-  A.equal(H.price('fox',1),PracticeCore.shopPrice(20,1));A(H.price('fox',60)>H.price('fox',1)*100);A.equal(H.price('futon',50),0);
+  A.equal(H.price('fox'),PracticeCore.shopPrice(20));A.equal(H.price('futon'),0);
   A(H.buy(h,'fox',p));A(!H.buy(h,'fox',p));A(!H.buy(h,'futon',p));A(!H.buy(h,'gun',p));H.buy(h,'bed',p);A(!H.buy(h,'castle',p));A(gold>=0);
-  gold=1e12;for(const k of all)H.buy(h,k,p,20);A.equal(h.own.length,HOME_SLOTS.reduce((n,s)=>n+s.items.length-1,0));console.log('    everything together at stage 20 costs '+(1e12-gold).toLocaleString()+' gold')});
+  gold=1e12;for(const k of all)H.buy(h,k,p);A.equal(h.own.length,HOME_SLOTS.reduce((n,s)=>n+s.items.length-1,0));console.log('    everything together costs '+(1e12-gold).toLocaleString()+' gold')});

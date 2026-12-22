@@ -396,8 +396,8 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 
 ## 12/16: the shop, and gold for each right answer
 - **Shop (pink button above Square on the home screen; locked until today's quiz is done, like the others):** clothes, hats, glasses,
-  back pieces and weapons. Tap to try on; only the big button spends gold, and a bought piece is worn at once. A price is monsters' worth
-  of gold at the student's stage (`shopPrice` in `js/practice-core.js`), so a piece costs the same effort at stage 5 and stage 80.
+  back pieces and weapons. Tap to try on; only the big button spends gold, and a bought piece is worn at once. Prices are locked
+  since 12/22 (`shopPrice` in `js/practice-core.js`; see "12/22: locked shop prices").
   Gold is the same purse as practice upgrades. Bought pieces are kept in the practice save as `own` (`hat:santa`, ...) and follow the student.
 - **What is where:** "My look" shows what the student has (the free start pieces, earned pieces, bought pieces) and, locked, the pieces
   studying earns (quizzes, mastered words, ice foxes) with how to get them. The shop sells everything else, and a shop piece shows in
@@ -418,7 +418,7 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
   New: walls brick, cherry blossoms, wave pattern, aurora; floors parquet, checkerboard, lawn, galaxy; rugs heart, moon, flower,
   rainbow; corner beanbag, sofa, hammock, castle bed; lights paper lantern, mushroom lamp, lava lamp, neon star; decorations
   Christmas tree, aquarium, piano, arcade game; on the wall hanging scroll, monster poster, mirror, world map; friends mochi, seal pup,
-  daruma, puffin. Drawn in `js/room/` (see `js/room-more.js`); prices are monsters' worth at the student's stage, like the clothes shop.
+  daruma, puffin. Drawn in `js/room/` (see `js/room-more.js`); prices are locked, like the clothes shop's.
 - **Try-out page:** `tools/square.html?local=1` now has everything (pets, new clothes, areas 2–3). `node tools/room-shot.js OUT.png
   "wall:brick,decor:piano"` takes a picture of a room with those things; `node tools/room-shot.js OUT.png "" seal` the square with a pet.
 - **Design your own room:** wall, floor and rug are chosen as before; everything else (beds, lights, decorations, wall pictures,
@@ -575,3 +575,11 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - tools/audit.js: `PORT=5191` picks the server; `PART=0/3` runs a third of the screens, so parts can run side by side.
 - After a wrong answer the right meaning has a line of its own (it was squeezed and cut off). Words with very many meanings (last,
   charge, strike, rest) were cut off on small phones and upright tablets; they now run together (`.dense`) so all of them show.
+
+## 12/22: locked shop prices
+- Clothes, pets and room things used to cost "monsters' worth" at the student's stage. Later monsters take far longer to beat (about
+  100 on day 1, 15 a day by day 14 for 20 minutes a day), so the shop slipped out of reach. Now each price is fixed for everyone:
+  60 gold for the smallest, 1,100 for the idol costume, 3,800 for the sea angel, 20,000 to 69,000 for super rare.
+- In the simulation with half the gold saved, the dearest piece (69,000) comes on about day 5 (20 min a day, 80% right), day 11
+  (10 min, 60%) or day 17 (5 min, 60%). The keenest students can own the whole shop after about a week.
+- At low stages the bigger pieces cost more than they did: the idol costume is cheaper from stage 12, the dearest piece from stage 28. Upgrades, passives and helpers are unchanged.

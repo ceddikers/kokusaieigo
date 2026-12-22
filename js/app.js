@@ -244,7 +244,7 @@
     let look=myLook(),page=null,cap=8;const me=heroCanvas(look,'big-hero'),tabs=el('div','tabs'),grid=el('div','grid'),act=el('div','shop-act'),purse=el('b','');
     const coins=el('span','coins shop-gold',icon('gold'),purse),note=el('p','shop-note');
     const got=()=>progress(),items=part=>UNLOCKS.filter(u=>u.part===part&&u.by[0]==='gold').sort((a,b)=>a.by[1]-b.by[1]); // pieces earned by studying are in My look
-    const has=u=>teacher()||!lockOn(u.part,u.key,got()),price=u=>PracticeCore.shopPrice(u.by[1],load().stage),fmt=n=>n.toLocaleString();
+    const has=u=>teacher()||!lockOn(u.part,u.key,got()),price=u=>PracticeCore.shopPrice(u.by[1]),fmt=n=>n.toLocaleString();
     const cells=()=>{const g=getComputedStyle(grid),rh=parseFloat(g.gridAutoRows),gap=parseFloat(g.rowGap)||0,h=grid.clientHeight;return h&&rh?Math.max(2,Math.floor((h+gap+1)/(rh+gap)))*4:cap};
     const wearing=u=>look[u.part]===u.key;
     function fill(){
@@ -347,7 +347,7 @@
     const box=el('div','sq-host'),load=()=>PracticeCore.load(Store.get('prac.'+n)),put=f=>{const v=load();f(v);v.at=Date.now();Store.set('prac.'+n,v);Practice.reset()};
     const keep=o=>put(v=>{v.sq={...v.sq,...o,at:Date.now()}}),first=load().sq;
     const room={data:{own:Array.isArray(first.own)?first.own.slice():[],use:HomeCore.tidy(first.use)},save(){keep({own:room.data.own.slice(),use:{...room.data.use}})},
-      stage:()=>load().stage,purse:{gold:()=>load().gold,spend:x=>put(v=>{const c=Math.min(v.gold,x);v.gold-=c;v.spent+=c}),earn:x=>put(v=>{v.gold+=x})}};
+      purse:{gold:()=>load().gold,spend:x=>put(v=>{const c=Math.min(v.gold,x);v.gold-=c;v.spent+=c}),earn:x=>put(v=>{v.gold+=x})}};
     // the words of the student's next quiz, the same as practice
     const[lo,hi]=rangeOf(n,now().date),pool=WORDS.filter(w=>w.n>=lo&&w.n<=hi);
     const me=()=>{const v=load();return{id:'me',look:myLook(),nick:v.sq.nick,words:PracticeCore.mastered(v),stage:v.stage}};

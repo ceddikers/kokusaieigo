@@ -1,7 +1,7 @@
 'use strict';
 // Gear to earn by studying, or to buy in the shop with practice gold. Never real money, never a random draw.
 // by: quizzes = daily quizzes done, words = words mastered, stage = stage reached, beat = monsters of one kind beaten,
-// gold = sold in the shop for that many monsters' worth of gold at the student's stage (PracticeCore.shopPrice)
+// gold = sold in the shop; the number is its size, which PracticeCore.shopPrice turns into a locked price
 const UNLOCKS=[
   {part:'hat',key:'beanie',name:['Snow beanie','スノーニット帽'],by:['quizzes',3]},
   {part:'hat',key:'holly',name:['Holiday hat','ホリデーハット'],by:['quizzes',7]},
