@@ -88,7 +88,7 @@ function check(){
     await fresh('1101',{quiz:{id:'1101-x',hour:9,qs:quiz,ans:answers.slice(0,8),started:new Date().toISOString()}});await shot('quiz-blank',()=>open('question',DAY));
     await page.locator('.choice').first().click().catch(()=>{});await shot('quiz-blank-picked',async()=>{},200);
     const done={id:'1101-x',hour:9,qs:quiz,ans:answers,started:new Date().toISOString(),done:true,score:10,pay:{gold:12450,each:830,right:10,extra:0,streak:3,times:1.5,double:0,high:false,perfect:false}};
-    await fresh('1101',{quiz:done});await shot('result',()=>open('result',DAY));await shot('home',()=>open('home'));
+    await fresh('1101',{quiz:done});await shot('result',()=>open('result',DAY));await shot('result-word',async()=>{await open('result',DAY);await page.evaluate(()=>document.querySelector('.ans').click())});await shot('home',()=>open('home'));
     await shot('settings',async()=>{await open('home');await page.waitForTimeout(900);await page.locator('header .gear').click()});
     await fresh('1101',{quiz:done});
     for(const tab of['style','hair','skin','eyes','shape','outfit','tint','hat','face','weapon','back','pet'])await shot('look-'+tab,()=>open('creator',{style:'ponytail',hair:'pink',outfit:'wizard',hat:'crown',weapon:'ice',back:'wings'},tab),900);

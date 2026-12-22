@@ -583,3 +583,12 @@ GitHub works. The game goes in a public GitHub repository with GitHub Pages turn
 - In the simulation with half the gold saved, the dearest piece (69,000) comes on about day 5 (20 min a day, 80% right), day 11
   (10 min, 60%) or day 17 (5 min, 60%). The keenest students can own the whole shop after about a week.
 - At low stages the bigger pieces cost more than they did: the idol costume is cheaper from stage 12, the dearest piece from stage 28. Upgrades, passives and helpers are unchanged.
+
+## 12/22: all 15 answers, and past quizzes
+- The result page lists all 15 words with ✗ or ✓, missed ones first (`answers` in js/app.js). A tap opens a word: the student's answer,
+  its meanings and its sentence. Computers show the list and the word side by side; phones show one, with "All words" to go back.
+- On the home screen a finished quiz day is a button that opens that day's answers. Until today's quiz is done the days stay locked like
+  everything else. A line above the days says "Tap for answers" until the first time one is opened (`sawdays.<number>`).
+- Answers are kept only on the device that took the quiz: the Sheet sends back which days are finished, never scores (they are for the
+  teacher). A day taken on another device says so when tapped.
+- On short phones the page right after a quiz shows only the gold line, not the lines explaining it, so all 15 words fit.

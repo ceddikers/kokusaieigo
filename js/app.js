@@ -293,9 +293,15 @@
     else{msg='about';go=big('scroll',t(q?'cont':'start'),t('short'),()=>q?show(question,date):show(ready))}
     // on a phone only the week around today shows; "All days" opens the rest (a computer shows all 20 in one row)
     const at=Math.max(0,C.days.indexOf(date)>=0?C.days.indexOf(date):date>C.LAST?C.days.length-1:0),from=Math.max(0,Math.min(at-3,C.days.length-7));
+    // a finished day opens its answers (once today's quiz is done, like everything else); a message takes the place of the line above the days
+    const tapped=d=>{const r=Store.quiz(num,d),[,m,dd]=d.split('-');if(r&&r.qs&&r.qs.length&&r.done&&!quizFirst(date,q)){Store.set('sawdays.'+num,1);return show(result,d)}
+      const s=root.querySelector('.ribbon'),l=s.querySelector('.dayhead small');l.textContent=t(quizFirst(date,q)?'dayLocked':'dayElse',{d:+m+'/'+ +dd});s.classList.add('says');Sound.play('tick');clearTimeout(tapped.t);tapped.t=setTimeout(()=>{s.classList.remove('says');l.textContent=dayLine()},4000)};
+    const doneOn=d=>(r=>r&&(r.done||r.fin))(Store.quiz(num,d)),dayLine=()=>!quizFirst(date,q)&&!Store.get('sawdays.'+num)&&C.days.some(d=>(r=>r&&r.done&&r.qs&&r.qs.length)(Store.quiz(num,d)))?t('dayTap'):t('daysDone',{n:C.days.filter(doneOn).length,m:C.days.length});
     const strip=!two&&el('div','days',C.days.map((d,i)=>{
       const r=Store.quiz(num,d),[,m,dd]=d.split('-');
-      return el('div','day'+(i<from||i>=from+7?' far':'')+(d===date?' now':'')+(r&&(r.done||r.fin)?' done':'')+(d===C.FIRST||+dd===1?' month':''),el('span','',el('i','',+m+'/'),+dd),el('b','',r&&(r.done||r.fin)?[Scene.star(true,''),el('span','',r.done?r.score:'')]:r?'…':''));
+      const kids=[el('span','',el('i','',+m+'/'),+dd),el('b','',r&&(r.done||r.fin)?[Scene.star(true,''),el('span','',r.done?r.score:'')]:r?'…':'')];
+      const cls='day'+(i<from||i>=from+7?' far':'')+(d===date?' now':'')+(r&&(r.done||r.fin)?' done':'')+(d===C.FIRST||+dd===1?' month':'');
+      if(!doneOn(d))return el('div',cls,...kids);const b=button(cls,kids,()=>tapped(d));b.setAttribute('aria-label',t('quizOf',{d:+m+'/'+ +dd}));return b;
     }));
     const me=heroCanvas(myLook(),'big-hero',cheer===true&&'victory');if(cheer===true)view=()=>home();
     const ps=myPrac(),was=JSON.stringify(ps.quest),Q=questFor(ps,date);if(q&&(q.done||q.fin))PracticeCore.questAdd(ps,'quiz'); // a quiz finished on another device counts too
@@ -316,9 +322,9 @@
           mark(shut(tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()},num);show(board)})),'ranks'),
           mark(shut(tile('scroll',t('tileWords'),()=>show(book))),'words'),
           mark(shut(tile('shirt',t('tileDress'),()=>show(creator,myLook(),'style'))),'dress'))),
-      strip&&(()=>{const done=C.days.filter(d=>(r=>r&&(r.done||r.fin))(Store.quiz(num,d))).length,sec=el('section','ribbon card'),
+      strip&&(()=>{const sec=el('section','ribbon card'),
         more=button('mini more',t('allDays'),()=>{const all=sec.classList.toggle('all');more.textContent=t(all?'lessDays':'allDays')});
-        sec.append(el('div','dayhead',el('h2','',t('days')),el('small','',t('daysDone',{n:done,m:C.days.length})),more),strip);return sec})());
+        sec.append(el('div','dayhead',el('h2','',t('days')),el('small','',dayLine()),more),strip);return sec})());
   }
 
   // practice keeps to the next quiz's words (see QuizCore.practiceRange)
@@ -719,19 +725,31 @@
   }
   // a text with one number in it that can count up: the number gets its own box
   const tally=(k,v,n)=>{const[a,b]=t(k,{[v]:'\u0001'}).split('\u0001');return[a,el('span','tally',n.toLocaleString()),b]};
+  // all the quiz's words, the missed ones first, each with ✓ or ✗. A tap opens one: what was answered, its meanings and its sentence.
+  // On a computer the list and the open word are side by side; on phones the word takes the list's place, and 'All words' goes back
+  function answers(q){
+    const all=q.qs.map((c,i)=>({c,a:q.ans[i],ok:right(c,q.ans[i])})),bad=all.filter(x=>!x.ok),list=[...bad,...all.filter(x=>x.ok)];
+    const sec=el('section','card review'),pane=el('div','misses'),count=el('small','');let at=0;
+    const chips=list.map((x,k)=>{const w=word.get(x.c.n).w,b=button('ans '+(x.ok?'ok':'no'),[el('i','',x.ok?'✓':'✗'),Object.assign(el('span','',w),{lang:'en'})],()=>{open(k);sec.classList.add('word')});
+      b.style.setProperty('--n',Math.max(w.includes(' ')?11:8,...w.split(' ').map(y=>y.length)));b.setAttribute('aria-label',w+': '+t(x.ok?'ansRight':'ansWrong'));return b});
+    function open(k){
+      at=k;const{c,a,ok}=list[k],w=word.get(c.n),s=c.k==='blank'&&sent.get(c.n);chips.forEach((b,i)=>b.classList.toggle('on',i===k));count.textContent=(k+1)+' / '+list.length;
+      pane.replaceChildren(el('div','miss',Object.assign(el('h3','',w.w),{lang:'en'}),Say.button(w.w,t('hear',{x:w.w})),el('p','yours'+(ok?' ok':''),ok?t('ansRight'):t('yours',{a:c.k==='type'?a||t('none'):word.get(a).w})),meanings(w),
+        s&&el('p','en small',s.en.replace('____',w.w)),s&&el('p','ja small',s.ja)));pane.scrollTop=0;
+    }
+    open(0);sec.append(el('div','anshead',el('h2','slab-title',t('ansTitle')),bad.length>0&&el('b','no','✗ '+bad.length),el('b','ok','✓ '+(list.length-bad.length))),el('div','anslist',chips),pane,
+      el('div','review-acts',button('plain back',t('allWords'),()=>sec.classList.remove('word')),button('plain pager',[el('span','',t('nextWord')),count],()=>open((at+1)%list.length)),
+        bad.length>0&&button('plain redo',[icon('atk'),el('span','',t('ansPractise'))],()=>practise(bad.map(x=>x.c.n)))));
+    return sec;
+  }
   function result(date){
     const q=Store.quiz(num,date);if(!q||!q.qs)return home(); // a teacher reset it while it was on the screen
-    const miss=q.qs.map((c,i)=>[c,q.ans[i]]).filter(([c,a])=>!right(c,a));
+    const past=date!==now().date&&cheerFor!==q.id,[,mo,da]=date.split('-'); // an earlier day's quiz, opened from the home screen
     const sentLine=el('p','soft sent',t(!SHEET_URL?'noSheet':Store.waiting(q.id)?'saving':'saved'));if(SHEET_URL)sentLine.dataset.id=q.id;
     const stars=q.score>=12?3:q.score>=9?2:q.score>0?1:0;
-    const page=el('div','result'+(q.score===q.qs.length?' perfect':''),spot(q.score===q.qs.length?'PERFECT':q.score>=9?'CLEAR':'FIGHT',heroCanvas(myLook(),'big-hero',q.score>=9&&'victory')),el('section','card center',el('div','stars',[0,1,2].map(k=>Scene.star(k<stars,''))),pop('h1','',t(q.score===q.qs.length?'perfect':q.score>=12?'great':q.score>=9?'good':'keep')),
-        el('p','score',tally('score','s',q.score)),q.pay&&paid(q.pay,date,q.late),sentLine),
-      miss.length>0&&el('section','card review',pop('h2','slab-title',t('missed')),el('div','misses',miss.map(([c,a],k)=>{
-        const w=word.get(c.n),s=c.k==='blank'&&sent.get(c.n);
-        return el('div',k?'miss':'miss at',Object.assign(el('h3','',w.w),{lang:'en'}),Say.button(w.w,t('hear',{x:w.w})),el('p','yours',t('yours',{a:c.k==='type'?a||t('none'):word.get(a).w})),meanings(w),
-          s&&el('p','en small',s.en.replace('____',w.w)),s&&el('p','ja small',s.ja));
-      })),el('div','review-acts',miss.length>1&&button('plain pager',[el('span','',t('nextWord')),el('small','','1 / '+miss.length)],e=>{const l=[...root.querySelectorAll('.miss')],k=(l.findIndex(x=>x.classList.contains('at'))+1)%l.length;l.forEach((x,i)=>x.classList.toggle('at',i===k));e.currentTarget.lastChild.textContent=(k+1)+' / '+l.length}),
-        button('plain redo',[icon('atk'),el('span','',t('practiseThem'))],()=>practise(miss.map(([c])=>c.n))))),button('main',t('practice'),practise),button('plain',t('home'),()=>show(home)));
+    const page=el('div','result'+(q.score===q.qs.length?' perfect':''),spot(q.score===q.qs.length?'PERFECT':q.score>=9?'CLEAR':'FIGHT',heroCanvas(myLook(),'big-hero',q.score>=9&&'victory')),el('section','card center',el('div','stars',[0,1,2].map(k=>Scene.star(k<stars,''))),pop('h1','',past?t('quizOf',{d:+mo+'/'+ +da}):t(q.score===q.qs.length?'perfect':q.score>=12?'great':q.score>=9?'good':'keep')),
+        el('p','score',tally('score','s',q.score)),!past&&q.pay&&paid(q.pay,date,q.late),(!past||SHEET_URL&&Store.waiting(q.id))&&sentLine),
+      answers(q),button('main',t('practice'),practise),button('plain',t('home'),()=>show(home)));
     if(cheerFor===q.id){cheerFor='';celebrate(q,page,stars)}return page;
   }
 
