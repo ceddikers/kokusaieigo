@@ -839,3 +839,16 @@ html:not(.land) .evolve .shop-grid{height:6.5rem}
 @supports not (width:1cqw){.creator .big-hero{max-width:100%;object-fit:contain;object-position:50% 100%}} /* old iPads: a wide piece is drawn a little smaller instead */
 .lock-btn{font-size:1.12rem!important}.lock-btn .icon{width:1.4rem;height:1.4rem}
 .shop-note.two{min-height:2.8em;display:grid;align-content:center}.shop-note.two br{display:none}.petdo{color:#ffe27a}.creator .petnote{min-height:2.6em;line-height:1.3;display:grid;align-content:center;font-weight:700;color:#ffe27a}.creator .petnote[hidden]{display:none}.petrow b{color:var(--gold)}
+/* the ranking with big numbers: your own row and the first three keep 1000 words and stage 234 inside */
+.me-row{gap:.4rem;padding-left:.7rem;padding-right:.75rem}.me-row>*{flex:none;white-space:nowrap}.me-row .words{font-size:1rem}
+:root:not(.land) .me-row{gap:.3rem;padding-left:.6rem;padding-right:.6rem}:root:not(.land) .me-row .more{font-size:.84rem}:root:not(.land) .me-row .tagged{font-size:.84rem}
+.block .words{white-space:nowrap}.block .words small{font-size:.76rem;margin-left:.12rem}
+.land:not(.squat) .me-row{gap:.3rem;padding-left:.6rem;padding-right:.6rem}.land:not(.squat) .me-row :is(.tagged,.more,.extra){font-size:.8rem}
+.squat .creator .tab{line-height:1}
+.makeup span{word-break:keep-all} /* 小テスト stays whole */
+.squat .shop-grid{grid-auto-rows:minmax(0,7rem)!important} /* a phone on its side has room for bigger pictures */
+.teach .as-pair .plain{display:flex;align-items:center;justify-content:center;gap:.45rem}.teach .as-pair .icon{flex:none;width:1.5rem;height:1.5rem}
+.classes .groups .group,.roll .groups .group{justify-content:center;padding-top:.15rem} /* teacher screens: labels in the middle of their buttons */
+.busy .tg-time{left:5.6rem}
+@media (max-height:720px) and (orientation:portrait){.quests .questlist{gap:.28rem;margin:.25rem 0}.quests .questlist li{padding:.28rem .6rem}.quests .card{gap:.3rem}} /* all four quests fit on a small phone */
+.wear-shop:not(:has(.evo-steps)) .shop-note{min-height:2.8em;display:grid;align-content:center} /* always room for two lines, so the shop never shifts when a tab or a world is opened */

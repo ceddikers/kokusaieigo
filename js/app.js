@@ -21,7 +21,7 @@
   // words, never inside one (Japanese too). --n is the widest word, in letters' widths (css .pick .name).
   // A long katakana word gets one invisible break point (U+200B) near its middle, where a line never starts with ー or a
   // small kana: ピコピコ|ハンマー, キャンディ|ケイン. It only breaks there if it does not fit.
-  const KANA_SPLIT={キャンディケイン:5,ネオンバイザー:3,ギャラクシースーツ:6,ネオンストリート:3,シロフクロウ:2,カチューシャ:0,カーディガン:0}; // where the middle guess is wrong (0: never split)
+  const KANA_SPLIT={キャンディケイン:5,ネオンバイザー:3,ギャラクシースーツ:6,ネオンストリート:3,シロフクロウ:2,カチューシャ:0,カーディガン:0,チョコスティック:3}; // where the middle guess is wrong (0: never split)
   const kanaBreak=text=>text.replace(/[ァ-ヺー]{6,}/g,run=>{if(run in KANA_SPLIT){const i=KANA_SPLIT[run];return i?run.slice(0,i)+'\u200b'+run.slice(i):run}const a=[...run],mid=Math.ceil(a.length/2),ok=i=>i>1&&i<a.length-1&&!/[ーァィゥェォッャュョヮヵヶ]/.test(a[i]);
     let at=0;for(let d=0;d<a.length&&!at;d++)at=ok(mid-d)?mid-d:ok(mid+d)?mid+d:0;return at?a.slice(0,at).join('')+'\u200b'+a.slice(at).join(''):run});
   // A Japanese name also gets break points after の and where kana meet kanji or katakana: アザラシの|赤ちゃん, ちび|雪だるま, うさぎ|パジャマ

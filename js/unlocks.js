@@ -166,13 +166,13 @@ const UNLOCKS=[
   {part:'outfit',key:'racer',name:['Racing suit','レーシングスーツ'],by:['gold',120],fresh:1},
   {part:'outfit',key:'steampunk',name:['Steampunk inventor','スチームパンク発明家'],by:['gold',150],fresh:1},
   {part:'outfit',key:'vampire',name:['Vampire noble','ヴァンパイア貴族'],by:['gold',180],fresh:1},
-  {part:'outfit',key:'cakedress',name:['Strawberry cake dress','いちごケーキドレス'],by:['gold',200],fresh:1},
+  {part:'outfit',key:'cakedress',name:['Strawberry cake dress','ケーキドレス'],by:['gold',200],fresh:1},
   {part:'outfit',key:'phantom',name:['Phantom thief','怪盗'],by:['gold',240],fresh:1},
   {part:'outfit',key:'liondance',name:['Lion dancer','獅子舞'],by:['gold',280],fresh:1},
   {part:'outfit',key:'coral',name:['Coral sea royal','サンゴの海の王族'],by:['gold',360],rare:1,fresh:1},
   {part:'outfit',key:'robosuit',name:['Robot suit','ロボットスーツ'],by:['gold',480],rare:1,fresh:1},
   {part:'outfit',key:'stormgod',name:['Storm god','雷神'],by:['gold',700],rare:1,fresh:1},
-  {part:'outfit',key:'dragonarmor',name:['Black dragon armour','黒竜のよろい'],by:['gold',1200],rare:1,fresh:1},
+  {part:'outfit',key:'dragonarmor',name:['Dragon armour','黒竜のよろい'],by:['gold',1200],rare:1,fresh:1},
   {part:'hat',key:'propeller',name:['Propeller cap','プロペラ帽'],by:['gold',100],fresh:1},
   {part:'hat',key:'mushroom',name:['Mushroom cap','きのこ帽'],by:['gold',110],fresh:1},
   {part:'hat',key:'shortcake',name:['Shortcake hat','ショートケーキ帽'],by:['gold',130],fresh:1},
@@ -205,7 +205,7 @@ const UNLOCKS=[
   {part:'back',key:'seraph',name:['Six golden wings','六枚の黄金の翼'],by:['gold',1200],rare:1,fresh:1},
   {part:'weapon',key:'fryingpan',name:['Frying pan','フライパン'],by:['gold',90],fresh:1},
   {part:'weapon',key:'harisen',name:['Paper fan','ハリセン'],by:['gold',100],fresh:1},
-  {part:'weapon',key:'chocostick',name:['Giant choco stick','巨大チョコスティック'],by:['gold',120],fresh:1},
+  {part:'weapon',key:'chocostick',name:['Giant choco stick','チョコスティック'],by:['gold',120],fresh:1},
   {part:'weapon',key:'tuna',name:['Whole tuna','まぐろ一本'],by:['gold',150],fresh:1},
   {part:'weapon',key:'micstand',name:['Microphone stand','マイクスタンド'],by:['gold',170],fresh:1},
   {part:'weapon',key:'trident',name:['Sea trident','海のトライデント'],by:['gold',220],fresh:1},
@@ -241,8 +241,8 @@ const WORLDS=[
   // (its costume, pet and room things) can be bought; it can be looked at and tried on before. Each is drawn in files of its own: js/wear/set-KEY.js, js/pets/set-KEY.js, js/room/set-KEY.js
   {key:'dream',winter:1,name:['Dreamland','ゆめの国'],wear:[['outfit','dreampajama',['Starry pyjamas','星空パジャマ'],600],['hat','sleepysheep',['Sleeping sheep','すやすや羊'],460],['face','dreamymask',['Moon sleep mask','お月さまアイマスク'],320],['back','moonpillow',['Moon and pillow cloud','月とまくらの雲'],560],['weapon','dreamwand',['Lullaby wand','子守歌の杖'],500],['pet','baku',['Dream-eating baku','夢を食べるバク'],640]]},
   {key:'circus',winter:1,name:['Midnight circus','真夜中のサーカス'],wear:[['outfit','ringmaster',['Ringmaster','サーカス団長'],760],['hat','bigtop',['Big top tent','サーカステント'],620],['face','clownface',['Clown make-up','ピエロメイク'],420],['back','ferriswheel',['Ferris wheel','観覧車'],780],['weapon','firehoop',['Hoop of fire','炎の輪'],640],['pet','ballelephant',['Balancing elephant','玉乗り子ゾウ'],700]]},
-  {key:'garden',winter:2,name:['The glass garden','ガラスの温室'],wear:[['outfit','rosearmor',['Rose knight','バラの騎士'],820],['hat','terrarium',['Terrarium','テラリウム'],640],['face','petalcheeks',['Flower freckles','花のそばかす'],440],['back','butterflyhouse',['Butterfly house','チョウの温室'],760],['weapon','gardenshears',['Giant shears','巨大な剪定ばさみ'],680],['pet','bumblebee',['Fat bumblebee','まんまるマルハナバチ'],700]]},
-  {key:'matsuri',winter:3,name:['Festival night','夜祭り'],wear:[['outfit','matsurihero',['Festival hero','祭りの主役'],900],['hat','fireworkhat',['Firework','頭の打ち上げ花火'],740],['face','goldfishpaint',['Goldfish face paint','金魚のフェイスペイント'],500],['back','nebutafloat',['Lantern warrior float','ねぶたの山車'],960],['weapon','matoi',['Fire brigade standard','まとい'],780],['pet','skygoldfish',['Flying goldfish','空飛ぶ金魚'],780]]},
+  {key:'garden',winter:2,name:['The glass garden','ガラスの温室'],wear:[['outfit','rosearmor',['Rose knight','バラの騎士'],820],['hat','terrarium',['Terrarium','テラリウム'],640],['face','petalcheeks',['Flower freckles','花のそばかす'],440],['back','butterflyhouse',['Butterfly house','チョウの温室'],760],['weapon','gardenshears',['Giant shears','巨大な剪定ばさみ'],680],['pet','bumblebee',['Fat bumblebee','マルハナバチ'],700]]},
+  {key:'matsuri',winter:3,name:['Festival night','夜祭り'],wear:[['outfit','matsurihero',['Festival hero','祭りの主役'],900],['hat','fireworkhat',['Firework','頭の打ち上げ花火'],740],['face','goldfishpaint',['Goldfish face paint','金魚メイク'],500],['back','nebutafloat',['Lantern warrior float','ねぶたの山車'],960],['weapon','matoi',['Fire brigade standard','まとい'],780],['pet','skygoldfish',['Flying goldfish','空飛ぶ金魚'],780]]},
   {key:'kitchen',winter:4,name:['The giant\'s kitchen','巨人の台所'],wear:[['outfit','grandchef',['Grand chef','伝説の料理長'],960],['hat','stewpot',['Bubbling pot','ぐつぐつ鍋'],800],['face','ricecheek',['Rice on the cheek','ほっぺのごはんつぶ'],550],['back','bentobox',['Giant lunch box','巨大お弁当'],1000],['weapon','firewok',['Wok of fire','炎の中華鍋'],880],['pet','chefmouse',['Chef mouse','コックねずみ'],850]]},
   {key:'cyber',winter:5,name:['Cyber Tokyo','サイバー東京'],wear:[['outfit','cyberninja',['Cyber ninja','サイバー忍者'],1050],['hat','holohalo',['Hologram crown','ホログラムの冠'],820],['face','glitchvisor',['Glitch visor','グリッチバイザー'],600],['back','dronewings',['Laser wings','レーザーの翼'],1100],['weapon','beamkatana',['Beam katana','ビーム刀'],1000],['pet','robocat',['Robot cat','ロボねこ'],900]]},
   {key:'ryugu',winter:5,name:['Dragon palace','竜宮城'],wear:[['outfit','seaprincess',['Dragon palace robes','竜宮の衣'],1550],['hat','coralcrown',['Pearl and coral crown','真珠とサンゴの冠'],1200],['face','scalecheeks',['Shimmering scales','きらめくウロコ'],850],['back','seadragon',['Sea dragon','海竜'],1650],['weapon','tidespear',['Tide spear','潮の槍'],1450],['pet','jellyfishpet',['Moon jellyfish','ミズクラゲ'],1250]]},
@@ -252,7 +252,7 @@ const WORLDS=[
   {key:'guard',winter:10,name:['Four guardians','四神'],wear:[['outfit','guardianarmor',['Guardian armour','四神のよろい'],2900],['hat','vermilionhelm',['Vermilion bird helm','朱雀のかぶと'],2400],['face','tigermarks',['White tiger marks','白虎の紋'],1600],['back','azuredragon',['Azure dragon','青龍'],3200],['weapon','guardianblade',['Blade of four winds','四神の大剣'],2800],['pet','blacktortoise',['Black tortoise','玄武'],2500]]},
 ];
 for(const w of WORLDS)for(const[part,key,name,n]of w.wear)UNLOCKS.push({part,key,name,by:['gold',n],...(n>=320?{rare:1}:{}),fresh:1,world:w.key});
-const UNLOCK_TEXT={quizzes:['{n} quizzes','小テスト{n}回'],pdays:['{n} practice days','練習{n}日'],words:['Master {n} words','{n}語をマスター'],stage:['Stage {n}','ステージ{n}'],beat:['{n} ice foxes','アイスフォックス{n}匹'],gold:['Shop','ショップ'],raid:['Class boss: 1st place','クラスボス1位'],raidtop:['Raid: top {n} in class','レイド クラス{n}位以内'],raidteam:['Raid: winning class','レイド優勝クラス']};
+const UNLOCK_TEXT={quizzes:['{n} quizzes','小テスト{n}回'],pdays:['{n} practice days','練習{n}日'],words:['Master {n} words','{n}語をマスター'],stage:['Stage {n}','ステージ{n}'],beat:['{n} ice foxes','アイスフォックス{n}匹'],gold:['Shop','ショップ'],raid:['Class boss: 1st place','クラスボス1位'],raidtop:['Raid: top {n} in class','レイド クラス{n}位以内'],raidteam:['Raid: best class','レイド優勝クラス']};
 // how many New Winters a world still asks for, or 0 when it is open. done: how many this student has done
 const needWinter=(world,done)=>{const w=WORLDS.find(w=>w.key===world);return w&&w.winter>(done||0)?w.winter:0};
 // p: {quizzes,words,stage,beat:{fox:..},own:['hat:santa',..]}. Shop pieces are kept as part:key, since a hat and an outfit can share a name
