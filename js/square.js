@@ -353,7 +353,7 @@ const Square=(()=>{
         for(let i=0;i<5;i++){const u=((tick+i*16+n*31)%80)/80,s=2+Math.round(u*4);g.globalAlpha=.55*(1-u);dot(x+17+Math.sin(u*5+n)*4+u*9,y-78-u*34,'#dbe6fa',s,s)}g.globalAlpha=1;
       }));
       // the class castle (js/castle.js) stands on the hill behind the tree; castle.now() gives {n: its step, cls: 1 to 3}, or null while the Sheet knows of none
-      if(castle){const c=castle.now();if(c)add(SQ.castle[1],()=>{const[x,y]=SQ.castle;pic(Castle.pic(c.n,c.cls,still?0:Math.floor(tick/3)%CastleArt.FRAMES),x,y,CastleArt.X,CastleArt.G)})}
+      if(castle){const c=castle.now();if(c)add(SQ.castle[1],()=>{const[x,y]=SQ.castle;if(c.n>8)pic(Castle.lights(CastleArt.W,70,still?0:tick),x,y,CastleArt.X,112);pic(Castle.pic(c.n,c.cls,still?0:Math.floor(tick/3)%CastleArt.FRAMES),x,y,CastleArt.X,CastleArt.G)})}
       add(SQ.tree[1],()=>{
         const[x,y]=SQ.tree,f=see(x,y,50,130);pic(A.tree,x,y,62,128,f);g.globalAlpha=f;
         SquareArt.BULBS.forEach(([a,b,c],i)=>{const on=still||(Math.floor(tick/12)+i)%4!==0;dot(x+a,y-128+b,on?BULB[c]:SquareArt.C.pine[1],3,3);if(on)dot(x+a,y-128+b,'#ffffff')});

@@ -21,8 +21,18 @@ const Castle=(()=>{
   const classes=num=>{const d=kept(num);return d&&!off?Object.keys(d.castle).sort():[]},named=c=>c[0]+'-'+c[1];
   const state=(num,s,cls)=>{const sum=sumOf(num,s,cls);return sum===null||off?null:{sum,...R.giftAt(sum)}};
 
-  const pics=new Map(),pic=(n,c,f)=>{const k=[n,c,n<7&&n>3?f%8:n>1?f%8:0,n===7?f:''].join();if(!pics.has(k)){if(pics.size>80)pics.clear();const rows=CastleArt.castle(n,c,n===7?f:n>1?f%8:0),v=document.createElement('canvas'),g=v.getContext('2d');v.width=CastleArt.W;v.height=CastleArt.H;const im=g.createImageData(v.width,v.height),px=new Uint32Array(im.data.buffer);
-    rows.forEach((r,y)=>r.forEach((h,x)=>{if(h)px[y*v.width+x]=colourNumber(h)}));g.putImageData(im,0,0);pics.set(k,v)}return pics.get(k)};
+  const pics=new Map(),painted=rows=>{const v=document.createElement('canvas'),g=v.getContext('2d');v.width=rows[0].length;v.height=rows.length;const im=g.createImageData(v.width,v.height),px=new Uint32Array(im.data.buffer);
+    rows.forEach((r,y)=>r.forEach((h,x)=>{if(h)px[y*v.width+x]=h.pop?colourNumber(h[0])&0xffffff|Math.round(h[1]*255)<<24:colourNumber(h)}));g.putImageData(im,0,0);return v};
+  // lift: how high the flying castle of step 10 is (lower in the village, where the picture ends above it)
+  const pic=(n,c,f,lift=14)=>{f=n>=7?f:n>1?f%8:0;const k=[n,c,f,n>9?lift:''].join();if(!pics.has(k)){if(pics.size>80)pics.clear();pics.set(k,painted(CastleArt.castle(n,c,f,lift)))}return pics.get(k)};
+  // from step 5 on the castle's own screen has a finer one (js/castle-grand.js): the pictures of its layers for one step and class
+  const grand=new Map();let grandOf='';
+  const layerOf=(kind,n,c,f=0)=>{if(grandOf!==n+'.'+c){grand.clear();grandOf=n+'.'+c}const k=kind+f;if(!grand.has(k)){const v=document.createElement('canvas');v.width=CastleGrand.W;v.height=CastleGrand.H;v.getContext('2d').putImageData(new ImageData(kind==='far'||kind==='body'?CastleGrand[kind](n,c):CastleGrand[kind](n,c,f),v.width,v.height),0,0);grand.set(k,v)}return grand.get(k)};
+  // the northern lights of step 9 (w by h dots) and the sea of clouds under step 10, kept while the size stays the same. k: 15 a second
+  const skies=new Map();let skySize='';
+  const kept2=(size,k,make)=>{if(size!==skySize){skies.clear();skySize=size}if(!skies.has(k))skies.set(k,painted(make()));return skies.get(k)};
+  const lights=(w,h,k)=>{const f=Math.floor(k/3)%72;return kept2(w+'x'+h,f,()=>CastleArt.aurora(w,h,f/3))};
+  const sea=(w,h,k)=>{const f=Math.floor(k/4)%24;return kept2(w+'x'+h,'s'+f,()=>{const o=Array.from({length:40},()=>Array(w).fill(null));CastleArt.clouds((x,y,c)=>{const X=x+(w>>1);if(X>=0&&X<w&&y>=0&&y<40)o[y][X]=c},-w/2-22,w/2+22,f,12,40);return o})};
   const rnd=(i,s)=>{let h=Math.imul(i+1,374761393)^Math.imul(s+7,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 
   // the screen. ui: {el,button,t,lang,num,cls,load,put,sync,done,help: the ? button, if there is one}. It lies over the shop or the village square
@@ -56,15 +66,20 @@ const Castle=(()=>{
       if(load().gold<amount)amount=0;show();sync(true,true)}
     let shown=null; // while the coins are still flying the castle stays as it was
     function paint(){
-      const box=canvas.parentNode.getBoundingClientRect();if(!box.width)return;S=Math.max(1,Math.floor(Math.min(box.width/132,box.height/116)*2)/2);const W=Math.ceil(box.width/S),H=Math.ceil(box.height/S);if(W!==w||H!==h){w=canvas.width=W;h=canvas.height=H}
-      const s=load(),A=state(num,s,cls)||{n:0},n=shown!==null&&cls===my?shown:A.n,k=still?0:tick,base=H-14,SKY=['#0a0f2c','#0e183f','#142555','#1d386f','#2c568f','#4a78b4'];
+      const box=canvas.parentNode.getBoundingClientRect();if(!box.width)return;const s=load(),A=state(num,s,cls)||{n:0},n=shown!==null&&cls===my?shown:A.n;const big=n>=CastleGrand.FROM,fine=devicePixelRatio>2.5?3:2;S=Math.max(1,Math.floor(Math.min(box.width/(big?206:132),box.height/(big?CastleGrand.ROOM[n]+22:116))*fine)/fine);const W=Math.ceil(box.width/S),H=Math.ceil(box.height/S);if(W!==w||H!==h){w=canvas.width=W;h=canvas.height=H}
+      const k=still?0:tick,base=H-(big?22:14),SKY=['#0a0f2c','#0e183f','#142555','#1d386f','#2c568f','#4a78b4'];
       for(let y=0;y<H;y++){g.fillStyle=SKY[Math.min(5,Math.floor(y/H*6))];g.fillRect(0,y,W,1);if(y%2&&y/H*6%1>.8&&y/H*6<5){g.fillStyle=SKY[Math.min(5,Math.floor(y/H*6)+1)];for(let x=y%4>>1;x<W;x+=2)g.fillRect(x,y,1,1)}}
       for(let i=0;i<W*H/260;i++){const x=Math.floor(rnd(i,3)*W),y=Math.floor(rnd(i,4)*H*.8);g.fillStyle=(k+i*7)%60<6?'#ffffff':'#6f8fd0';g.fillRect(x,y,1,1)}
+      if(n>=9){const h=Math.round(Math.min(H*.72,96));g.drawImage(lights(W,h,k),0,Math.max(0,base-74-h+8))}
       // far mountains, then the snow the hill rises from
-      for(let x=0;x<W;x++){const a=18+14*Math.abs(Math.sin(x/23+1))+8*Math.abs(Math.sin(x/9)),y=Math.round(base-a);g.fillStyle='#24407a';g.fillRect(x,y,1,H);g.fillStyle='#8aa6d2';g.fillRect(x,y,1,3+x%3);const q=base+3+Math.round(Math.sin(x/17)*1.6);g.fillStyle='#deeafb';g.fillRect(x,q,1,H);g.fillStyle='#b3cbef';g.fillRect(x,q+6+x%2,1,H)}
-      const x0=Math.round(W/2-CastleArt.X),y0=base-CastleArt.G+2,im=pic(n,+cls[1],Math.floor(k/2)%CastleArt.FRAMES);
+      for(let x=0;x<W;x++){const a=18+14*Math.abs(Math.sin(x/23+1))+8*Math.abs(Math.sin(x/9)),y=Math.round(base-a);g.fillStyle='#24407a';g.fillRect(x,y,1,H);g.fillStyle='#8aa6d2';g.fillRect(x,y,1,3+x%3);const q=base+(big?11:3)+Math.round(Math.sin(x/17)*1.6);g.fillStyle='#deeafb';g.fillRect(x,q,1,H);g.fillStyle='#b3cbef';g.fillRect(x,q+6+x%2,1,H)}
+      const x0=Math.round(W/2-CastleArt.X),y0=base-CastleArt.G+2,clouds=n>9?sea(W,Math.round(Math.min(H*.72,96)),k):null;if(clouds)g.drawImage(clouds,0,base-16);
       if(n>=6){const c=n>6?['rgba(140,234,255,.10)','rgba(255,240,170,.10)']:['rgba(255,240,170,.08)'];for(let i=0;i<5;i++){g.fillStyle=c[i%c.length];const a=(i-2)*.3+Math.sin(k*.02+i)*.05;g.beginPath();g.moveTo(W/2,base-20);g.lineTo(W/2+Math.sin(a-.07)*H*1.4,base-20-Math.cos(a-.07)*H*1.4);g.lineTo(W/2+Math.sin(a+.07)*H*1.4,base-20-Math.cos(a+.07)*H*1.4);g.fill()}}
-      g.drawImage(im,x0,y0);
+      if(!big)g.drawImage(pic(n,+cls[1],Math.floor(k/2)%CastleArt.FRAMES),x0,y0);
+      else{ // the flying castle rises and sinks a little; its beam goes on to the top of the screen
+        const f=Math.floor(k/2)%CastleGrand.FRAMES,c=+cls[1],X=Math.round(W/2-CastleGrand.X),up=n>9?Math.max(12,Math.min(46,H-22-170))+Math.round(Math.sin(k*.05)*1.6):0,Y=base-CastleGrand.G-up;
+        if(n>9)g.drawImage(layerOf('far',n,c),X,Y);const b=layerOf('back',n,c,f);if(n>8&&Y>0)g.drawImage(b,CastleGrand.X-9,0,19,1,X+CastleGrand.X-9,0,19,Y);g.drawImage(b,X,Y);g.drawImage(layerOf('body',n,c),X,Y);g.drawImage(layerOf('front',n,c,f),X,Y);
+        if(clouds)g.drawImage(clouds,-9,base+2,W+18,clouds.height)}
       coins=coins.filter(c=>tick-c.at-c.d<14);for(const c of coins){const u=(tick-c.at-c.d)/14;if(u<0)continue;const X=W*(.2+c.x*.6)+(W/2-W*(.2+c.x*.6))*u,Y=H-(H-base+30)*u-Math.sin(u*Math.PI)*26;g.fillStyle='#8a5210';g.fillRect(X-1,Y-2,4,5);g.fillStyle=tick%3?'#ffd23f':'#fff2b0';g.fillRect(X-1,Y-2,3,4)}
       for(let i=0;i<(still?0:W/5);i++){const z=rnd(i,5);g.fillStyle='#ffffff';g.globalAlpha=.4+z*.6;g.fillRect(Math.floor((rnd(i,6)*W+Math.sin(k*.05+i)*5+W)%W),Math.floor((rnd(i,8)*H+k*(.25+z*.5))%H),z>.85?2:1,z>.85?2:1)}g.globalAlpha=1;
       bits=bits.filter(b=>tick-b.at<50);for(const b of bits){const u=(tick-b.at)/50;g.fillStyle=b.c;g.fillRect(b.x*W+Math.sin(u*9+b.v*9)*5,H*(1.1*u*(.4+b.v)-.05),2,(tick+b.v*9|0)%4>1?2:1)}
@@ -73,5 +88,5 @@ const Castle=(()=>{
     if(!still)timer=setInterval(()=>{if(!host.isConnected)return clearInterval(timer);if(document.hidden)return;tick++;paint()},66);
     // classmates' gifts: asked for when it opens, then once a minute while it is open and on the screen
     const ask=()=>get(num,5e3).then(n=>{if(n&&host.isConnected)show()});ask();fresh=setInterval(()=>{if(!host.isConnected)return clearInterval(fresh);if(!document.hidden)ask()},60e3);return host}
-  return{get,state,classes,open,pic,named};
+  return{get,state,classes,open,pic,lights,named};
 })();

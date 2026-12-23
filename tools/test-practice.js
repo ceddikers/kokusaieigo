@@ -186,7 +186,7 @@ ok('evolving: the steps are bought in order at a price that follows the piece, a
   const w=P.load({...a,stage:40});P.newWinter(w,T0);assert.equal(P.evoLevel(w,'hat:crown'),2);assert.deepEqual(P.load({evo:{'pet:cat':[3,3],'hat:x':'no',"hat:crown":[9,9]}}).evo['pet:cat'],undefined)});
 ok('class castle: a gift leaves the purse once, never more than there is, and the steps follow the sum',()=>{
   const s=P.fresh();s.gold=1500;assert(P.give(s,1000));assert.deepEqual([s.gold,s.gift],[500,1000]);assert(!P.give(s,1000));assert(!P.give(s,-100)&&!P.give(s,0)&&!P.give(s,NaN));assert.deepEqual([s.gold,s.gift],[500,1000]);
-  assert.equal(P.giftAt(0).n,0);P.GIFT.steps.forEach((x,i)=>{assert.equal(P.giftAt(x-1).n,i);assert.equal(P.giftAt(x).n,i+1);assert.equal(P.giftAt(x-1).left,1)});assert.equal(P.giftAt(1e12).n,7);
+  assert.equal(P.giftAt(0).n,0);P.GIFT.steps.forEach((x,i)=>{assert.equal(P.giftAt(x-1).n,i);assert.equal(P.giftAt(x).n,i+1);assert.equal(P.giftAt(x-1).left,1)});assert.equal(P.giftAt(1e12).n,10);assert.deepEqual(P.GIFT.steps.slice(0,7),[1e4,5e4,15e4,4e5,1e6,25e5,6e6]) /* never dearer: a class's castle must not shrink */;
   assert.equal(P.merge(P.load({gift:300}),P.load({gift:900})).gift,900);const w=P.load({gift:900,stage:40});P.newWinter(w,T0);assert.equal(w.gift,900)});
 ok('a quest for word stars becomes another one when no stars are left to earn',()=>{
   const s=know(P.fresh(),words);s.quest={day:'d',list:[['quiz',1,1],['stars',2,0],['right',3,0]],chest:0};assert(P.questFix(s,words));assert(!s.quest.list.some(x=>x[0]==='stars'));assert.equal(new Set(s.quest.list.map(x=>x[0])).size,3);assert(!P.questFix(s,words));

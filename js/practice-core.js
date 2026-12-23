@@ -276,7 +276,7 @@ const PracticeCore=(()=>{
 
   // ---- the class treasure: a class puts gold together for something that grows in the village square (js/treasure.js). s.gift: all this student
   // has ever given. The Sheet adds a class up (giftLog in sheet/Code.gs). It gives nothing for the fights, and every class builds for itself.
-  const GIFT={steps:[1e4,5e4,15e4,4e5,1e6,25e5,6e6],amounts:[100,1000,1e4,1e5]};
+  const GIFT={steps:[1e4,5e4,15e4,4e5,1e6,25e5,6e6,12e6,25e6,5e7],amounts:[100,1000,1e4,1e5]};
   const giftAt=sum=>{let n=0;while(n<GIFT.steps.length&&sum>=GIFT.steps[n])n++;const from=n?GIFT.steps[n-1]:0,to=GIFT.steps[n]||null;return{n,from,to,left:to?to-sum:0,part:to?(sum-from)/(to-from):1}};
   function give(s,n){n=Math.floor(n);if(!(n>0)||s.gold<n)return 0;s.gold-=n;s.spent+=n;s.gift+=n;return n}
 

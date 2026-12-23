@@ -187,7 +187,7 @@ const TOURS={
     {at:'.evolve .shop-act .main',say:['Like it? Pay with gold here. It is only for looks, so it does not make you stronger in fights.','気に入ったら、ここでゴールドをはらおう。変わるのは見た目だけで、バトルで強くなるわけではないよ。']},
   ],
   castle:[
-    {beside:2,at:'.castle .cs-scene',say:['This is your class’s castle! Everyone in your class builds it together. It grows in 7 steps, and you can see it in the village too.','これはきみのクラスの城！クラスのみんなでいっしょに作るよ。7段階で大きくなって、村からも見えるよ。']},
+    {beside:2,at:'.castle .cs-scene',say:['This is your class’s castle! Everyone in your class builds it together. It grows in 10 steps, and you can see it in the village too.','これはきみのクラスの城！クラスのみんなでいっしょに作るよ。10段階で大きくなって、村からも見えるよ。']},
     {at:'.castle .cs-bar',say:['This bar shows how close the next step is. Gold from everyone in your class fills it.','次の段階まであとどのくらいか、ここでわかるよ。クラスみんなのゴールドでたまっていくよ。']},
     {at:'.castle .cs-who',say:['Tap here to see who in your class has given gold, and how much. The most is at the top.','ここをタップすると、クラスのだれがどのくらいゴールドをおくったか、多い順に見られるよ。']},
     {when:()=>!document.querySelector('.castle.full'),at:'.castle .cs-amounts',say:['To help, choose how much gold to give, then tap the button below. A little is fine, and you don’t have to give.','手伝うときは、おくるゴールドをえらんで、下のボタンをタップ。少しでもだいじょうぶ。おくらなくてもいいよ。']},
