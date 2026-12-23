@@ -108,7 +108,7 @@ function check(){
     const go=async(sel,wait=3500)=>{await open('home');await page.waitForTimeout(1500);await page.locator(sel).click();await page.waitForTimeout(wait)};
     for(const lang of[0,1]){const l=lang?'ja-':'';await fresh('1104',{quiz:done,lang,save:far});
       await shot(l+'home-far',async()=>{await open('home');await page.waitForTimeout(1500)});for(const tab of['outfit','weapon'])await shot(l+'evolve-'+tab,()=>open('evolve',tab));await shot(l+'evolve-poor',async()=>{await open('evolve','back');await page.waitForTimeout(400);await page.locator('.evo-step').nth(3).click()});
-      await shot(l+'castle',async()=>{await open('shop','back');await page.waitForTimeout(1500);await page.locator('.castlego').click();await page.waitForTimeout(400);await page.locator('.cs-amount').nth(1).click()});await page.evaluate(()=>document.querySelector('.castle .small-btn')?.click());
+      await shot(l+'castle',async()=>{await open('home');await page.waitForTimeout(1500);await page.locator('.home .hometile:nth-of-type(n+2):last-child').click();await page.waitForTimeout(400);await page.locator('.cs-amount').nth(1).click()});await page.evaluate(()=>document.querySelector('.castle .small-btn')?.click());
       await shot(l+'winter-shop',()=>open('winter','shop'));await shot(l+'winter-climb',()=>open('winter','climb'));
       await shot(l+'winter-sure',async()=>{await open('winter','climb');await page.waitForTimeout(500);await page.locator('.winter .shop-act .main').click()},500);
       await shot(l+'raid',()=>go('[data-tour=raid]'));await shot(l+'words-golden',()=>open('book','mastered'),900);

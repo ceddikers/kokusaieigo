@@ -264,8 +264,6 @@
     const wearing=u=>look[u.part]===u.key;
     const worldOf=k=>UNLOCKS.filter(u=>u.world===k),costume=(k,l=look)=>({...l,...Object.fromEntries(worldOf(k).map(u=>[u.part,u.key]))}),dress=()=>me.wear(fit(trying?{...look,[trying.part]:trying.key}:world?costume(world):look));
     const worlds=button('sqgo worldgo',[icon('star'),el('span','',t('shopWorlds'))],()=>{world=world===null?'':null;page=null;trying=null;dress();fill()});
-    const evo=button('sqgo evogo',[icon('atk'),el('span','',t('evolve'))],()=>{evoHome=false;show(evolve)}),castle=button('sqgo castlego',[icon('crown'),el('span','',t('castle'))],()=>castleOpen(()=>{if(root.querySelector('.wear-shop'))fill()}));
-    const built=()=>{castle.hidden=!Castle.state(num,load(),raidClass())};built();{const n0=num;Castle.get(num).then(()=>{if(num===n0)built()})}
     const id=u=>u.part+':'+u.key,before=new Set(Store.get('sawshop.'+num)||[]),seen=new Set([...before,NEWEST]),isNew=u=>!!u.fresh&&!has(u)&&!seen.has(id(u)); // not on screen yet: a dot on the tab
     // the NEW! tag itself stays until the piece has been tried on or bought (a costume: until it has been opened); it flashes the first time only
     const untried=u=>!!u.fresh&&!has(u)&&!seen.has('tried '+id(u)),unopened=k=>worldOf(k).some(u=>!has(u))&&!seen.has('world '+k),looked=x=>{seen.add(x);Store.set('sawshop.'+num,[...seen])},newTag=still=>el('b','newtag'+(still?' still':''),t('newTag'));
@@ -304,13 +302,12 @@
       act.replaceChildren(note,main);
     }
     fill();new ResizeObserver(()=>{const c=cells();if(c!==cap){cap=c;page=null;fill()}}).observe(grid);
-    return el('div','creator card wear-shop',spot('SHOP',me,coins,worlds,evo,castle,button('plain small-btn',t('shopBack'),()=>show(home))),el('div','',pop('h1','',t('shop')),tabs,grid,act));
+    return el('div','creator card wear-shop',spot('SHOP',me,coins,worlds,button('plain small-btn',t('shopBack'),()=>show(home))),el('div','',pop('h1','',t('shop')),tabs,grid,act));
   }
 
   // evolving (js/wear/evolve.js): a piece the student already has gets a gold trim, then a glow, then a living aura. Everything is tried on first;
   // only the big button spends gold. Pets stay as they are, and so do the great prizes, which are drawn live already.
-  let evoHome=false; // opened from the home screen, not from the shop: Back and Done go there
-  function evolve(tab='outfit',pick=null,step=null){const leave=()=>evoHome?show(home):show(shop,'pet');
+  function evolve(tab='outfit',pick=null,step=null){const leave=()=>show(home);
     {const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return home()}
     const P=PracticeCore,load=()=>P.load(Store.get('prac.'+num)),put=f=>{const v=load(),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r};
     let look=myLook(),page=null,cap=8;const me=heroCanvas(look,'big-hero'),tabs=el('div','tabs four'),grid=el('div','grid'),act=el('div','shop-act'),steps=el('div','evo-steps'),purse=el('b',''),note=el('p','shop-note'),fmt=n=>n.toLocaleString();
@@ -342,7 +339,7 @@
     fill();new ResizeObserver(()=>{const c=cells();if(c!==cap){cap=c;page=null;fill()}}).observe(grid);
     return el('div','creator card wear-shop evolve',spot('EVOLVE',me,el('span','coins shop-gold',icon('gold'),purse),button('plain small-btn',t('shopBack'),leave)),el('div','',pop('h1','',t('evolve')),tabs,grid,act));
   }
-  // the class castle (js/castle.js) opens over the shop or the village
+  // the class castle (js/castle.js) opens over the home screen or the village
   const castleOpen=done=>Castle.open({el,button,t,lang,num,cls:raidClass(),load:()=>PracticeCore.load(Store.get('prac.'+num)),put:f=>{const v=PracticeCore.load(Store.get('prac.'+num)),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r},sync,done});
 
   const chevrons=()=>{const c=el('span','go',el('i'),el('i'),el('i'));c.setAttribute('aria-hidden','true');return c};
@@ -391,7 +388,7 @@
     let soon=null;if(go){go.dataset.tour='quiz';soon=shut(tile('atk',t('practice'),practise,pr));soon.dataset.tour='practice'}else{const p=big('atk',t('practice'),t(two?'practiceRange':'practiceWords',{r:pr.replace('–','\u2060–\u2060')}),practise),more=[(winters||ps.winter.n)&&Winter.open(ps)&&winterButton(ps)].filter(Boolean);p.dataset.tour='practice';go=more.length?el('div','gorow g'+more.length,p,...more):p}
     const mark=(b,k)=>{b.dataset.tour=k;return b},fresh=k=>!locked&&!(Store.get(k+num)||[]).includes(NEWEST)&&el('b','newtag',t('newTag')); // until the shop (or the square, for the rooms) has been opened once since the newest things came
     // Evolve and the class castle sit with My look in the tiles, in the same place on every device
-    const toEvolve=()=>{evoHome=true;show(evolve)},toCastle=()=>castleOpen(()=>{if(last===home&&root.querySelector('.home'))draw()}),hasCastle=()=>!!Castle.state(num,myPrac(),raidClass()),castle0=hasCastle();
+    const toEvolve=()=>show(evolve),toCastle=()=>castleOpen(()=>{if(last===home&&root.querySelector('.home'))draw()}),hasCastle=()=>!!Castle.state(num,myPrac(),raidClass()),castle0=hasCastle();
     if(!castle0)Castle.get(num).then(()=>{if(num===n0&&last===home&&!Tour.active()&&root.querySelector('.home')&&hasCastle())draw()});
     const more2=(ic,text,fn)=>{const b=shut(tile(ic,text,fn));b.classList.add('hometile');return b};
     return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),questChip,shut(button('sqgo shopgo',[icon('bag'),el('span','',t('shop')),fresh('sawshop.')].filter(Boolean),()=>show(shop))),shut(button('sqgo',[icon('home'),el('span','',t('squareGo')),fresh('sawroom.')].filter(Boolean),square))),badge(),

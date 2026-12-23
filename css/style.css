@@ -803,8 +803,6 @@ html:not(.land) .shop-grid{grid-auto-rows:6.5rem;height:13.5rem}html:not(.land) 
 .winter .shop-act .pair{display:grid;grid-template-columns:1fr 1.4fr;gap:.6rem}
 
 /* the shop's other two doors: evolving and the class castle, one under the other on the left of the picture */
-.spot .evogo,.spot .castlego{font-size:.9rem;padding:.28rem .7rem .36rem .5rem}.spot .evogo .icon,.spot .castlego .icon{width:1.2rem;height:1.2rem}
-.spot .evogo{top:.6rem;bottom:auto;background:#ff8fd0}.spot .castlego{top:3.1rem;bottom:auto;background:#7dffa8}.spot .castlego[hidden]{display:none}
 /* evolving */
 .wear-shop .tabs.four{grid-template-columns:repeat(4,minmax(0,1fr))}.evolve .tabs.four .tab{font-size:min(.95rem,calc((100cqw / 4 - .9rem) / 3.9))}
 .evo-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;min-height:3.3rem}
