@@ -47,11 +47,16 @@ function heroTrim(c){
   if(b<=a)return;const q=g.getImageData(a,t,b-a+1,e-t+1);c.width=b-a+1;c.height=e-t+1;c.style.aspectRatio='auto';g.putImageData(q,0,0);
 }
 // A living character: breathes until told to play a move, then goes back to breathing. A pet keeps its own time (and cheers at a win).
+// A great prize on the back of a big picture ('big-hero') is drawn live (js/wear/legends.js): its special animation plays when it is put on,
+// at a win, and when special() is called.
 function heroCanvas(look,cls,first){
   const canvas=document.createElement('canvas');canvas.className='hero '+cls;canvas.setAttribute('aria-hidden','true');
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let move,i,timer,pose={},pk=0,pm='idle',petTimer=null;
-  const paint=()=>heroPaint(canvas,look,still?{}:pose,'full',{move:pm,k:pk});
+  let move,i,timer,pose={},pk=0,pm='idle',petTimer=null,live=null,liveTimer=null,cost=5;const great=/big-hero/.test(cls),prize=()=>great&&LEGENDS[look.back]?look.back:null;
+  const draw=()=>{const k=prize();if(live&&live.key!==k){live.free(canvas);live=null}if(!k)return heroPaint(canvas,look,still?{}:pose,'full',{move:pm,k:pk});if(!live)live=LegendArt.live(k);live.draw(canvas,look,still?{}:pose,hasPet(look)?{move:pm,k:pk}:null)};
+  // while a great prize is worn the picture is drawn by its own clock: 30 times a second, 20 or 12 on a slow phone. It stops by itself once off the page
+  const run=()=>{clearTimeout(liveTimer);liveTimer=null;const from=performance.now();draw();if(!live||still)return;cost+=(performance.now()-from-cost)*.1;liveTimer=setTimeout(()=>{liveTimer=null;if(canvas.isConnected)run()},Math.max(4,(cost>26?80:cost>13?50:33)-cost))};
+  const paint=()=>{if(!live||!liveTimer||live.key!==prize())run()};
   const petTick=()=>{clearTimeout(petTimer);if(still||!hasPet(look)||!canvas.isConnected&&pk>0)return;pk+=2;if(pm==='cheer'&&pk>=PET_MOVES.cheer){pm='idle';pk=0}paint();petTimer=setTimeout(petTick,100)};
   const step=()=>{
     clearTimeout(timer);
@@ -59,8 +64,9 @@ function heroCanvas(look,cls,first){
     let ticks;[pose,ticks]=HERO_MOVES[move][i++];paint();
     if(!still)timer=setTimeout(()=>{if(canvas.isConnected)step()},ticks*50); // stops by itself once off the page
   };
-  canvas.play=m=>{move=m;i=0;if(m==='victory'){pm='cheer';pk=0}step()};
-  canvas.wear=l=>{look=l;if(still)paint();else{i=Math.max(0,i-1);step();petTick()}};
+  canvas.special=()=>{if(!live||still||live.busy())return false;live.special();return true};
+  canvas.play=m=>{move=m;i=0;if(m==='victory'){pm='cheer';pk=0}step();if(m==='victory')canvas.special()};
+  canvas.wear=l=>{const was=look.back;look=l;if(still)run();else{i=Math.max(0,i-1);step();petTick()}if(look.back!==was)canvas.special()};
   canvas.play(first||'idle');petTick();
   return canvas;
 }

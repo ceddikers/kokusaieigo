@@ -29,6 +29,9 @@ const UNLOCKS=[
   {part:'back',key:'driftstones',name:['Drifting stones','ただよう岩'],by:['raid',3],rare:1},
   {part:'weapon',key:'serpentblade',name:['Serpent blade','大蛇の剣'],by:['raid',4],rare:1},
   {part:'back',key:'wordwings',name:['Wings of words','言葉の翼'],by:['raid',5],rare:1},
+  // and what the whole raid is for (js/wear/legends.js): the three students with the most damage in each class, and everyone in the winning class
+  {part:'back',key:'ninetails',name:['Nine-Tailed Fox','九尾の狐'],by:['raidtop',3],rare:1},
+  {part:'back',key:'cranewings',name:['Crane Wings','千羽鶴の翼'],by:['raidteam',1],rare:1},
   // the wardrobe (js/wardrobe.js). Stage 1 = free from the start
   {part:'outfit',key:'sailor',name:['Sailor uniform','セーラー服'],by:['stage',1]},
   {part:'outfit',key:'gakuran',name:['Gakuran','学ラン'],by:['stage',1]},
@@ -236,9 +239,9 @@ const WORLDS=[
   {key:'sun',name:['Sun palace','太陽の宮殿'],wear:[['outfit','sunroyal',['Sun royal','太陽の王族'],1300],['hat','suncrown',['Crown of the sun','太陽のかんむり'],1100],['face','goldmask',['Golden mask','黄金の仮面'],900],['back','skydragon',['Golden sky dragon','黄金の龍'],1400],['weapon','sunstaff',['Staff of the sun','太陽の杖'],1200],['pet','sunlion',['Little sun lion','太陽ライオン'],1300]]},
 ];
 for(const w of WORLDS)for(const[part,key,name,n]of w.wear)UNLOCKS.push({part,key,name,by:['gold',n],...(n>=320?{rare:1}:{}),fresh:1,world:w.key});
-const UNLOCK_TEXT={quizzes:['{n} quizzes','小テスト{n}回'],pdays:['{n} practice days','練習{n}日'],words:['Master {n} words','{n}語をマスター'],stage:['Stage {n}','ステージ{n}'],beat:['{n} ice foxes','アイスフォックス{n}匹'],gold:['Shop','ショップ'],raid:['Class boss: 1st place','クラスボス1位']};
+const UNLOCK_TEXT={quizzes:['{n} quizzes','小テスト{n}回'],pdays:['{n} practice days','練習{n}日'],words:['Master {n} words','{n}語をマスター'],stage:['Stage {n}','ステージ{n}'],beat:['{n} ice foxes','アイスフォックス{n}匹'],gold:['Shop','ショップ'],raid:['Class boss: 1st place','クラスボス1位'],raidtop:['Raid: top {n} in class','レイド クラス{n}位以内'],raidteam:['Raid: winning class','レイド優勝クラス']};
 // p: {quizzes,words,stage,beat:{fox:..},own:['hat:santa',..]}. Shop pieces are kept as part:key, since a hat and an outfit can share a name
-const isUnlocked=(u,p={})=>{const[k,n,who]=u.by;return k==='gold'||k==='raid'?(p.own||[]).includes(u.part+':'+u.key):((k==='beat'?(p.beat||{})[who]:p[k])||0)>=n};
+const isUnlocked=(u,p={})=>{const[k,n,who]=u.by;return k==='gold'||/^raid/.test(k)?(p.own||[]).includes(u.part+':'+u.key):((k==='beat'?(p.beat||{})[who]:p[k])||0)>=n};
 // the rule still to be met before this choice can be worn, or null
 const lockOn=(part,key,p)=>{const u=UNLOCKS.find(x=>x.part===part&&x.key===key);return u&&!isUnlocked(u,p)&&!(p.told||[]).includes(key)?u:null}; // told: already given (kept if it later moved to the shop)
 if(typeof module!=='undefined')module.exports={UNLOCKS,WORLDS,UNLOCK_TEXT,isUnlocked,lockOn};

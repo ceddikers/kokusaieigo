@@ -148,8 +148,10 @@ const TOURS={
     {at:'.rhere',say:['Fighting together makes everyone stronger! Each student fighting at the same time gives everyone +3% damage, up to +120%. Invite classmates who like Practice mode to join in!','いっしょにたたかうと、みんなが強くなる！同じ時間にたたかう人が1人ふえるごとに、全員のダメージが3%アップ（最大120%）。れんしゅうモードが好きなクラスメートも、さそってみよう！']},
     {at:'.rcamp .tabs',say:['The chart below shows how much damage each classmate has done to this boss. Tap “Whole raid” for everyone’s total, and how many bosses your class has beaten.','下の表は、だれがこのボスにどれだけダメージをあたえたかだよ。「レイド全体」をタップすると、全員の合計と、クラスでたおしたボスの数が見られるよ。']},
     {at:'.rprize',say:['When the boss falls, everyone who fought gets gold. More fights, more gold! And whoever did the most damage wins this special item.','ボスをたおすと、たたかった全員がゴールドをもらえるよ。回数が多いほど多い！そして、ダメージ1位の人だけがこの特別なアイテムをもらえるんだ。']},
+    {at:'.rgifts',later:1,rtab:2,say:['And here are the big prizes! The 3 students with the most damage in each class get the Nine-Tailed Fox. Everyone in the winning class gets the Crane Wings. You can look at them here any time.','そして、これが特別な賞品！各クラスでダメージの合計が1〜3位の人は「九尾の狐」、優勝したクラスは全員が「千羽鶴の翼」をもらえるよ。ここでいつでも見られるんだ。']},
     {at:'.rcamp>.main',say:['You can fight twice a day, 3 minutes each time. Tap here to start. Tip: choose a time with your friends and fight together!','たたかえるのは1日2回、1回3分。ここをタップするとスタート。友だちと時間を決めて、いっしょにたたかうのがおすすめ！']},
   ],
+  // rtab: which tab of the camp the step needs (TOURS.raid.enter opens it). At the end the prizes stay open
   // and the first time in its fight. The fight waits meanwhile (js/raid.js, battle). show: Mochi lets the boss show one of its attacks (0 or 1); it does no harm
   raidFight:Object.assign([
     {at:'.raidhud',say:['The fight is on! At the top you see the boss’s health and your time. The heart is your own health. The clock waits while I explain.','たたかいスタート！上にあるのがボスの体力と残り時間。ハートがきみの体力だよ。説明しているあいだ、時計は止まっているよ。']},
@@ -246,4 +248,5 @@ TOURS.older=(kind,fn)=>{
 };
 if(typeof module!=='undefined')module.exports={TOURS};
 // New Winter's guide opens the tab each step is about
+TOURS.raid.enter=s=>{const b=document.querySelectorAll('.rcamp .tabs .tab')[s.say?s.rtab||0:2];if(b&&!b.classList.contains('on'))b.click()};
 TOURS.winter.enter=s=>{if(s.wtab===undefined)return;const b=document.querySelectorAll('.winter .tabs .tab')[s.wtab];if(b&&!b.classList.contains('on'))b.click()};

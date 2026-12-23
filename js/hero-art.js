@@ -214,5 +214,5 @@ const HERO_MOVES={
     [{hand:[24,22],blade:-55,cape:0},2]],
 };
 if(typeof module!=='undefined')Object.assign(globalThis,{HERO_COLOURS,HERO_WEAPONS,HERO_ARMS},require('./wardrobe.js'));
-if(typeof module!=='undefined')for(const f of['hats','backs','outfits','outfits2','outfits3','outfits-rare','hats2','backs2','weapons','basics','basics-outfits','outfits4','hats3','faces2','backs3','weapons2','outfits5','hats4','faces3','backs4','weapons3','raid-prizes'])require('./wear/'+f+'.js'); // the shop's pieces add themselves to WARDROBE
+if(typeof module!=='undefined')for(const f of['hats','backs','outfits','outfits2','outfits3','outfits-rare','hats2','backs2','weapons','basics','basics-outfits','outfits4','hats3','faces2','backs3','weapons2','outfits5','hats4','faces3','backs4','weapons3','raid-prizes','legends','legend-fox','legend-cranes'])require('./wear/'+f+'.js'); // the shop's pieces add themselves to WARDROBE
 if(typeof module!=='undefined')module.exports={HERO_REST,HERO_FACES,HERO_HATS,HERO_WEAPONS,HERO_ARMS,HERO_BACKS,HERO_EARNED,heroPixels,HERO_W,HERO_H,HERO_X,HERO_Y,HERO_MOVES,HERO_COLOURS,HERO_HAIR,HERO_OUTFITS};

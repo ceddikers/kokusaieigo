@@ -182,6 +182,13 @@ const PracticeCore=(()=>{
   const raidDue=(s,C,me)=>{const out=[];for(let n=0;n<raidAt(C.sum).n;n++)if(!(n in s.boss.got)){const d=raidShare(s,C,n,me);if(d)out.push(d)}return out};
   function raidTake(s,C,me){return raidDue(s,C,me).map(d=>{const id=PRIZE[d.kind],more=d.won&&s.own.includes(id)?Math.round(monsterGold(Math.max(s.top,s.stage))*RAID.again):0;s.boss.got[d.n]=d.gold+more;s.gold+=d.gold+more;if(d.won&&!more)s.own.push(id);return{...d,gold:d.gold+more,prize:d.won&&!more?id:null}})}
 
+  // the end of the raid: what this student gets for the whole of it (js/wear/legends.js). C: their class when everything has been counted, won: it did the
+  // most damage of all classes. The first three of each class get the fox, by all their damage together; everyone in the winning class gets the wings,
+  // also a student who never fought. Nothing is given twice
+  const FINAL={places:3,top:'back:ninetails',team:'back:cranewings'};
+  function raidFinal(s,C,me,won){const r=raidChart(C).find(r=>r.num===String(me)),out=[];if(r&&r.place<=FINAL.places&&!s.own.includes(FINAL.top))out.push({why:'top',place:r.place,prize:FINAL.top});if(won&&!s.own.includes(FINAL.team))out.push({why:'team',prize:FINAL.team});return out}
+  const raidFinish=(s,C,me,won)=>raidFinal(s,C,me,won).map(d=>{s.own.push(d.prize);return d});
+
   // what one answer changes; returns what to celebrate
   /* a practice day: DAY_RIGHT right answers on one day (the day the quests belong to, set by the page) */
   const DAY_RIGHT=15;
@@ -283,6 +290,6 @@ const PracticeCore=(()=>{
   const questPay=(s,k)=>Math.round(monsterGold(s.stage)*(k==='chest'?CHEST:QUESTS[k].pay));
   // big numbers in few letters, never more than there is: 9999, 12.3k, 148k, 1.2m, then b (thousand million), t, q and s
   const short=n=>{if(n<1e4)return String(Math.round(n));let i=0;while(n>=1e3&&i<6){n/=1e3;i++}return(n<100?Math.floor(n*10+1e-6)/10:Math.floor(n))+' kmbtqs'[i]};
-  const api={short,GOLD_DAYS,GOLDEN_GAIN,dayOf,checks,isGolden,golden,checkDay,checkDue,allMastered,pickOld,WINTER_FROM,iceFor,nextIce,PERKS,perkLv,perk,perkFull,perkCost,buyPerk,newWinter,skillAt,perStage,bossLife,lucky,ROAD,VISIT_RIGHT,VISIT_ICE,VISIT_SHARE,visitors,visitDue,visitHp,visitWon,RAID,PRIZE,raidHp,raidFrom,raidAt,raidSplit,raidPower,raidCrew,raidBig,raidPay,raidSum,raidAdd,raidDay,raidBegin,raidAttack,raidWait,raidSlam,raidClass,raidChart,raidShare,raidDue,raidTake,questFix,DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,STAR_AT,stars,rights,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
+  const api={short,GOLD_DAYS,GOLDEN_GAIN,dayOf,checks,isGolden,golden,checkDay,checkDue,allMastered,pickOld,WINTER_FROM,iceFor,nextIce,PERKS,perkLv,perk,perkFull,perkCost,buyPerk,newWinter,skillAt,perStage,bossLife,lucky,ROAD,VISIT_RIGHT,VISIT_ICE,VISIT_SHARE,visitors,visitDue,visitHp,visitWon,RAID,PRIZE,raidHp,raidFrom,raidAt,raidSplit,raidPower,raidCrew,raidBig,raidPay,raidSum,raidAdd,raidDay,raidBegin,raidAttack,raidWait,raidSlam,raidClass,raidChart,raidShare,raidDue,raidTake,FINAL,raidFinal,raidFinish,questFix,DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,STAR_AT,stars,rights,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
 })();
 if(typeof module!=='undefined')module.exports=PracticeCore;

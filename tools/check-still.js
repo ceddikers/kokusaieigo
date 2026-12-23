@@ -1,7 +1,7 @@
 // node tools/check-still.js [sizes] [screens] : menus must keep still. Opens every screen that has options, taps each option, and lists every
 // button, tab, picture frame, bar or heading that moved or changed its size. In the fight it watches the bars and buttons all the time while
 // monsters, bosses, questions and right and wrong answers go by. Needs `node tools/serve.js` running (PORT picks another port).
-// sizes: names from SIZES, default phone. screens: part of a name. LANG2=1 checks the Japanese. OUT=dir also saves a picture before and after.
+// sizes: names from SIZES, default phone. screens: part of a name. LANG2=1 checks the Japanese. SHOPTABS=pet,hat checks only those tabs of the shop. OUT=dir also saves a picture before and after.
 const{chromium}=require('playwright'),path=require('path'),fs=require('fs');
 const SIZES={small:[320,568],phone:[375,667],tall:[390,844],side:[667,375],tablet:[768,1024],tabside:[1024,768],wide:[1440,900]};
 const sizes=(process.argv[2]||'phone').split(','),only=new RegExp(process.argv[3]||'.'),PORT=process.env.PORT||5190,LANG=+process.env.LANG2||0,DAY='2026-12-26',OUT=process.env.OUT;
@@ -37,7 +37,7 @@ if(require.main===module)(async()=>{
         if(again){await again();base=await page.evaluate(SNAP)}}};
     const S={
       creator:async()=>{await open('creator',{style:'ponytail',hair:'pink',outfit:'wizard',hat:'crown',weapon:'ice',back:'wings'},'style');await taps('creator tabs','.creator .tabs .tab');for(const tab of['style','outfit','hat','pet']){await open('creator',{style:'ponytail',hair:'pink',outfit:'wizard',hat:'crown',weapon:'ice',back:'wings'},tab);await taps('creator '+tab,'.creator .grid .pick',{max:16})}},
-      shop:async()=>{await open('shop','outfit');await taps('shop tabs','.wear-shop .tabs .tab');for(const tab of['pet','outfit','hat','face','back','weapon']){await open('shop',tab);await taps('shop '+tab,'.wear-shop .grid .pick',{max:12});const more='.wear-shop .grid .more';if(await page.locator(more).count()){const base=await page.evaluate(SNAP);for(let i=0;i<8;i++){await page.locator(more).click();await settle();for(const x of diff(base,await page.evaluate(SNAP)))note('shop '+tab+' more',say(x),size)}}}
+      shop:async()=>{await open('shop','outfit');await taps('shop tabs','.wear-shop .tabs .tab');for(const tab of(process.env.SHOPTABS||'pet,outfit,hat,face,back,weapon').split(',')){await open('shop',tab);await taps('shop '+tab,'.wear-shop .grid .pick',{max:12});const more='.wear-shop .grid .more';if(await page.locator(more).count()){const base=await page.evaluate(SNAP);for(let i=0;i<8;i++){await page.locator(more).click();await settle();for(const x of diff(base,await page.evaluate(SNAP)))note('shop '+tab+' more',say(x),size)}}}
         await open('shop','outfit');if(await page.locator('.worldgo').count()){const base=await page.evaluate(SNAP);await page.locator('.worldgo').click();await settle();for(const x of diff(base,await page.evaluate(SNAP)))note('shop worlds on',say(x),size);await taps('shop worlds','.wear-shop .grid .pick',{max:12})}},
       winter:async()=>{await open('winter','shop');await taps('winter tabs','.winter .tabs .tab');await open('winter','shop');await taps('winter perks','.winter .perk');await open('winter','shop');const base=await page.evaluate(SNAP);
         await page.locator('.winter .tab').nth(1).click();await settle();await page.locator('.winter .shop-act .main').click();await settle();for(const x of diff(base,await page.evaluate(SNAP)))note('winter sure',say(x),size);

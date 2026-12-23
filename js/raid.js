@@ -10,12 +10,13 @@ const Raid=(()=>{
   const prizeOf=k=>R.PRIZE[k].split(':'),prizeName=k=>{const[p,w]=prizeOf(k);return(LOOK_NAMES[p]||{})[w]||['Prize','ごほうび']};
 
   // ---- what the Sheet knows: {'11':{sum,who}} for the student's class, or every class for a teacher. The last one is kept on the device
-  let data=null,sums=null,whose='',at=0,tried=0; // sums: every class's damage, from version 24 of the Sheet's script on
+  let data=null,sums=null,whose='',at=0,tried=0,asOf=0; // sums: every class's damage, from version 24 of the Sheet's script on. asOf: when the Sheet said so
+  const COUNTED=RAID_ENDS+3e5; // the last fights may still be coming in for five minutes after the end: then the winner is named and the great prizes are given
   function kept(num){if(whose===num&&data)return data;const k=Store.get('raidnow');return k&&k.num===num?k.raid:null}
   async function get(num,age=60e3){
-    if(num!==whose){const k=Store.get('raidnow');data=kept(num);sums=k&&k.num===num&&k.sums||null;whose=num;at=tried=0}
+    if(num!==whose){const k=Store.get('raidnow');data=kept(num);sums=k&&k.num===num&&k.sums||null;asOf=k&&k.num===num&&k.at||0;whose=num;at=tried=0}
     if(!raidOpen()||!SHEET_URL||!num||Date.now()-at<age||Date.now()-tried<Math.min(age,8e3))return false;tried=Date.now();
-    try{const r=await Store.post({act:'raid',num},20000);if(num!==whose||!r.ok||!r.raid)return false;data=r.raid;sums=r.sums||null;at=Date.now();Store.set('raidnow',{num,raid:data,sums});return true}catch(e){return false} // an older script in the Sheet says no: no class boss
+    try{const r=await Store.post({act:'raid',num},20000);if(num!==whose||!r.ok||!r.raid)return false;data=r.raid;sums=r.sums||null;at=asOf=Date.now();Store.set('raidnow',{num,raid:data,sums,at});return true}catch(e){return false} // an older script in the Sheet says no: no class boss
   }
   // counts: the Sheet's script is new enough for New Winter (it keeps the highest stage)
   const counts=num=>{const b=Board.kept(num);return!!(b&&b.raid)};
@@ -24,8 +25,10 @@ const Raid=(()=>{
   const dues=(num,s)=>{const D=kept(num),C=D&&D[classOf(num)];return C&&pupil(num)?R.raidDue(s,C,String(num)):[]}; // from the Sheet's numbers alone: they are final once a boss has fallen
   // the class with the most damage of all, so also the most bosses; null while nobody knows. cls has done sum, which may be newer than the Sheet's
   function leader(cls,sum){if(!sums)return null;const S={...sums,[cls]:Math.max(sums[cls]||0,sum)},best=Object.keys(S).sort((a,b)=>S[b]-S[a]||a-b)[0];return S[best]>0?best:null}
+  // the great prizes for the whole raid, once everything has been counted: from the Sheet's numbers of after that alone
+  const finals=(num,s,go=R.raidFinal)=>{const D=kept(num),k=classOf(num),C=D&&D[k];if(!C||!sums||!pupil(num)||Date.now()<COUNTED||asOf<COUNTED)return[];return go(s,C,String(num),leader(k,0)===k)};
   // for the home button: which boss, its health, and whether a chest waits
-  function state(num,s,cls){if(!raidOpen())return null;const C=classNow(num,s,cls);if(!C)return null;const b=R.raidAt(C.sum);return{...b,name:named(b.kind),open:dues(num,s).length>0}}
+  function state(num,s,cls){if(!raidOpen())return null;const C=classNow(num,s,cls);if(!C)return null;const b=R.raidAt(C.sum);return{...b,name:named(b.kind),open:dues(num,s).length+finals(num,s).length>0}}
 
   // ---- pictures: rows of colours become small canvases, cut to what is drawn, and are kept
   const u32=colourNumber,bake=rows=>paste(packPicture(rows));
@@ -226,7 +229,7 @@ const Raid=(()=>{
     function words(){
       const a=R.raidAt(shown),hp=falling?0:a.left,of=falling?R.raidHp(boss.n):a.hp,rage=on&&!falling&&hp<of/2;if(!rage)madAt=0;else if(!madAt)madAt=T;put(name,t('raidBoss',{n:boss.n+1})+': '+named(boss.kind)[lang]);put(which,t('classN',{n:cls[0]+'-'+cls[1]}));put(rest_,Math.ceil(hp).toLocaleString()+' / '+of.toLocaleString());size(fill,hp/of);flag(bar,'rage',rage);flag(box_,'acting',boss.B&&!!ev&&!calm()); // while it does something great, the chart makes room
 
-      const gone=raidOver();if(gone!==ended){ended=whole=gone;flag(ends,'over',gone);flag(box_,'ended',gone);camp()}if(!on){put(ends.lastChild,gone?t('raidOver'):t('raidEnds',{t:ui.timeLeft(RAID_ENDS-Date.now())}));return}put(time.lastChild,clock(Math.ceil(left/20)));flag(time,'low',left<600);const max=R.maxHp(s);size(lifeFill,P.life/max);put(lifeText,Math.max(0,Math.ceil(P.life))+' / '+max);
+      const gone=raidOver();if(gone!==ended){ended=whole=gone;if(gone)gifts=false;flag(ends,'over',gone);flag(box_,'ended',gone);camp()}if(!on){put(ends.lastChild,gone?t('raidOver'):t('raidEnds',{t:ui.timeLeft(RAID_ENDS-Date.now())}));return}put(time.lastChild,clock(Math.ceil(left/20)));flag(time,'low',left<600);const max=R.maxHp(s);size(lifeFill,P.life/max);put(lifeText,Math.max(0,Math.ceil(P.life))+' / '+max);
       const w=down?['down',t('raidIs_down',{n:Math.ceil((down-T)/20)}),(down-T)/X.down]:ice?['ice',t('raidIs_ice'),1]:coming?['warn',t('raidWarn_'+coming.k),nextHit/X.warn]:T<mute?['mute',t('raidIs_mute',{n:Math.ceil((mute-T)/20)}),(mute-T)/X.mute]:rage&&T<madAt+60?['warn',t('raidRage'),1]:['',' ',0];
       const c='rsay '+w[0];if(say.className!==c)say.className=c;put(say.lastChild,w[1]);size(say.firstChild,w[2]);flag(box_,'down',!!down);flag(here,'off',!!w[0]);
       for(const{k,b,f}of skills){const open=s.level>=R.skillAt(s,k),go=can(k);if(b.hidden===open)b.hidden=!open;if(b.disabled===go)b.disabled=!go;flag(b,'full',go);flag(b,'shut',T<mute||ice||down);size(f,s.charge[k]/R.SKILLS[k].need)}
@@ -241,18 +244,30 @@ const Raid=(()=>{
     const lastDay=()=>day()>=new Date(RAID_ENDS-1+9*36e5).toISOString().slice(0,10);
     let at_=null,chest=null,drawn=-1,touched=0;const side=el('section','card rcamp'),heads={};side.addEventListener('pointerdown',()=>{touched=Date.now()});
     // classmates are fighting while this student looks at the camp: its numbers follow, but never under a finger or a key that is choosing a button
-    const follow=()=>{if(!on&&!chest&&Date.now()-touched>800&&total()!==drawn&&!side.querySelector(':focus-visible'))camp()};
+    const follow=()=>{if(!on&&!chest&&!gifts&&Date.now()-touched>800&&total()!==drawn&&!side.querySelector(':focus-visible'))camp()};
+    // ---- the prizes: everything there is to win, worn by this student's own character. A tap on it shows the special animation
+    const FINAL=R.FINAL,GIFTS=[['top',FINAL.top],['team',FINAL.team],['boss']];let gifts=false,gift=0,shop=null;
+    const itemName=id=>{const[p,w]=id.split(':');return LOOK_NAMES[p][w][lang]},wearing=(id,more)=>{const[p,w]=id.split(':');return cleanLook({...P.look,...more,[p]:w})};
+    const little=id=>{const c=el('canvas','hero rdoll');heroPaint(c,wearing(id,{pet:'none'}),{},'gear');heroTrim(c);c.setAttribute('aria-hidden','true');return c};
+    function prizes(){
+      if(shop){shop.wake();return shop.e}
+      const doll=heroCanvas(wearing(FINAL.top,{pet:'none'}),'big-hero'),shelf=el('span','rshelf',...Object.values(R.PRIZE).map(id=>el('span','',little(id),el('small','',itemName(id))))),chip=el('span','rchip',t('giftMove')),act=()=>{if(gift<2&&doll.special())Sound.play('sparkle')},stage=button('rshow',[doll,shelf,chip],act),name_=el('b',''),who=el('small','');
+      const picks=GIFTS.map(([k,id],i)=>button('rgift',[id?little(id):el('span','rdoll ricon',icon('raid')),el('b','',t('gift_'+k))],()=>{if(gift===i)return act();gift=i;Sound.play('tick');pick()}));
+      const pick=()=>{const[k,id]=GIFTS[gift];doll.hidden=chip.hidden=!id;shelf.hidden=!!id;name_.textContent=id?itemName(id):t('giftItems');who.textContent=t('giftFor_'+k);picks.forEach((b,i)=>{b.classList.toggle('on',i===gift);b.setAttribute('aria-pressed',i===gift)});stage.setAttribute('aria-label',id?t('giftTap',{x:itemName(id)}):t('giftItems'));if(id)doll.wear(wearing(id,{pet:'none'}))};
+      const wake=()=>{setTimeout(()=>{if(!doll.isConnected)return;doll.play('idle');doll.special()},350)};
+      shop={e:el('div','rgifts',stage,el('div','rgiven',name_,who),el('div','rpicks',...picks)),wake};pick();wake();return shop.e}
     const face=n=>{if(!heads[n]){const c=heads[n]=el('canvas','hero head');c.setAttribute('aria-hidden','true');heroPaint(c,cleanLook(n===me?P.look:looks[n]),{},'head')}return heads[n]};
     const line=(r,top)=>{const b=el('i','rfill');b.style.width=Math.max(1.5,100*r.dmg/top)+'%';const e=el('li','dmgrow'+(r.num===me?' me':'')+(r.place===1?' first':''),b,el('span','place',r.place),face(r.num),el('b','who',r.num===me?t('you'):r.num),el('span','rfights',r.fights?t('raidTimes',{n:r.fights}):''),el('span','rdmg',r.dmg<1e7?r.dmg.toLocaleString():R.short(r.dmg)),el('small','',r.part<.01?'<1%':Math.round(r.part*100)+'%'));return e};
     function camp(){
       if(on||over)return;if(chest)return;const C=liveNow();if(!C)return;drawn=C.sum;const now=R.raidAt(C.sum).n,n=at_===null?now:Math.max(0,Math.min(now,at_)),beaten=n<now,over_=raidOver(),kind=X.bosses[n%X.bosses.length],l=whole?R.raidChart(C):R.raidChart(C,n),top=l.length?l[0].dmg:1,b=R.raidAt(C.sum),old=side.querySelector('.rlist'),at=whole?'all':String(n),was=old&&side.dataset.n===at?old.scrollTop:0;side.dataset.n=at;
-      const tab=(k,v)=>{const x=button('tab'+(whole===v?' on':''),t(k),()=>{if(whole===v)return;whole=v;Sound.play('tick');camp()});x.setAttribute('aria-pressed',whole===v);return x},tabs=el('div','tabs two',tab('raidOne',false),tab('raidAll',true));
+      const now_=gifts?2:whole?1:0,tab=(k,v)=>{const x=button('tab'+(now_===v?' on':''),t(k),()=>{if(now_===v)return;gifts=v===2;if(!gifts)whole=v===1;Sound.play('tick');camp()});x.setAttribute('aria-pressed',now_===v);return x},tabs=el('div','tabs three',tab('raidOne',0),tab('raidAll',1),tab('raidGifts',2));
       const go=(d,x)=>{const k=button('plain',x,()=>{at_=n+d;Sound.play('tick');camp()});k.disabled=n+d<0||n+d>now;k.setAttribute('aria-label',t(d<0?'raidEarlier':'raidLater'));return k};
       const list=el('ol','ranks rlist',...l.map(r=>line(r,top))),gauge=el('i','');gauge.style.width=(beaten?100:100*b.left/b.hp)+'%';if(!l.length)list.append(el('li','empty',t(over_?'raidNoDmg':'raidNobody')));
-      const D=R.raidDay(s,day()),has=dues(P.num,s),[part,wear]=prizeOf(kind),who=beaten&&l[0]?l[0].num:null,doll=el('canvas','hero rdoll');heroPaint(doll,cleanLook({...(who&&who!==me?looks[who]:P.look),pet:'none',[part]:wear}),{},'gear');heroTrim(doll);doll.setAttribute('aria-hidden','true');
+      const D=R.raidDay(s,day()),has=[...dues(P.num,s),...finals(P.num,s)],[part,wear]=prizeOf(kind),who=beaten&&l[0]?l[0].num:null,doll=el('canvas','hero rdoll');heroPaint(doll,cleanLook({...(who&&who!==me?looks[who]:P.look),pet:'none',[part]:wear}),{},'gear');heroTrim(doll);doll.setAttribute('aria-hidden','true');
       const main=has.length&&!teacher?button('main rgold',[icon('bag'),el('span','',t('raidOpen'))],take):over_&&!teacher?Object.assign(button('main','',()=>{}),{disabled:true,textContent:t('raidOver')}):D.open||D.left||teacher?button('main rfight',[icon('atk'),el('span','',D.open?t('raidGoOn',{t:clock(D.secs)}):teacher?t('raidFree'):t('raidFight',{n:D.left}))],begin):Object.assign(button('main','',()=>{}),{disabled:true,textContent:t(lastDay()?'raidLast':'raidNone')});
-      const lead=over_&&Date.now()<RAID_ENDS+3e5?null:leader(cls,C.sum); // the last fights may still be coming in: the winner is named five minutes after the end
-      if(whole)side.replaceChildren(tabs,el('div','rnav one',el('div','',el('h2','',t('raidCount',{n:now})),el('small','',t('raidSum',{n:C.sum.toLocaleString()})))),list,
+      const lead=over_&&Date.now()<COUNTED?null:leader(cls,C.sum);
+      if(gifts)side.replaceChildren(tabs,prizes(),main);
+      else if(whole)side.replaceChildren(tabs,el('div','rnav one',el('div','',el('h2','',t('raidCount',{n:now})),el('small','',t('raidSum',{n:C.sum.toLocaleString()})))),list,
         el('div','rprize',el('span','rdoll ricon',icon('trophy')),el('div','',el('b','',lead?t(!over_?'raidLead':lead===cls&&!teacher?'raidWeWon':'raidWon',{c:t('classN',{n:lead[0]+'-'+lead[1]})}):t(over_?'raidCounting':'raidWho')),el('small','',t('raidReward')))),main);
       else side.replaceChildren(tabs,el('div','rnav',go(-1,'‹'),el('div','',el('h2','',t('raidBoss',{n:n+1})+': '+named(kind)[lang]),el('div','bar foe'+(beaten?' beaten':''),gauge,el('span','rleft',beaten?t('raidBeaten'):Math.ceil(b.left).toLocaleString()+' / '+b.hp.toLocaleString()))),go(1,'›')),
         list,
@@ -260,11 +275,17 @@ const Raid=(()=>{
       if(was)list.scrollTop=was;
     }
     // the chest: everything owed for the bosses that have fallen, one after another
-    function take(){const D=kept(P.num),C=D&&D[cls],got=C?R.raidTake(s,C,me):[];if(!got.length)return camp();s.at=Date.now();save();chest=got;Sound.play('gear');if(sync)sync(true);open()}
-    function open(){const g=chest[0];if(!g){chest=null;at_=null;return camp()}const[part,wear]=prizeOf(g.kind),x=prizeName(g.kind)[lang],D=kept(P.num)[cls],w=R.raidChart(D,g.n)[0],doll=heroCanvas(cleanLook(g.prize?{...P.look,[part]:wear}:P.look),'big-hero','victory'),on_=()=>{chest.shift();Sound.play('tick');open()};
+    function take(){const D=kept(P.num),C=D&&D[cls],got=C?[...R.raidTake(s,C,me),...finals(P.num,s,R.raidFinish)]:[];if(!got.length)return camp();s.at=Date.now();save();chest=got;Sound.play('gear');if(sync)sync(true);open()}
+    function open(){const g=chest[0];if(!g){chest=null;at_=null;return camp()}if(g.why)return great(g);const[part,wear]=prizeOf(g.kind),x=prizeName(g.kind)[lang],D=kept(P.num)[cls],w=R.raidChart(D,g.n)[0],doll=heroCanvas(cleanLook(g.prize?{...P.look,[part]:wear}:P.look),'big-hero','victory'),on_=()=>{chest.shift();Sound.play('tick');open()};
       side.replaceChildren(el('div','rnav one',el('div','',el('h2','',t('raidBoss',{n:g.n+1})+': '+named(g.kind)[lang]),el('small','good',t('raidBeaten')))),el('div','rgot',doll,el('b','rcoins',icon('gold'),el('span','','+'+g.gold.toLocaleString())),el('p','',t('raidShared',{a:g.mine,b:g.fights})),el('p',g.won?'good':'soft',g.won?t(g.prize?'raidWonYou':'raidWonAgain',{x}):t('raidWonBy',{n:w.num,x}))),
-        g.prize?el('div','rtwo',button('main rgold',t('raidWear'),()=>{P.look=cleanLook({...P.look,[part]:wear});ui.wear(part,wear);delete heads[me];gather();Sound.play('gear');chest.shift();open()}),button('plain',t('raidLater2'),on_)):button('main',t('raidNice'),on_));
+        g.prize?el('div','rtwo',button('main rgold',t('raidWear'),()=>{P.look=cleanLook({...P.look,[part]:wear});ui.wear(part,wear);delete heads[me];shop=null;gather();Sound.play('gear');chest.shift();open()}),button('plain',t('raidLater2'),on_)):button('main',t('raidNice'),on_));
       Cheer.sparks(doll,{n:18,power:1.1})}
+
+    // a great prize: the character puts it on, and its special animation plays
+    function great(g){const[part,wear]=g.prize.split(':'),x=itemName(g.prize),doll=heroCanvas(wearing(g.prize),'big-hero','victory'),top=g.why==='top',next=()=>{chest.shift();open()};
+      side.replaceChildren(el('div','rnav one',el('div','',el('h2','',top?t('raidTop',{n:lang?g.place:['1st','2nd','3rd'][g.place-1]}):t('raidWeWon')),el('small','good',t(top?'raidTopWhy':'raidTeamWhy')))),button('rshow',doll,()=>doll.special()),el('p','good rgreat',t('raidWonYou',{x})),
+        el('div','rtwo',button('main rgold',t('raidWear'),()=>{P.look=cleanLook({...P.look,[part]:wear});ui.wear(part,wear);delete heads[me];shop=null;gather();Sound.play('gear');next()}),button('plain',t('raidLater2'),()=>{Sound.play('tick');next()})));
+      Sound.play('win');Cheer.sparks(doll,{n:24,power:1.2})}
 
     // the two parts take turns: which one is on the screen
     const box_=el('section','arena raidbox');

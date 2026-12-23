@@ -140,6 +140,9 @@ ok('class boss: the gold is shared by fights, the prize goes to the most damage,
   assert.deepEqual(P.raidChart(C).map(r=>[r.num,r.dmg,r.fights,r.place]),[['1101',8e6,2,1],['1102',3e6,3,2],['1103',1e6,2,3]]); // the whole raid
   const l=P.raidChart(C,0);assert.deepEqual(l.map(r=>[r.num,r.place]),[['1101',1],['1102',2],['1103',3]]);assert(Math.abs(l.reduce((a,r)=>a+r.part,0)-1)<1e-9);
   // this device may be ahead of the Sheet: its own new damage is added, and runs over into the next boss
+  // the end of the raid: the fox for the first three of a class (equal damage, equal place), the wings for everyone in the winning class, each once
+  const E={sum:2.1e7,who:{1101:[[9e6],[2],2],1102:[[5e6],[2],2],1103:[[3e6],[1],1],1104:[[3e6],[1],1],1105:[[1e6],[1],1]}},ends=(num,won,own=[])=>{const s=P.fresh();s.own=own;const a=P.raidFinish(s,E,num,won);assert.deepEqual(P.raidFinish(s,E,num,won),[]);return[a.map(d=>d.why+(d.place||'')).join(),s.own.length]};
+  assert.deepEqual(['1101','1102','1103','1104','1105','1106'].map(n=>ends(n,false)[0]),['top1','top2','top3','top3','','']);assert.deepEqual(ends('1101',true),['top1,team',2]);assert.deepEqual(ends('1106',true),['team',1]);assert.deepEqual(ends('1101',true,[P.FINAL.top]),['team',2]);
   const m=P.raidClass({sum:9e6,who:{1101:[[4e6],[1],1]}},'1101',{dmg:7e6,fights:2});assert.equal(m.sum,1.2e7);assert.deepEqual(m.who['1101'],[[5e6,2e6],[2,1],2]);
   assert.deepEqual(P.raidClass({sum:5,who:{}},'1101',{dmg:0,fights:0}),{sum:5,who:{}});const same=P.raidClass(C,'1101',{dmg:8e6,fights:2});assert.equal(same.sum,C.sum);assert.deepEqual(same.who,C.who)});
 ok('a quest for word stars becomes another one when no stars are left to earn',()=>{
