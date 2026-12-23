@@ -15,7 +15,7 @@ A school account may not offer "Anyone". If so, use a personal Google account fo
 If `Code.gs` changes later: paste the new one in, then **Deploy → Manage deployments → pencil → New version**.
 That keeps the same link.
 
-Check it worked: open the web app link in a browser. It shows `"version":24`.
+Check it worked: open the web app link in a browser. It shows `"version":26`.
 
 Colours and the Dashboard: running **setup** (again) colours the tabs and makes the Dashboard. It never touches results, and it is
 safe to run any time, also after sorting a tab. To redo only the colours and the Dashboard, run **decorate**.

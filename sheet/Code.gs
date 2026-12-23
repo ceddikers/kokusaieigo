@@ -269,7 +269,7 @@ function dashboard(ss, days, last) {
   b.setTabColor('#ffd23f');
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 25 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 26 }); }
 
 function doPost(e) {
   var m;
@@ -1004,13 +1004,16 @@ function castleNow() {
   try { c.put('castlenow', JSON.stringify(out), 60); } catch (x) { }
   return out;
 }
-// A student hears of the classes in their own year, how many classmates have given, and what the Sheet has of their own gifts: never what
-// another student gave.
+// A student hears of the classes in their own year, how many classmates have given, and what the Sheet has of their own gifts.
+// who (version 26): the students of their own class who have given and how much, the most first, for the castle's list. Never another
+// class's; a teacher gets every class.
 function castleFor(m) {
-  var all = castleNow(), out = { ok: true, castle: {}, mine: all.who[m.num] || 0 }, year = isTest(m.num) ? '' : String(m.num).charAt(0);
+  var all = castleNow(), out = { ok: true, castle: {}, who: {}, mine: all.who[m.num] || 0 }, year = isTest(m.num) ? '' : String(m.num).charAt(0);
   RAID_CLASSES.forEach(function (k) {
     if (year && k.charAt(0) !== year) return;
-    out.castle[k] = [all.sums[k], Object.keys(all.who).filter(function (n) { return n.slice(0, 2) === k; }).length];
+    var gave = Object.keys(all.who).filter(function (n) { return n.slice(0, 2) === k; });
+    out.castle[k] = [all.sums[k], gave.length];
+    if (!year || String(m.num).slice(0, 2) === k) out.who[k] = gave.map(function (n) { return [n, all.who[n]]; }).sort(function (a, b) { return b[1] - a[1] || a[0] - b[0]; });
   });
   return out;
 }
