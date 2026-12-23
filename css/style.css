@@ -832,7 +832,10 @@ html:not(.land) .evolve .shop-grid{height:6.5rem}
 @keyframes cs-grew{from{transform:translateX(-50%) skew(-8deg) scale(.4);opacity:0}}
 .land .cs-head h1{font-size:1.6rem}.squat .castle{grid-template:auto minmax(0,1fr)/minmax(0,1.1fr) minmax(0,1fr)}.squat .cs-head{grid-column:1/3;padding:.35rem .8rem}.squat .cs-panel{align-content:center;gap:.3rem;padding:.5rem .8rem;box-shadow:none}.squat .cs-panel .main{min-height:2.6rem}
 @media (prefers-reduced-motion:reduce){.evo-flash,.cs-grew{animation:none}.cs-bar i{transition:none}}
-/* wide costumes (dragons, big wings) are drawn a little smaller rather than cut off by the picture's frame */
-.creator .big-hero{max-width:100%;object-fit:contain;object-position:50% 100%}
+/* The student is always the same size here, whatever is put on: small enough that the widest picture (73 dots: a pet and a dragon that looks out
+   in front, js/hero-view.js) still fits between the sides of the frame. So nothing grows, shrinks or is cut off when a piece is changed. */
+.creator .spot{container-type:inline-size}
+.creator .big-hero{height:min(94%,14.5rem,calc(100cqw*58/73))}.land .creator .big-hero{height:min(80%,21.75rem,calc(100cqw*58/73))}
+@supports not (width:1cqw){.creator .big-hero{max-width:100%;object-fit:contain;object-position:50% 100%}} /* old iPads: a wide piece is drawn a little smaller instead */
 .lock-btn{font-size:1.12rem!important}.lock-btn .icon{width:1.4rem;height:1.4rem}
 .shop-note.two{min-height:2.8em;display:grid;align-content:center}.shop-note.two br{display:none}.petdo{color:#ffe27a}.creator .petnote{min-height:2.6em;line-height:1.3;display:grid;align-content:center;font-weight:700;color:#ffe27a}.creator .petnote[hidden]{display:none}.petrow b{color:var(--gold)}
