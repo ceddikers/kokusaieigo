@@ -310,6 +310,8 @@
   }
   const big=(name,label,small,fn)=>button('main',[icon(name),el('span','words',label,el('small','',small)),chevrons()],fn),tile=(name,label,fn,small)=>button('row',[icon(name),el('span','',label),small&&el('small','',small)],fn);
   function home(cheer){
+    // a teacher's test quiz from before the first day was saved under that day (12/25 at first, now 12/22): a day still to come cannot be done, so forget it
+    if(staff())for(const d of C.days)if(d>now().date&&Store.quiz(num,d))Store.saveQuiz(num,d,null);
     const{date}=now(),q=Store.quiz(num,date),pr=rangeText(rangeOf(num,date)),two=second();let msg,go=null,seen=null;
     if(two)msg='freePlay'; // second-years have no quiz: practice is the big button, and there are no quiz days to show
     else if(date<C.FIRST)msg='before';
