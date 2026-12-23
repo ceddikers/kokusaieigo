@@ -23,9 +23,9 @@ const Castle=(()=>{
 
   // the screen. ui: {el,button,t,lang,num,cls,load,put,sync,done}. It lies over the shop or the village square
   function open(ui){
-    const{el,button,t,num,load,put,sync,done}=ui,my=ui.cls,can=pupil(num)&&String(num).slice(0,2)===my;let cls=my,amount=0,timer=0,tick=0,flash=-99,coins=[],bits=[],w=0,h=0,S=2;
+    const{el,button,t,num,load,put,sync,done}=ui,my=ui.cls,can=pupil(num)&&String(num).slice(0,2)===my;let cls=my,amount=0,timer=0,fresh=0,tick=0,flash=-99,coins=[],bits=[],w=0,h=0,S=2;
     const canvas=el('canvas','cs-view'),g=canvas.getContext('2d'),tabs=el('div','cs-tabs'),name=el('b','cs-name'),gold=el('span','cs-sum'),fill=el('i',''),line=el('p','cs-line'),amounts=el('div','cs-amounts'),note=el('p','cs-note'),go=button('main cs-give','',give),purse=el('b','');canvas.setAttribute('aria-hidden','true');
-    const close=()=>{clearInterval(timer);removeEventListener('keydown',esc);host.remove();done()},esc=e=>{if(e.key==='Escape')close()};
+    const close=()=>{clearInterval(timer);clearInterval(fresh);removeEventListener('keydown',esc);host.remove();done()},esc=e=>{if(e.key==='Escape')close()};
     const host=el('div','castle-host',el('div','castle',el('div','cs-head',el('h1','',t('castle')),el('span','coins',icon('gold'),purse),button('plain small-btn',t('shopBack'),close)),el('div','cs-scene',canvas,tabs),
       el('div','cs-panel',el('div','cs-row',name,gold),el('div','bar cs-bar',fill),line,amounts,note,go)));host.setAttribute('role','dialog');host.setAttribute('aria-label',t('castle'));
     const fmt=n=>n.toLocaleString();
@@ -60,6 +60,7 @@ const Castle=(()=>{
       const fl=tick-flash;if(!still&&fl>=0&&fl<8){g.globalAlpha=(1-fl/8)*.85;g.fillStyle='#fffbe0';g.fillRect(0,0,W,H);g.globalAlpha=1}}
     document.body.append(host);addEventListener('keydown',esc);show();new ResizeObserver(paint).observe(canvas.parentNode);
     if(!still)timer=setInterval(()=>{if(!host.isConnected)return clearInterval(timer);if(document.hidden)return;tick++;paint()},66);
-    get(num,5e3).then(n=>{if(n&&host.isConnected)show()});return host}
+    // classmates' gifts: asked for when it opens, then once a minute while it is open and on the screen
+    const ask=()=>get(num,5e3).then(n=>{if(n&&host.isConnected)show()});ask();fresh=setInterval(()=>{if(!host.isConnected)return clearInterval(fresh);if(!document.hidden)ask()},60e3);return host}
   return{get,state,classes,open,pic,named};
 })();
