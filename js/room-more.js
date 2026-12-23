@@ -9,6 +9,6 @@
 //   sky[key]=1      it shows the room's own sky (K.A.sky(room,w,h)), so it is drawn again for each room
 //   toy[key]='tune'  what it does when it is tapped (js/home.js, TUNES)
 //   view[key]=1     a wall that is one big scene: its small picture in the menu is taken from further away
-const HOME_MORE={art:{},fill:{},rug:{},frames:{},glow:{},sky:{},view:{},
+const HOME_MORE={airs:{},art:{},fill:{},rug:{},frames:{},glow:{},sky:{},view:{},
   pace:{neonsign:14}, // ticks (1/20 s) for each picture of a moving thing, if not 4
   toy:{globe:'sparkle',fairy:'sparkle',lava:'pop',neon:'zap',clock:'bell',trophy:'coin',aquarium:'splash',piano:'music',arcade:'coin',xtree:'bell',castle:'bell'}};

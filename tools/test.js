@@ -176,6 +176,12 @@ ok('setup again: colours, totals and the Dashboard leave results, the leaderboar
   G.decorate();A.equal(JSON.stringify(tabs.Summary.c.slice(2)),before); // and on its own, again
   A.deepEqual([15,12,11,0].map(G.scoreColour),[['#1e7d34','#ffffff'],['#d4efc9','#0b3d17'],['#f9d3cf','#5c0d0d'],['#7f1d1d','#ffffff']]);
   A.equal(G.col(1)+G.col(21)+G.col(27),'AUAA')});
+ok('class castle: gifts are written down once and only go up, a student sees their own year and nobody else\'s gift',()=>{
+  const row=num=>{const p=tabs[num[0]==='2'?'2年生 Progress':'Progress'];return p?p.c.find(r=>String(r[0])===num):null},gift=(num,n)=>{const r=row(num);return send(sy(num,r&&+r[8]||0,prac(3,{},{gift:n})))},see=num=>JSON.parse(JSON.stringify(send({act:'castle',num})));
+  A(!tabs['Class castle']);A.deepEqual(see('1102').castle,{11:[0,0],12:[0,0],13:[0,0]});A(!tabs['Class castle']); // looking does not make the tab
+  A(gift('1102',5000).ok);A(gift('1102',5000).ok);A(gift('1201',300).ok);A(gift('1102',7000).ok);A(gift('1102',100).ok);cache.delete('gift.1102');A(gift('1102',7000).ok);
+  const a=see('1102');A.deepEqual(a.castle,{11:[7000,1],12:[300,1],13:[0,0]});A.equal(a.mine,7000);A.equal(see('1201').mine,300);A(!('who' in a));
+  A.deepEqual(Object.keys(see('2102').castle),['21','22','23']);A.equal(tabs['Class castle'].c.filter(r=>String(r[0])==='1102').length,1)});
 const G_={g:{},sum:0};
 ok('class boss: every fight is written down once, whoever sends it; the class adds up, and the bosses fall in order',()=>{
   const P=require('../js/practice-core.js'),fight=(num,log)=>{const p=tabs[num[0]==='2'?'2年生 Progress':'Progress'],r=p?p.c.find(r=>String(r[0])===num):null;return send(sy(num,r&&+r[8]||0,prac(3,{},{boss:{log,got:{}}})))};

@@ -217,11 +217,12 @@
   const progress=()=>{const p=PracticeCore.load(Store.get('prac.'+num));return{quizzes:second()?p.pdays||0:C.days.filter(d=>{const q=Store.quiz(num,d);return q&&(q.done||q.fin)}).length,words:PracticeCore.mastered(p),stage:Math.max(p.top,p.stage),beat:p.beat,told:p.told,own:p.own}};
   /* how a piece is earned; second-years earn the quiz pieces with practice days */
   const howTo=u=>UNLOCK_TEXT[u.by[0]==='quizzes'&&second()?'pdays':u.by[0]][lang].replace('{n}',u.by[1]);
-  const myLook=()=>cleanLook(Store.get('look.'+num));
+  // the evolved pieces in a look (look.evo) always follow the save, so a piece that is only tried on shows what it really has
+  const fit=l=>{const c={...l};delete c.evo;const e=PracticeCore.evoCode(PracticeCore.load(Store.get('prac.'+num)),c);return e?{...c,evo:e}:c},myLook=()=>fit(cleanLook(Store.get('look.'+num))),keepLook=l=>Store.set('look.'+num,fit(l));
   // the dress-up screen: the character stays in view, one tab for each kind of choice
   function creator(look,tab){
     const me=heroCanvas(look,'big-hero'),tabs=el('div','tabs'),grid=el('div','grid');
-    const got=progress(),locked=(p,k)=>teacher()?null:lockOn(p,k,got),dayNote=el('p','soft daynote',t('pdayNote'));
+    const got=progress(),locked=(p,k)=>teacher()?null:lockOn(p,k,got),dayNote=el('p','soft daynote',t('pdayNote')),petNote=el('p','soft daynote petnote');
     let page=null,cap=8; // as many choices as fit, the last place turning the page, so the screen never scrolls; opens on the page with the one being worn
     const cells=()=>{const g=getComputedStyle(grid),rh=parseFloat(g.gridAutoRows),gap=parseFloat(g.rowGap)||0,h=grid.clientHeight;return h&&rh?Math.max(2,Math.floor((h+gap+1)/(rh+gap)))*4:cap};
     function fill(){
@@ -232,23 +233,24 @@
       const all=part.list.filter(k=>{const l=locked(part.key,k);return!l||k===look[part.key]||l.by[0]!=='gold'&&(!/^raid/.test(l.by[0])||raidOpen()&&!raidOver())}).sort((a,b)=>!!locked(part.key,a)-!!locked(part.key,b)),many=all.length>cap,per=cap-1,pages=many?Math.ceil(all.length/per):1;
       if(page===null)page=many?Math.floor(Math.max(0,all.indexOf(look[part.key]))/per):0;page%=pages;
       grid.replaceChildren(...(many?all.slice(page*per,page*per+per):all).map(k=>{
-        const name=LOOK_NAMES[part.key][k][lang],on=look[part.key]===k,lock=locked(part.key,k),b=button('pick'+(on?' on':''),'',()=>{look={...look,[part.key]:k};view=()=>creator(look,tab);me.wear(look);fill()});
+        const name=LOOK_NAMES[part.key][k][lang],on=look[part.key]===k,lock=locked(part.key,k),b=button('pick'+(on?' on':''),'',()=>{look={...look,[part.key]:k};view=()=>creator(look,tab);me.wear(fit(look));fill()});
         const label=nameSpan(lock?howTo(lock):name);
-        if(part.thumb){const c=el('canvas','hero');heroPaint(c,{...look,[part.key]:k},{},part.thumb);c.setAttribute('aria-hidden','true');b.append(c,label)}
+        if(part.thumb){const c=el('canvas','hero');heroPaint(c,fit({...look,[part.key]:k}),{},part.thumb);c.setAttribute('aria-hidden','true');b.append(c,label)}
         else{const s=el('i','swatch');s.style.background=part.swatch(k);b.append(s,label)}
         if(lock){b.disabled=true;b.classList.add('locked')}
         b.setAttribute('aria-pressed',on);return b;
       }),...(many?[Object.assign(button('pick more',[el('b','',(page+1)+' / '+pages),el('span','',t('more'))],()=>{page++;fill()}),{style:'grid-area:'+cap/4+'/4'})]:[]));
+      petNote.hidden=part.key!=='pet';petNote.textContent=petDoes(look.pet,lang)||t('petOne');
       dayNote.hidden=!(second()&&(many?all.slice(page*per,page*per+per):all).some(k=>{const l=locked(part.key,k);return l&&l.by[0]==='quizzes'}));
     }
     fill();new ResizeObserver(()=>{const c=cells();if(c!==cap){cap=c;page=null;fill()}}).observe(grid);
-    return el('div','creator card',spot('STYLE',me,button('plain small-btn',t('surprise'),()=>{look=randomLook((p,k)=>!locked(p,k));view=()=>creator(look,tab);me.wear(look);fill()})),
-      el('div','',pop('h1','',t('make')),tabs,grid,dayNote,button('main',t('looksGood'),()=>{Store.set('look.'+num,look);show(home,true)})));
+    return el('div','creator card',spot('STYLE',me,button('plain small-btn',t('surprise'),()=>{look=randomLook((p,k)=>!locked(p,k));view=()=>creator(look,tab);me.wear(fit(look));fill()})),
+      el('div','',pop('h1','',t('make')),tabs,grid,dayNote,petNote,button('main',t('looksGood'),()=>{keepLook(look);show(home,true)})));
   }
 
   // the shop: pieces bought with practice gold. They show in My look only once bought; free and study pieces are in My look.
   // A tap tries it on; only the big button spends gold. Like the creator, the choices are paged so the screen never scrolls.
-  const NEWEST='open2'; // change this when new things come: the tags on the home screen show again
+  const NEWEST='open3'; // change this when new things come: the tags on the home screen show again
   const SHOP_PARTS=['pet','outfit','hat','face','back','weapon'];
   // The ten worlds (WORLDS in js/unlocks.js) are shown as whole costumes: world is '' for the list of them, or the one that is open.
   function shop(tab='pet',trying=null,world=null){
@@ -257,11 +259,13 @@
     let look=myLook(),page=null,cap=8;const me=heroCanvas(look,'big-hero'),tabs=el('div','tabs'),grid=el('div','grid'),act=el('div','shop-act'),purse=el('b','');
     const coins=el('span','coins shop-gold',icon('gold'),purse),note=el('p','shop-note');
     const got=()=>progress(),items=part=>UNLOCKS.filter(u=>u.part===part&&u.by[0]==='gold').sort((a,b)=>a.by[1]-b.by[1]); // pieces earned by studying are in My look
-    const has=u=>teacher()||!lockOn(u.part,u.key,got()),price=u=>PracticeCore.shopPrice(u.by[1]),fmt=n=>n.toLocaleString();
+    const has=u=>teacher()||!lockOn(u.part,u.key,got()),winters=()=>load().winter.n,need=k=>teacher()?0:needWinter(k,winters()),price=u=>PracticeCore.shopPrice(u.by[1]),fmt=n=>n.toLocaleString();
     const cells=()=>{const g=getComputedStyle(grid),rh=parseFloat(g.gridAutoRows),gap=parseFloat(g.rowGap)||0,h=grid.clientHeight;return h&&rh?Math.max(2,Math.floor((h+gap+1)/(rh+gap)))*4:cap};
     const wearing=u=>look[u.part]===u.key;
-    const worldOf=k=>UNLOCKS.filter(u=>u.world===k),costume=(k,l=look)=>({...l,...Object.fromEntries(worldOf(k).map(u=>[u.part,u.key]))}),dress=()=>me.wear(trying?{...look,[trying.part]:trying.key}:world?costume(world):look);
+    const worldOf=k=>UNLOCKS.filter(u=>u.world===k),costume=(k,l=look)=>({...l,...Object.fromEntries(worldOf(k).map(u=>[u.part,u.key]))}),dress=()=>me.wear(fit(trying?{...look,[trying.part]:trying.key}:world?costume(world):look));
     const worlds=button('sqgo worldgo',[icon('star'),el('span','',t('shopWorlds'))],()=>{world=world===null?'':null;page=null;trying=null;dress();fill()});
+    const evo=button('sqgo evogo',[icon('atk'),el('span','',t('evolve'))],()=>show(evolve)),castle=button('sqgo castlego',[icon('crown'),el('span','',t('castle'))],()=>castleOpen(()=>{if(root.querySelector('.wear-shop'))fill()}));
+    const built=()=>{castle.hidden=!Castle.state(num,load(),raidClass())};built();{const n0=num;Castle.get(num).then(()=>{if(num===n0)built()})}
     const id=u=>u.part+':'+u.key,before=new Set(Store.get('sawshop.'+num)||[]),seen=new Set([...before,NEWEST]),isNew=u=>!!u.fresh&&!has(u)&&!seen.has(id(u)); // not on screen yet: a dot on the tab
     // the NEW! tag itself stays until the piece has been tried on or bought (a costume: until it has been opened); it flashes the first time only
     const untried=u=>!!u.fresh&&!has(u)&&!seen.has('tried '+id(u)),unopened=k=>worldOf(k).some(u=>!has(u))&&!seen.has('world '+k),looked=x=>{seen.add(x);Store.set('sawshop.'+num,[...seen])},newTag=still=>el('b','newtag'+(still?' still':''),t('newTag'));
@@ -271,34 +275,74 @@
       if(page===null)page=many?Math.floor(Math.max(0,all.indexOf(trying))/per):0;page%=pages;
       grid.className='grid shop-grid '+part.thumb;
       const shown=many?all.slice(page*per,page*per+per):all,anyNew=WORLDS.some(w=>unopened(w.key));for(const u of shown)if(u.fresh)seen.add(id(u));if(world==='')seen.add('worlds');Store.set('sawshop.'+num,[...seen]);
-      tabs.replaceChildren(...SHOP_PARTS.map(k=>{const b=button('tab'+(k===tab?' on':''),t('part_'+k),()=>{tab=k;page=null;trying=null;world=null;me.wear(look);fill()});b.classList.toggle('on',k===tab&&world===null);b.setAttribute('aria-pressed',k===tab&&world===null);if(items(k).some(isNew))b.append(el('i','newdot'));return b}));
+      tabs.replaceChildren(...SHOP_PARTS.map(k=>{const b=button('tab'+(k===tab?' on':''),t('part_'+k),()=>{tab=k;page=null;trying=null;world=null;me.wear(fit(look));fill()});b.classList.toggle('on',k===tab&&world===null);b.setAttribute('aria-pressed',k===tab&&world===null);if(items(k).some(isNew))b.append(el('i','newdot'));return b}));
       worlds.classList.toggle('on',world!==null);worlds.setAttribute('aria-pressed',world!==null);worlds.querySelector('.newtag')?.remove();if(anyNew&&world===null)worlds.append(newTag(before.has('worlds')));
-      const back=world?[Object.assign(button('pick more',[el('span','','‹ '+t('shopWorlds'))],()=>{page=Math.floor(WORLDS.findIndex(w=>w.key===world)/(WORLDS.length>cap?cap-1:99));world='';trying=null;me.wear(look);fill()}),many?{}:{style:'grid-area:'+cap/4+'/4'})]:[]; // in the corner where More is, so the pieces keep their places
+      const back=world?[Object.assign(button('pick more',[el('span','','‹ '+t('shopWorlds'))],()=>{page=Math.floor(WORLDS.findIndex(w=>w.key===world)/(WORLDS.length>cap?cap-1:99));world='';trying=null;me.wear(fit(look));fill()}),many?{}:{style:'grid-area:'+cap/4+'/4'})]:[]; // in the corner where More is, so the pieces keep their places
       grid.replaceChildren(...back,...shown.map(u=>{
         if(world===''){ // one of the ten worlds: the whole costume
-          const l=worldOf(u.key),n=l.filter(has).length,b=button('pick costume'+(n===6?' owned':''),'',()=>{looked('world '+u.key);world=u.key;page=null;dress();fill();me.play('victory')}),c=el('canvas','hero');heroPaint(c,{...costume(u.key),pet:'none'},{},'gear');heroTrim(c);c.setAttribute('aria-hidden','true');
-          b.append(c,nameSpan(u.name[lang]),el('small',n===6?'have':'how',t('shopOf',{n})));if(unopened(u.key))b.append(newTag(before.has('worlds')));return b}
+          const l=worldOf(u.key),n=l.filter(has).length,b=button('pick costume'+(n===6?' owned':''),'',()=>{looked('world '+u.key);world=u.key;page=null;dress();fill();me.play('victory')}),c=el('canvas','hero');heroPaint(c,fit({...costume(u.key),pet:'none'}),{},'gear');heroTrim(c);c.setAttribute('aria-hidden','true');
+          b.append(c,nameSpan(u.name[lang]),n<6&&need(u.key)?el('small','how',icon('lock'),t('shopWinter',{n:need(u.key)})):el('small',n===6?'have':'how',t('shopOf',{n})));if(unopened(u.key))b.append(newTag(before.has('worlds')));return b}
         const part=LOOK_PARTS.find(p=>p.key===u.part);
         const mine=has(u),on=trying===u,b=button('pick'+(on?' on':'')+(mine?' owned':'')+(u.by[0]==='gold'?'':' earn')+(u.rare?' rare':''),'',()=>{looked('tried '+id(u));trying=on?null:u;dress();fill()});
-        const c=el('canvas','hero');heroPaint(c,{...look,[u.part]:u.key},{},part.thumb);c.setAttribute('aria-hidden','true');
-        const tag=mine?el('small','have',t(wearing(u)?'shopWearing':'shopHave')):u.by[0]==='gold'?el('small','cost',icon('gold'),fmt(price(u))):el('small','how',howTo(u));
+        const c=el('canvas','hero');heroPaint(c,fit({...look,[u.part]:u.key}),{},part.thumb);c.setAttribute('aria-hidden','true');
+        const tag=mine?el('small','have',t(wearing(u)?'shopWearing':'shopHave')):need(u.world)?el('small','how',icon('lock'),t('shopWinter',{n:need(u.world)})):u.by[0]==='gold'?el('small','cost',icon('gold'),fmt(price(u))):el('small','how',howTo(u));
         b.append(c,nameSpan(u.name[lang]),tag);if(u.rare)b.append(el('i','rare-tag','★'),el('i','rare-shine'));if(u.rare)b.setAttribute('aria-label',t('shopRare')+': '+u.name[lang]);if(untried(u))b.append(newTag(before.has(id(u))));b.setAttribute('aria-pressed',on);return b}),
         ...(many?[Object.assign(button('pick more',[el('b','',(page+1)+' / '+pages),el('span','',t('more')),all.some(u=>!shown.includes(u)&&(world===''?unopened(u.key):untried(u)))&&newTag(world===''||!all.some(isNew))].filter(Boolean),()=>{page++;fill()}),{style:'grid-area:'+cap/4+'/4'})]:[]));
       // the big button: buy what is tried on, wear it, or go home
       const u=trying,gold=load().gold;let main;note.textContent='';note.className='shop-note';
-      if(!u&&world){const l=worldOf(world);note.textContent=t('shopPieceHint');if(l.every(has)&&!l.every(wearing)){note.textContent='';main=button('main',t('shopWearAll'),()=>{look=costume(world);Store.set('look.'+num,look);sync(true,true);Sound.play('gear');me.wear(look);me.play('victory');fill()})}else main=button('main',t('shopDone'),()=>show(home))}
+      if(!u&&world){const l=worldOf(world);note.textContent=t('shopPieceHint');if(l.every(has)&&!l.every(wearing)){note.textContent='';main=button('main',t('shopWearAll'),()=>{look=costume(world);keepLook(look);sync(true,true);Sound.play('gear');me.wear(fit(look));me.play('victory');fill()})}else main=button('main',t('shopDone'),()=>show(home));if(!l.every(has)&&need(world))note.textContent=t(need(world)>1?'shopOpens':'shopOpens1',{n:need(world)})}
       else if(!u){if(world==='')note.textContent=t('shopWorldHint');main=button('main',t('shopDone'),()=>show(home))}
-      else if(has(u))main=wearing(u)?button('main',t('shopDone'),()=>show(home)):button('main',t('shopWear',{x:u.name[lang]}),()=>{look={...look,[u.part]:u.key};Store.set('look.'+num,look);sync(true,true);me.wear(look);me.play('victory');fill()});
+      else if(has(u))main=wearing(u)?button('main',t('shopDone'),()=>show(home)):button('main',t('shopWear',{x:u.name[lang]}),()=>{look={...look,[u.part]:u.key};keepLook(look);sync(true,true);me.wear(fit(look));me.play('victory');fill()});
       else if(u.by[0]!=='gold'){main=button('main',t('shopEarn'),()=>{});main.disabled=true;note.textContent=t('shopHow',{x:howTo(u)})}
+      else if(need(u.world)){const n=need(u.world);main=button('main buy-btn lock-btn',[icon('lock'),el('span','',t(n>1?'shopOpens':'shopOpens1',{n}))],()=>{});main.disabled=true;note.textContent=winters()?t('winterNth',{n:winters()}):t('shopWinterHow',{n:PracticeCore.WINTER_FROM})}
       else{const c=price(u);main=button('main buy-btn',[icon('gold'),el('span','',t('shopBuy',{n:fmt(c)}))],()=>{
-          if(!put(v=>PracticeCore.buyWear(v,u.part+':'+u.key,u.by[1]))){Sound.play('wrong');return fill()}
-          look={...look,[u.part]:u.key};Store.set('look.'+num,look);sync(true,true);Sound.play('buy');me.wear(look);me.play('victory');fill();note.textContent=t('shopGot',{x:u.name[lang]});note.className='shop-note good'});
+          if(!put(v=>PracticeCore.buyWear(v,u.part+':'+u.key,u.by[1],teacher()?0:needWinter(u.world,0)))){Sound.play('wrong');return fill()}
+          look={...look,[u.part]:u.key};keepLook(look);sync(true,true);Sound.play('buy');me.wear(fit(look));me.play('victory');fill();note.textContent=t('shopGot',{x:u.name[lang]});note.className='shop-note good'});
         if(gold<c){main.disabled=true;note.textContent=t('shopPoor',{n:fmt(c-gold)})}}
+      // a pet: what it does in a fight. The note keeps room for two lines wherever a pet can be tried on, so nothing moves
+      note.classList.toggle('two',!!world||world===null&&tab==='pet');if(u&&u.part==='pet'){const rest=note.textContent;note.replaceChildren(el('b','petdo',petDoes(u.key,lang)),...(rest?[el('br',''),rest]:[]))}else if(!u&&world===null&&tab==='pet')note.textContent=t('petOne');
       act.replaceChildren(note,main);
     }
     fill();new ResizeObserver(()=>{const c=cells();if(c!==cap){cap=c;page=null;fill()}}).observe(grid);
-    return el('div','creator card wear-shop',spot('SHOP',me,coins,worlds,button('plain small-btn',t('shopBack'),()=>show(home))),el('div','',pop('h1','',t('shop')),tabs,grid,act));
+    return el('div','creator card wear-shop',spot('SHOP',me,coins,worlds,evo,castle,button('plain small-btn',t('shopBack'),()=>show(home))),el('div','',pop('h1','',t('shop')),tabs,grid,act));
   }
+
+  // evolving (js/wear/evolve.js): a piece the student already has gets a gold trim, then a glow, then a living aura. Everything is tried on first;
+  // only the big button spends gold. Pets stay as they are, and so do the great prizes, which are drawn live already.
+  function evolve(tab='outfit',pick=null,step=null){
+    {const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return home()}
+    const P=PracticeCore,load=()=>P.load(Store.get('prac.'+num)),put=f=>{const v=load(),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r};
+    let look=myLook(),page=null,cap=8;const me=heroCanvas(look,'big-hero'),tabs=el('div','tabs four'),grid=el('div','grid'),act=el('div','shop-act'),steps=el('div','evo-steps'),purse=el('b',''),note=el('p','shop-note'),fmt=n=>n.toLocaleString();
+    const sizeOf=(p,k)=>{const u=UNLOCKS.find(u=>u.part===p&&u.key===k);return u&&u.by[0]==='gold'?u.by[1]:0},can=(p,k)=>k!=='none'&&!LEGENDS[k];
+    const own=p=>{const got=progress();return LOOK_PARTS.find(x=>x.key===p).list.filter(k=>can(p,k)&&(teacher()||!lockOn(p,k,got))).sort((a,b)=>sizeOf(p,b)-sizeOf(p,a))}; // the dearest first
+    const code=(l,p,n)=>{const e=(l.evo||'').replace(new RegExp(p[0]+'\\d'),'')+(n?p[0]+n:'');const o={...l};delete o.evo;return e?{...o,evo:e}:o}; // the look l with its piece p at step n
+    const cells=()=>{const g=getComputedStyle(grid),rh=parseFloat(g.gridAutoRows),gap=parseFloat(g.rowGap)||0,h=grid.clientHeight;return h&&rh?Math.max(1,Math.floor((h+gap+1)/(rh+gap)))*4:cap};
+    function fill(){
+      const s=load(),all=own(tab);if(!pick||!all.includes(pick))pick=all.includes(look[tab])?look[tab]:all[0]||null;
+      const id=tab+':'+pick,lv=pick?P.evoLevel(s,id):0;if(step===null)step=Math.min(P.EVO.max,lv+1);view=()=>evolve(tab,pick,step);purse.textContent=fmt(s.gold);
+      tabs.replaceChildren(...P.EVO.parts.map(k=>{const b=button('tab'+(k===tab?' on':''),t('part_'+k),()=>{tab=k;page=pick=step=null;fill()});b.setAttribute('aria-pressed',k===tab);return b}));
+      const many=all.length>cap,per=cap-1,pages=many?Math.ceil(all.length/per):1;if(page===null)page=many?Math.floor(Math.max(0,all.indexOf(pick))/per):0;page%=pages;
+      const part=LOOK_PARTS.find(p=>p.key===tab);grid.className='grid shop-grid '+part.thumb;
+      grid.replaceChildren(...(many?all.slice(page*per,page*per+per):all).map(k=>{const n=P.evoLevel(s,tab+':'+k),b=button('pick'+(k===pick?' on':'')+(n===P.EVO.max?' rare':''),'',()=>{pick=k;step=null;Sound.play('tick');fill()}),c=el('canvas','hero');heroPaint(c,fit({...look,[tab]:k}),{},part.thumb);c.setAttribute('aria-hidden','true');
+          b.append(c,nameSpan(LOOK_NAMES[tab][k][lang]),el('small','pips',[1,2,3].map(i=>el('i',i<=n?'got':''))));b.setAttribute('aria-label',LOOK_NAMES[tab][k][lang]+', '+t('evoLevel',{n}));b.setAttribute('aria-pressed',k===pick);return b}),
+        ...(many?[Object.assign(button('pick more',[el('b','',(page+1)+' / '+pages),el('span','',t('more'))],()=>{page++;fill()}),{style:'grid-area:'+cap/4+'/4'})]:[]));
+      if(!pick){steps.replaceChildren();note.textContent=t('evoNone_'+tab);act.replaceChildren(steps,note,button('main',t('shopDone'),()=>show(shop,'pet')));return}
+      const size=sizeOf(tab,pick),worn=look[tab]===pick,shows=P.evoShown(s,id);me.wear(code({...fit({...look,[tab]:pick})},tab,step));
+      steps.replaceChildren(...[0,1,2,3].map(n=>{const b=button('evo-step s'+n+(n===step?' on':'')+(n<=lv?' got':''),[el('b','',t('evo_'+n)),n<=lv?el('small','have',t(n===shows&&worn?'shopWearing':n?'shopHave':'evoFree')):el('small','cost',icon('gold'),fmt(P.evoPrice(size,n)))],()=>{step=n;Sound.play('tick');fill()});b.setAttribute('aria-pressed',n===step);return b}));
+      let main;note.className='shop-note';note.textContent=t('evoDoes_'+step);
+      if(step<=lv)main=worn&&shows===step?button('main',t('shopDone'),()=>show(shop,'pet')):button('main',t('evoShow'),()=>{put(v=>P.showEvo(v,id,step));look=fit({...look,[tab]:pick});keepLook(look);sync(true,true);Sound.play('gear');me.play('victory');fill()});
+      else{const c=P.evoPrice(size,step);main=button('main buy-btn',[icon('gold'),el('span','',t('evoBuy',{n:fmt(c)}))],()=>{
+          if(!put(v=>P.buyEvo(v,id,size))){Sound.play('wrong');return fill()}
+          look=fit({...look,[tab]:pick});keepLook(look);sync(true,true);Sound.play('level');me.play('victory');const got=step;step=got;fill();note.textContent=t('evoGot',{x:LOOK_NAMES[tab][pick][lang]});note.className='shop-note good';
+          if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const f=el('i','evo-flash');me.parentNode.append(f);setTimeout(()=>f.remove(),900)}});
+        if(step>lv+1){main.disabled=true;note.textContent=t('evoFirst',{x:t('evo_'+(lv+1))})}else if(s.gold<c){main.disabled=true;note.textContent=t('shopPoor',{n:fmt(c-s.gold)})}}
+      act.replaceChildren(steps,note,main);
+    }
+    fill();new ResizeObserver(()=>{const c=cells();if(c!==cap){cap=c;page=null;fill()}}).observe(grid);
+    return el('div','creator card wear-shop evolve',spot('EVOLVE',me,el('span','coins shop-gold',icon('gold'),purse),button('plain small-btn',t('shopBack'),()=>show(shop,'pet'))),el('div','',pop('h1','',t('evolve')),tabs,grid,act));
+  }
+  // the class castle (js/castle.js) opens over the shop or the village
+  const castleOpen=done=>Castle.open({el,button,t,lang,num,cls:raidClass(),load:()=>PracticeCore.load(Store.get('prac.'+num)),put:f=>{const v=PracticeCore.load(Store.get('prac.'+num)),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r},sync,done});
 
   const chevrons=()=>{const c=el('span','go',el('i'),el('i'),el('i'));c.setAttribute('aria-hidden','true');return c};
   // the student's own card: face, number, level and gold
@@ -376,7 +420,7 @@
     const load=()=>PracticeCore.load(Store.get('prac.'+num)),put=f=>{if(early()){show(home);return 0} /* the day changed while this was open: today's quiz comes first */
       const v=load(),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r};
     return Winter.view({quiz:!second(),el,button,t,lang,spot,hero:heroCanvas(myLook(),'big-hero'),load,put,tab,to:k=>{view=()=>winter(k)},leave:()=>show(home),
-      started:ice=>{sync(true,true);Sound.play('win');practise();const P=Practice.peek();if(P)P.news.push(['winterBegan',{n:ice}],['newArea',{x:TEXT['area_'+PracticeCore.areaOf(1,k=>!!MONSTERS[k],P.s.winter.n)]}])}});
+      started:ice=>{sync(true,true);Sound.play('win');practise();const P=Practice.peek();if(P)P.news.push(['winterBegan',{n:ice}],...(w=>w.length?[['worldsOpen',{x:[0,1].map(i=>w.map(x=>x.name[i]).join(i?'、':', '))}]]:[])(WORLDS.filter(w=>w.winter===P.s.winter.n)),['newArea',{x:TEXT['area_'+PracticeCore.areaOf(1,k=>!!MONSTERS[k],P.s.winter.n)]}])}});
   }
 
   // practice keeps to the next quiz's words (see QuizCore.practiceRange)
@@ -392,7 +436,7 @@
   // ---- the village square: meeting others live through Firebase (js/live.js). Its files load the first time it is opened.
   // Only the nickname, look, mastered words and stage go out, never the student number. Gold is practice gold; nickname and room
   // are kept in the practice save (sq), so they follow the student to other devices.
-  const SQ_JS=['live','square-art','sled','square','lobby','snowfight','tug','room-more','room/patterns','room/furniture','room/decor','room/patterns2','room/rugs2','room/furniture2','room/lights2','room/decor2','room/wallart2','room/patterns3','room/rugs3','room/furniture3','room/lights3','room/decor3','room/wallart3','room/hang','room/small','room/air','home','reversi','fishing'];let sqReady=null,sqOpen=false,sqYear=1;
+  const SQ_JS=['live','square-art','sled','square','lobby','snowfight','tug','room-more','room/patterns','room/furniture','room/decor','room/patterns2','room/rugs2','room/furniture2','room/lights2','room/decor2','room/wallart2','room/patterns3','room/rugs3','room/furniture3','room/lights3','room/decor3','room/wallart3','room/hang','room/small','room/air','room/set-dream','room/set-circus','room/set-cyber','room/set-ryugu','room/set-moon','room/set-guard','home','reversi','fishing'];let sqReady=null,sqOpen=false,sqYear=1;
   function squareFiles(){
     const add=(tag,o)=>new Promise((ok,no)=>{const e=Object.assign(document.createElement(tag),o);e.onload=ok;e.onerror=no;document.head.append(e)});
     return sqReady||(sqReady=(async()=>{if(typeof Live!=='undefined')SQ_JS.splice(0,SQ_JS.length,...SQ_JS.filter(f=>f!=='live')); /* the raid has loaded it already (index.html) */ for(const f of SQ_JS)document.head.append(Object.assign(document.createElement('link'),{rel:'preload',as:'script',href:'js/'+f+'.js'})); // all on their way at once; they still run in order
@@ -408,6 +452,7 @@
     const box=el('div','sq-host'),load=()=>PracticeCore.load(Store.get('prac.'+n)),put=f=>{const v=load();f(v);v.at=Date.now();Store.set('prac.'+n,v);Practice.reset()};
     const keep=o=>put(v=>{v.sq={...v.sq,...o,at:Date.now()}}),first=load().sq;
     const room={data:{own:Array.isArray(first.own)?first.own.slice():[],use:HomeCore.tidy(first.use)},save(){keep({own:room.data.own.slice(),use:{...room.data.use}})},saw:()=>Store.get('sawroom.'+n)||[],see:l=>Store.set('sawroom.'+n,[...new Set([...l,NEWEST])]),
+      winters:()=>teacher()?Infinity:load().winter.n, // some worlds open after a number of New Winters
       pets:()=>UNLOCKS.filter(u=>u.part==='pet'&&(teacher()||!lockOn('pet',u.key,progress()))).map(u=>u.key), // the pets from the shop can live in the room
      
       purse:{gold:()=>load().gold,spend:x=>put(v=>{const c=Math.min(v.gold,x);v.gold-=c;v.spent+=c}),earn:x=>put(v=>{v.gold+=x})}};
@@ -422,11 +467,13 @@
     // each year has its own four rooms (square-snow… for first-years, square2-snow… for second-years), so the years never meet;
     // a teacher chooses which year's rooms to go into
     const at=()=>(teacher()?sqYear:year())===2?'square2-':'square-';
+    // the class's castle on the hill; a teacher sees the first class of the year whose rooms they are in
+    let castleSeen=null;const seeCastle=()=>{const c=teacher()?(sqYear===2?'21':'11'):raidClass(),q=Castle.state(n,load(),c);castleSeen=q&&{n:q.n,cls:+c[1]}};
     const rooms=()=>Square.rooms(box,{lang,watch:key=>Live.cloud(at()+key,{quiet:true}),leave:pick,years:teacher()?{now:sqYear,pick:y=>{sqYear=y;rooms()}}:null,
-      done:r=>{Square.open(box,{me:me(),people:[],lang,room:r,home:room,live:Live.cloud(at()+ROOMS[r].key),words:pool,leave:rooms});squareTour(n)}});
+      done:r=>{Square.open(box,{me:me(),people:[],lang,room:r,home:room,live:Live.cloud(at()+ROOMS[r].key),words:pool,castle:{now:()=>castleSeen,open:done=>castleOpen(()=>{seeCastle();done()})},leave:rooms});seeCastle();Castle.get(n).then(seeCastle);squareTour(n)}});
     document.body.append(box);root.hidden=true;pick();
   }
-  const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home),all:()=>practise(),older:olderTour,guide:()=>tour(false),timeLeft,sync:keep=>sync(keep),wear:(part,key)=>Store.set('look.'+num,{...myLook(),[part]:key}),teacher:!isPupil()});
+  const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home),all:()=>practise(),older:olderTour,guide:()=>tour(false),timeLeft,sync:keep=>sync(keep),wear:(part,key)=>keepLook({...myLook(),[part]:key}),teacher:!isPupil()});
   // the words met in practice: the last 50, the most missed and the mastered ones, in pages that fit the screen
   function book(tab='recent'){
     const s=PracticeCore.load(Store.get('prac.'+num)),all=new Map();
@@ -843,5 +890,5 @@
   setInterval(()=>{if(stale&&!document.hidden&&(last===home||last===signIn)&&!Tour.active()&&Date.now()-touched>15e3)location.reload()},5000);
   if(local&&par.has('audit'))window.updateCheck={newer,state:()=>({builtAt,stale}),pretend:at=>{builtAt=at}};
   // tools/audit.js opens any screen by name to check its layout. Only on this computer, and only with ?audit in the address.
-  if(local&&par.has('audit'))window.auditShow=(k,...a)=>{const f={signIn,numberCard,pinCard,choosePin,confirmNumber,creator,shop,home,book,onlineList,mailbox,compose,teach,classes,hardWords,rollList,pupilPage,ready,question,result,board,winter}[k];if(!f)throw Error('no screen '+k);show(f,...a)};
+  if(local&&par.has('audit'))window.auditShow=(k,...a)=>{const f={signIn,numberCard,pinCard,choosePin,confirmNumber,creator,shop,evolve,home,book,onlineList,mailbox,compose,teach,classes,hardWords,rollList,pupilPage,ready,question,result,board,winter}[k];if(!f)throw Error('no screen '+k);show(f,...a)};
 })();

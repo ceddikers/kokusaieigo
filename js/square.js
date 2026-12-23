@@ -14,7 +14,7 @@ const SQ_TEXT={
   hint:['Tap the snow to walk. Tap someone to say hello.','雪をタップすると歩きます。人をタップしてあいさつしよう。'],
   wave:['Wave','手をふる'],cheer:['Cheer','よろこぶ'],ball:['Snowball','雪玉'],here:['{r} · {n} here','{r}・{n}人'],now:['Here now','広場にいます'],
   words:['3-star words: {n}','星3つの単語：{n}語'],stage:['Stage {n}','ステージ{n}'],away:['Out for a walk','さんぽ中'],waved:['{n} waved at you!','{n}が手をふっています！'],race:['Join the sled race! {n}','そりレースに参加！ {n}'],reversi:['Play reversi with {n}!','{n}とオセロをしよう！'],fish:['Go fishing together!','いっしょに魚つり！'],doRev:['Playing reversi','オセロ中'],doFish:['Fishing','魚つり中'],
-  cake:['A hot fish-shaped cake!','あつあつのたい焼き！'],cat:['The cat is purring.','ネコがのどを鳴らしている。'],snow:['Hmph!','ふん！'],play:['Play','あそぶ'],menu:['What shall we do?','何をしてあそぶ？'],gold:['+{n} gold','＋{n}ゴールド'],alone:['Alone or together','一人でもみんなでも'],shut:['Close','とじる'],busyNow:['{n} playing','{n}人がプレイ中'],snowRace:['Join the snowball fight! {n}','雪合戦に参加！ {n}'],tugRace:['Join the tug of war! {n}','つなひきに参加！ {n}'],visit:['Visit {n}’s room','{n}の部屋へ行く'],liked:['{n} likes your room!','{n}が「すてき！」と言っています'],doHome:['In a room','部屋の中にいます'],g_sled:['Sled race','そりレース'],g_snow:['Snowball fight','雪合戦'],g_tug:['Tug of war','つなひき'],g_rev:['Reversi','オセロ'],g_fish:['Ice fishing','魚つり'],g_in:['My room','マイルーム']};
+  g_castle:['Class castle','クラスの城'],cake:['A hot fish-shaped cake!','あつあつのたい焼き！'],cat:['The cat is purring.','ネコがのどを鳴らしている。'],snow:['Hmph!','ふん！'],play:['Play','あそぶ'],menu:['What shall we do?','何をしてあそぶ？'],gold:['+{n} gold','＋{n}ゴールド'],alone:['Alone or together','一人でもみんなでも'],shut:['Close','とじる'],busyNow:['{n} playing','{n}人がプレイ中'],snowRace:['Join the snowball fight! {n}','雪合戦に参加！ {n}'],tugRace:['Join the tug of war! {n}','つなひきに参加！ {n}'],visit:['Visit {n}’s room','{n}の部屋へ行く'],liked:['{n} likes your room!','{n}が「すてき！」と言っています'],doHome:['In a room','部屋の中にいます'],g_sled:['Sled race','そりレース'],g_snow:['Snowball fight','雪合戦'],g_tug:['Tug of war','つなひき'],g_rev:['Reversi','オセロ'],g_fish:['Ice fishing','魚つり'],g_in:['My room','マイルーム']};
 
 // the same square under four skies. Each room is its own place: you meet only the people in yours
 const ROOMS=[{key:'snow',name:['Snow','ゆき']},{key:'star',name:['Star','ほし']},{key:'moon',name:['Moon','つき']},{key:'sun',name:['Sunrise','あさひ']}],ROOM_MAX=20;
@@ -181,7 +181,7 @@ const Square=(()=>{
   // ---- opening it. box: where it goes; me: {id,look,nick:[a,b],words,stage}; people: the same, who stroll by the clock.
   // live: from js/live.js, for seeing and playing with others who are there right now (or null). words: for the games. room: which of ROOMS.
   // home: your own room {data:{own,use},save(),purse:{gold(),spend(n)}}
-  function open(box,{me,people,lang=0,live=null,words=[],room=0,home=null,leave}){
+  function open(box,{me,people,lang=0,live=null,words=[],room=0,home=null,castle=null,leave}){
     SquareTools.lang=lang;SquareTools.miss=0;
     const t=(k,v={})=>SQ_TEXT[k][lang].replace(/\{(\w)\}/g,(_,x)=>v[x]),nick=n=>NICK.adj[n[0]][lang]+(lang?'':' ')+NICK.animal[n[1]][lang];
     const A=draw(),floor=groundOf(room),still=matchMedia('(prefers-reduced-motion: reduce)').matches,view=el('canvas','sq-view'),g=view.getContext('2d'),tags=el('div','sq-tags'),toast=el('div','toast sq-toast'),who=el('div','sq-who');
@@ -192,8 +192,8 @@ const Square=(()=>{
     const extra=el('span','sq-tag');extra.hidden=true;tags.append(extra);
     const acts=[['wave','hand'],['cheer','note'],['ball','snowball']].map(([k,i])=>button('skill sq-act',[icon(i),el('span','',t(k))],()=>doAct(k)));
     // what there is to do stands written over each place. A tap walks there and starts it
-    const SPOTS=[[SQ.sled[0],SQ.sled[1]+26,'sled','go'],[SQ.table[0],SQ.table[1]-46,'rev','disc'],[SQ.sign[0],SQ.sign[1]-48,'fish','fish'],[SQ.fort[0],SQ.fort[1]-56,'snow','snowball'],[SQ.rope[0],SQ.rope[1]-36,'tug','rope'],[SQ.houses[1][0],SQ.houses[1][1]+22,'in','home']];
-    const spots=SPOTS.map(([x,y,k,i])=>{const b=button('sq-spot',[icon(i),el('span','',t('g_'+k))],()=>{picked=null;showWho();const q=THINGS.find(q=>q[7]===k);goTo(q[4],q[5],q[6])});b.tabIndex=-1;b.dataset.k=k;tags.append(b);return{b,x,y}});
+    const SPOTS=[[SQ.sled[0],SQ.sled[1]+26,'sled','go'],[SQ.table[0],SQ.table[1]-46,'rev','disc'],[SQ.sign[0],SQ.sign[1]-48,'fish','fish'],[SQ.fort[0],SQ.fort[1]-56,'snow','snowball'],[SQ.rope[0],SQ.rope[1]-36,'tug','rope'],[SQ.houses[1][0],SQ.houses[1][1]+22,'in','home'],...(castle?[[SQ.castle[0]-30,SQ.castle[1]+14,'castle','crown']]:[])];
+    const spots=SPOTS.map(([x,y,k,i])=>{const b=button('sq-spot',[icon(i),el('span','',t('g_'+k))],()=>{picked=null;showWho();const q=THINGS.find(q=>q[7]===k);goTo(q[4],q[5],q[6])});b.tabIndex=-1;b.dataset.k=k;tags.append(b);if(k==='castle')b.hidden=!castle.now();return{b,x,y,k}});
     let count,call,menu,onCall=null;const stage=el('div','sq-stage',view,tags,count=el('div','sq-count'),toast,button('sq-play',t('play'),()=>{menu.hidden?showMenu():menu.hidden=true}),menu=el('div','sq-menu'),call=button('sq-call','',()=>onCall()),button('exit sq-exit',t('rooms'),()=>SquareTools.wipe(()=>{close();leave()})));call.hidden=true;menu.hidden=true;
     const root=el('div','square',stage,el('div','sq-bar',who,el('div','sq-acts',acts)));box.replaceChildren(root);
     view.tabIndex=0;view.setAttribute('role','application');view.setAttribute('aria-label',t('square')+'. '+t('hint'));who.setAttribute('aria-live','polite');
@@ -292,7 +292,8 @@ const Square=(()=>{
       [SQ.fort[0],SQ.fort[1]-18,32,24,384,394,()=>snowFight(),'snow'],
       [SQ.rope[0],SQ.rope[1]-12,30,14,112,396,()=>tug(),'tug'],
       [SQ.houses[1][0],SQ.houses[1][1]-26,34,36,170,146,()=>goHome(),'in'],
-      [SQ.fire[0],SQ.fire[1]-14,20,22,80,344,()=>{self.face=1;self.rest='warm'}]];
+      [SQ.fire[0],SQ.fire[1]-14,20,22,80,344,()=>{self.face=1;self.rest='warm'}],
+      ...(castle?[[SQ.castle[0],SQ.castle[1]-46,46,56,252,152,()=>{if(!castle.now())return;paused=true;castle.open(()=>{paused=false;first=true;view.focus({preventScroll:true})})},'castle']]:[])];
     view.onpointerdown=e=>{
       const b=view.getBoundingClientRect(),x=(e.clientX-b.left)/S+cx,y=(e.clientY-b.top)/S+cy;view.focus({preventScroll:true});
       const p=all.filter(p=>p!==self&&!p.away&&Math.abs(p.x-x)<14&&y<p.y+6&&y>p.y-46).sort((a,b)=>b.y-a.y)[0];
@@ -351,6 +352,8 @@ const Square=(()=>{
         pic(A.house[k],x,y,46,88);if(still)return;
         for(let i=0;i<5;i++){const u=((tick+i*16+n*31)%80)/80,s=2+Math.round(u*4);g.globalAlpha=.55*(1-u);dot(x+17+Math.sin(u*5+n)*4+u*9,y-78-u*34,'#dbe6fa',s,s)}g.globalAlpha=1;
       }));
+      // the class castle (js/castle.js) stands on the hill behind the tree; castle.now() gives {n: its step, cls: 1 to 3}, or null while the Sheet knows of none
+      if(castle){const c=castle.now();if(c)add(SQ.castle[1],()=>{const[x,y]=SQ.castle;pic(Castle.pic(c.n,c.cls,still?0:Math.floor(tick/3)%CastleArt.FRAMES),x,y,CastleArt.X,CastleArt.G)})}
       add(SQ.tree[1],()=>{
         const[x,y]=SQ.tree,f=see(x,y,50,130);pic(A.tree,x,y,62,128,f);g.globalAlpha=f;
         SquareArt.BULBS.forEach(([a,b,c],i)=>{const on=still||(Math.floor(tick/12)+i)%4!==0;dot(x+a,y-128+b,on?BULB[c]:SquareArt.C.pine[1],3,3);if(on)dot(x+a,y-128+b,'#ffffff')});
@@ -412,7 +415,7 @@ const Square=(()=>{
       for(const[x,y,a]of glide){g.globalAlpha=Math.max(0,1-(tick-a)/34);dot(x-1,y,'#e6f8ff',3,1)}g.globalAlpha=1;
       if(goal&&walk&&tick-goal.at<60){const r=3+(tick-goal.at)%14*.5;for(let a=0;a<14;a++)dot(goal.x+Math.cos(a/14*TAU)*r*1.7,goal.y+Math.sin(a/14*TAU)*r*.8,'#d8234a',a%2?1:2,1)}
       const L=all.filter(p=>!p.away).map(p=>[p.y,()=>person(p)]);scenery((y,f)=>L.push([y,f]));L.sort((a,b)=>a[0]-b[0]);for(const q of L)q[1]();
-      overhead(now);names();for(const q of spots){const x=(q.x-cx)*S,y=(q.y-cy)*S;q.b.style.visibility=x<-80||x>vw*S+80||y<-10||y>vh*S+40?'hidden':'';q.b.style.transform=`translate(${px(x)}px,${px(y)}px) translate(-50%,-100%)`;q.b.classList.toggle('faint',Math.abs(self.x-q.x)<q.w/S/2+9&&self.y>q.y-12&&self.y-self.top<q.y+2)}for(const p of all)if(p.tag)place(p.tag,p);if(picked&&!picked.here)place(extra,picked);
+      overhead(now);names();for(const q of spots){if(q.k==='castle')q.b.hidden=!castle.now();const x=(q.x-cx)*S,y=(q.y-cy)*S;q.b.style.visibility=x<-80||x>vw*S+80||y<-10||y>vh*S+40?'hidden':'';q.b.style.transform=`translate(${px(x)}px,${px(y)}px) translate(-50%,-100%)`;q.b.classList.toggle('faint',Math.abs(self.x-q.x)<q.w/S/2+9&&self.y>q.y-12&&self.y-self.top<q.y+2)}for(const p of all)if(p.tag)place(p.tag,p);if(picked&&!picked.here)place(extra,picked);
     }
     counted();if(live){live.set('who',{nick:me.nick,look:self.look,words:me.words,stage:me.stage});live.set('home',own.data.use);for(const k of['sled','run','rev','fish','snow','fight','tug','pull','in','spot'])live.set(k,null);tell();for(const id of live.all().keys())heard(id,'who')}
     others(Date.now()/1000,0);requestAnimationFrame(loop);

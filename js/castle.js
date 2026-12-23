@@ -1,0 +1,65 @@
+'use strict';
+// The class castle: a class puts gold together and its castle grows on the hill above the village (js/castle-art.js draws it, PracticeCore.GIFT has
+// the steps, the Sheet adds the gifts up: giftLog in sheet/Code.gs). It helps nobody in the fights: it is something to be proud of together.
+// Until the Sheet's script knows it (version 25) there is no castle anywhere in the game.
+const Castle=(()=>{
+  const R=PracticeCore,still=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // what the Sheet knows: castle {'11':[gold, how many gave]}, mine: this student's gifts it has counted. The last answer is kept on the device
+  let data=null,whose='',at=0,off=false;
+  const kept=num=>{if(whose===num&&data)return data;const k=Store.get('castle');return k&&k.num===num?k:null};
+  async function get(num,age=60e3){
+    if(num!==whose){data=kept(num);whose=num;at=0}if(off||!SHEET_URL||!num||Date.now()-at<age)return false;at=Date.now();
+    try{const r=await Store.post({act:'castle',num},20000);if(num!==whose)return false;if(!r.ok||!r.castle){if(!r.retry&&r.error!=='pin')off=true;return false}
+      const was=JSON.stringify(data&&data.castle);data={num,castle:r.castle,mine:r.mine||0};Store.set('castle',data);return JSON.stringify(r.castle)!==was}catch(e){return false}}
+  const pupil=n=>/^[12][1-3]\d\d$/.test(String(n));
+  // a class's gold, with this student's newest gifts in it already
+  const sumOf=(num,s,cls)=>{const d=kept(num),c=d&&d.castle[cls];return c?c[0]+(pupil(num)&&String(num).slice(0,2)===cls?Math.max(0,(s.gift||0)-d.mine):0):null};
+  const classes=num=>{const d=kept(num);return d&&!off?Object.keys(d.castle).sort():[]},named=c=>c[0]+'-'+c[1];
+  const state=(num,s,cls)=>{const sum=sumOf(num,s,cls);return sum===null||off?null:{sum,...R.giftAt(sum)}};
+
+  const pics=new Map(),pic=(n,c,f)=>{const k=[n,c,n<7&&n>3?f%8:n>1?f%8:0,n===7?f:''].join();if(!pics.has(k)){if(pics.size>80)pics.clear();const rows=CastleArt.castle(n,c,n===7?f:n>1?f%8:0),v=document.createElement('canvas'),g=v.getContext('2d');v.width=CastleArt.W;v.height=CastleArt.H;const im=g.createImageData(v.width,v.height),px=new Uint32Array(im.data.buffer);
+    rows.forEach((r,y)=>r.forEach((h,x)=>{if(h)px[y*v.width+x]=colourNumber(h)}));g.putImageData(im,0,0);pics.set(k,v)}return pics.get(k)};
+  const rnd=(i,s)=>{let h=Math.imul(i+1,374761393)^Math.imul(s+7,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
+
+  // the screen. ui: {el,button,t,lang,num,cls,load,put,sync,done}. It lies over the shop or the village square
+  function open(ui){
+    const{el,button,t,num,load,put,sync,done}=ui,my=ui.cls,can=pupil(num)&&String(num).slice(0,2)===my;let cls=my,amount=0,timer=0,tick=0,flash=-99,coins=[],bits=[],w=0,h=0,S=2;
+    const canvas=el('canvas','cs-view'),g=canvas.getContext('2d'),tabs=el('div','cs-tabs'),name=el('b','cs-name'),gold=el('span','cs-sum'),fill=el('i',''),line=el('p','cs-line'),amounts=el('div','cs-amounts'),note=el('p','cs-note'),go=button('main cs-give','',give),purse=el('b','');canvas.setAttribute('aria-hidden','true');
+    const close=()=>{clearInterval(timer);removeEventListener('keydown',esc);host.remove();done()},esc=e=>{if(e.key==='Escape')close()};
+    const host=el('div','castle-host',el('div','castle',el('div','cs-head',el('h1','',t('castle')),el('span','coins',icon('gold'),purse),button('plain small-btn',t('shopBack'),close)),el('div','cs-scene',canvas,tabs),
+      el('div','cs-panel',el('div','cs-row',name,gold),el('div','bar cs-bar',fill),line,amounts,note,go)));host.setAttribute('role','dialog');host.setAttribute('aria-label',t('castle'));
+    const fmt=n=>n.toLocaleString();
+    function show(){
+      const s=load(),A=state(num,s,cls)||{sum:0,...R.giftAt(0)};purse.textContent=fmt(s.gold);
+      tabs.replaceChildren(...classes(num).map(c=>{const q=state(num,s,c),b=button('cs-tab c'+c[1]+(c===cls?' on':''),[el('b','',named(c)),el('small','',t('castleLv',{n:q.n}))],()=>{cls=c;Sound.play('tick');show()});b.setAttribute('aria-pressed',c===cls);if(c===my)b.classList.add('ours');return b}));
+      name.textContent=t('castle_'+A.n);gold.replaceChildren(icon('gold'),fmt(A.sum));fill.style.width=Math.round(100*A.part)+'%';
+      line.textContent=A.to?t('castleNext',{x:t('castle_'+(A.n+1)),n:fmt(A.left)}):t('castleFull');
+      amounts.replaceChildren(...R.GIFT.amounts.map(n=>{const b=button('cs-amount'+(n===amount?' on':''),fmt(n),()=>{amount=n;Sound.play('tick');show()});b.disabled=!can||cls!==my||!A.to||s.gold<n;b.setAttribute('aria-pressed',n===amount);return b}));
+      if(!A.to)amount=0;const ok=can&&cls===my&&amount&&s.gold>=amount;go.disabled=!ok;go.replaceChildren(icon('gold'),el('span','',amount&&can&&cls===my?t('castleGive',{n:fmt(amount)}):t(A.to?'castlePick':'castleDone')));
+      const d=kept(num),people=d?d.castle[cls][1]:0;note.textContent=!can?t('castleStaff'):cls!==my?t('castleOther',{c:named(my)}):s.gift?t('castleMine',{n:fmt(s.gift)}):people?t('castlePeople',{n:people}):t('castleFirst');
+      paint()}
+    function give(){
+      const s=load(),before=state(num,s,my);if(!put(v=>R.give(v,amount)))return Sound.play('wrong');const after=state(num,load(),my);Sound.play('buy');
+      if(!still)for(let i=0;i<8+Math.log10(amount)*7;i++)coins.push({x:rnd(tick+i,1),d:i*.6,at:tick});
+      if(after&&before&&after.n>before.n){const at=still?0:900;setTimeout(()=>{if(!host.isConnected)return;Sound.play('win');flash=tick;const b=el('div','cs-grew',el('b','',t('castleGrew')),el('span','',t('castle_'+after.n)));host.querySelector('.cs-scene').append(b);setTimeout(()=>b.remove(),3200);if(!still)for(let i=0;i<90;i++)bits.push({x:rnd(i,tick),v:.5+rnd(i,2),c:['#ffd43f','#f0476a','#63d8ff','#ffffff','#9adf95'][i%5],at:tick})},at);shown=before.n;setTimeout(()=>{shown=null},at)}
+      if(load().gold<amount)amount=0;show();sync(true,true)}
+    let shown=null; // while the coins are still flying the castle stays as it was
+    function paint(){
+      const box=canvas.parentNode.getBoundingClientRect();if(!box.width)return;S=Math.max(1,Math.floor(Math.min(box.width/132,box.height/116)*2)/2);const W=Math.ceil(box.width/S),H=Math.ceil(box.height/S);if(W!==w||H!==h){w=canvas.width=W;h=canvas.height=H}
+      const s=load(),A=state(num,s,cls)||{n:0},n=shown!==null&&cls===my?shown:A.n,k=still?0:tick,base=H-14,SKY=['#0a0f2c','#0e183f','#142555','#1d386f','#2c568f','#4a78b4'];
+      for(let y=0;y<H;y++){g.fillStyle=SKY[Math.min(5,Math.floor(y/H*6))];g.fillRect(0,y,W,1);if(y%2&&y/H*6%1>.8&&y/H*6<5){g.fillStyle=SKY[Math.min(5,Math.floor(y/H*6)+1)];for(let x=y%4>>1;x<W;x+=2)g.fillRect(x,y,1,1)}}
+      for(let i=0;i<W*H/260;i++){const x=Math.floor(rnd(i,3)*W),y=Math.floor(rnd(i,4)*H*.8);g.fillStyle=(k+i*7)%60<6?'#ffffff':'#6f8fd0';g.fillRect(x,y,1,1)}
+      // far mountains, then the snow the hill rises from
+      for(let x=0;x<W;x++){const a=18+14*Math.abs(Math.sin(x/23+1))+8*Math.abs(Math.sin(x/9)),y=Math.round(base-a);g.fillStyle='#24407a';g.fillRect(x,y,1,H);g.fillStyle='#8aa6d2';g.fillRect(x,y,1,3+x%3);const q=base+3+Math.round(Math.sin(x/17)*1.6);g.fillStyle='#deeafb';g.fillRect(x,q,1,H);g.fillStyle='#b3cbef';g.fillRect(x,q+6+x%2,1,H)}
+      const x0=Math.round(W/2-CastleArt.X),y0=base-CastleArt.G+2,im=pic(n,+cls[1],Math.floor(k/2)%CastleArt.FRAMES);
+      if(n>=6){const c=n>6?['rgba(140,234,255,.10)','rgba(255,240,170,.10)']:['rgba(255,240,170,.08)'];for(let i=0;i<5;i++){g.fillStyle=c[i%c.length];const a=(i-2)*.3+Math.sin(k*.02+i)*.05;g.beginPath();g.moveTo(W/2,base-20);g.lineTo(W/2+Math.sin(a-.07)*H*1.4,base-20-Math.cos(a-.07)*H*1.4);g.lineTo(W/2+Math.sin(a+.07)*H*1.4,base-20-Math.cos(a+.07)*H*1.4);g.fill()}}
+      g.drawImage(im,x0,y0);
+      coins=coins.filter(c=>tick-c.at-c.d<14);for(const c of coins){const u=(tick-c.at-c.d)/14;if(u<0)continue;const X=W*(.2+c.x*.6)+(W/2-W*(.2+c.x*.6))*u,Y=H-(H-base+30)*u-Math.sin(u*Math.PI)*26;g.fillStyle='#8a5210';g.fillRect(X-1,Y-2,4,5);g.fillStyle=tick%3?'#ffd23f':'#fff2b0';g.fillRect(X-1,Y-2,3,4)}
+      for(let i=0;i<(still?0:W/5);i++){const z=rnd(i,5);g.fillStyle='#ffffff';g.globalAlpha=.4+z*.6;g.fillRect(Math.floor((rnd(i,6)*W+Math.sin(k*.05+i)*5+W)%W),Math.floor((rnd(i,8)*H+k*(.25+z*.5))%H),z>.85?2:1,z>.85?2:1)}g.globalAlpha=1;
+      bits=bits.filter(b=>tick-b.at<50);for(const b of bits){const u=(tick-b.at)/50;g.fillStyle=b.c;g.fillRect(b.x*W+Math.sin(u*9+b.v*9)*5,H*(1.1*u*(.4+b.v)-.05),2,(tick+b.v*9|0)%4>1?2:1)}
+      const fl=tick-flash;if(!still&&fl>=0&&fl<8){g.globalAlpha=(1-fl/8)*.85;g.fillStyle='#fffbe0';g.fillRect(0,0,W,H);g.globalAlpha=1}}
+    document.body.append(host);addEventListener('keydown',esc);show();new ResizeObserver(paint).observe(canvas.parentNode);
+    if(!still)timer=setInterval(()=>{if(!host.isConnected)return clearInterval(timer);if(document.hidden)return;tick++;paint()},66);
+    get(num,5e3).then(n=>{if(n&&host.isConnected)show()});return host}
+  return{get,state,classes,open,pic,named};
+})();

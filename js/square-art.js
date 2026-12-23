@@ -3,7 +3,7 @@ if(typeof require!=='undefined'&&typeof module!=='undefined')Object.assign(globa
 // The village square: a snowy place at night, warm wherever there is a light. Everything is drawn once and kept.
 // Things stand on (x,y), the spot where they touch the ground; whoever stands lower on the screen is in front.
 const SQ={W:560,H:420,TOP:136, // the size of the place, and how far up people can walk
-  tree:[280,236],pond:[436,322,84,36],fire:[118,336],stall:[84,212],table:[262,356],cat:[486,222],lamps:[[200,262],[360,262],[208,400],[20,290]],pines:[[14,418],[64,424],[552,424],[498,428]],ball:[338,392],board:[378,188],sled:[438,166],hole:[424,301],sign:[454,285],fort:[424,394],rope:[150,394],
+  tree:[280,236],castle:[262,112],pond:[436,322,84,36],fire:[118,336],stall:[84,212],table:[262,356],cat:[486,222],lamps:[[200,262],[360,262],[208,400],[20,290]],pines:[[14,418],[64,424],[552,424],[498,428]],ball:[338,392],board:[378,188],sled:[438,166],hole:[424,301],sign:[454,285],fort:[424,394],rope:[150,394],
   houses:[[30,134,0],[170,128,1],[352,126,2],[520,136,0]]};
 // what people walk around: middle, half width, half height
 const SQ_SOLID=[[280,232,30,11],[118,334,18,9],[84,208,42,12],[262,354,22,9],[486,219,34,9],[378,187,15,6],[438,165,27,8],[424,301,12,4],[454,284,9,4],[424,392,27,8],[150,393,27,5],[338,391,18,7]];

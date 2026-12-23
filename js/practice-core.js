@@ -3,9 +3,10 @@
 const PracticeCore=(()=>{
   const PER_STAGE=5,MAX_STARS=3,TIME={pick:15,type:20};
   const SKILLS={frost:{level:3,need:6},cocoa:{level:5,need:8},bell:{level:8,need:12},blizzard:{level:12,need:10},fort:{level:16,need:10}}; // unlock level, right answers to charge
-  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,spd:0,gold:0,word:0},charge:{frost:0,cocoa:0,bell:0,blizzard:0,fort:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false,help:{},guard:0,seen:[],at:0,sq:{},paid:[],own:[],spent:0,quest:{},pday:{d:'',n:0},pdays:0,old:0,top:1,winter:{n:0,ice:0,made:0,perk:{},got:{}},boss:{log:{},got:{}},visit:''}); /* visit: the last day a visiting boss came. old: 1 = older words are switched on; top: the highest stage ever; winter, boss (the class boss): see below. */ /* pdays: practice days, a day with DAY_RIGHT right answers (second-years earn the quiz gear with these) */ // words[n]: [stars, when, times missed, right answers, golden checks passed, the day of the next check]; seen: the last 50 words asked, newest last
+  const fresh=()=>({gold:0,xp:0,level:1,stage:1,kills:0,best:0,right:0,asked:0,double:0,up:{atk:0,spd:0,gold:0,word:0},charge:{frost:0,cocoa:0,bell:0,blizzard:0,fort:0},words:{},beat:{},again:[],told:[],fed:false,pass:{},heat:{},grind:false,help:{},guard:0,seen:[],at:0,sq:{},paid:[],own:[],spent:0,evo:{},gift:0,quest:{},pday:{d:'',n:0},pdays:0,old:0,top:1,winter:{n:0,ice:0,made:0,perk:{},got:{}},boss:{log:{},got:{}},visit:''}); /* visit: the last day a visiting boss came. old: 1 = older words are switched on; top: the highest stage ever; winter, boss (the class boss): see below. */ /* pdays: practice days, a day with DAY_RIGHT right answers (second-years earn the quiz gear with these) */ // words[n]: [stars, when, times missed, right answers, golden checks passed, the day of the next check]; seen: the last 50 words asked, newest last
   // old or damaged saves fall back to a fresh value for anything missing
   function load(s){const f=fresh();if(!s||typeof s!=='object')return f;for(const k of Object.keys(f))if(s[k]!=null&&typeof s[k]===typeof f[k])f[k]=Array.isArray(f[k])?(Array.isArray(s[k])?s[k]:f[k]):typeof f[k]==='object'?{...f[k],...s[k]}:s[k];
+    for(const k in f.evo)if(!/^(outfit|hat|back|weapon):/.test(k)||!Array.isArray(f.evo[k])||!(f.evo[k][0]>=1))delete f.evo[k];
     if('hp'in f.up){for(let i=0;i<(f.up.hp|0);i++)f.gold+=Math.round(18*Math.pow(1.24,i));delete f.up.hp} // the Health upgrade became Attack speed: its gold comes back
     for(const k of['perk','got'])if(!f.winter[k]||typeof f.winter[k]!=='object')f.winter[k]={};for(const k of['log','got'])if(!f.boss[k]||typeof f.boss[k]!=='object')f.boss[k]={};f.top=Math.max(f.top,f.stage);return f}
   // two devices, one student: the one with more New Winters leads, then the one with more questions answered; for every word the most stars and right answers count
@@ -15,7 +16,8 @@ const PracticeCore=(()=>{
     out.seen=[...other.seen.filter(n=>!out.seen.includes(n)),...out.seen].slice(-50);
     for(const k in other.beat)out.beat[k]=Math.max(out.beat[k]||0,other.beat[k]||0);
     if((other.sq.at||0)>(out.sq.at||0))out.sq=other.sq; // the village square: the newer nickname and room
-    out.told=[...new Set([...out.told,...other.told])];out.paid=[...new Set([...out.paid,...other.paid])].slice(-30);out.own=[...new Set([...out.own,...other.own])];if(!ahead&&other.spent>out.spent){out.gold=Math.max(0,out.gold-(other.spent-out.spent));out.spent=other.spent} /* gold spent in a shop on the other device stays spent */out.best=Math.max(out.best,other.best);
+    out.told=[...new Set([...out.told,...other.told])];out.paid=[...new Set([...out.paid,...other.paid])].slice(-30);out.own=[...new Set([...out.own,...other.own])];if(!ahead&&other.spent>out.spent){out.gold=Math.max(0,out.gold-(other.spent-out.spent));out.spent=other.spent} /* gold spent in a shop on the other device stays spent */out.gift=Math.max(out.gift,other.gift);
+    {const e={...out.evo};for(const k in other.evo)e[k]=!e[k]?other.evo[k]:other.evo[k][0]>e[k][0]?other.evo[k]:e[k];out.evo=Object.fromEntries(Object.keys(e).sort().map(k=>[k,e[k]]))} /* evolved pieces: the higher level of the two */out.best=Math.max(out.best,other.best);
     for(const k of['asked','right','top','pdays'])out[k]=Math.max(out[k],other[k]);if(other.visit>out.visit)out.visit=other.visit;
     out.winter=joinWinter(a.winter,b.winter);
     // the class boss: of the same fight the most damage and the least time left; gold paid on one device only is added
@@ -54,24 +56,37 @@ const PracticeCore=(()=>{
   function visitors(date){const d=((Math.round((Date.parse(date+'T00:00:00Z')-Date.parse('2026-12-22T00:00:00Z'))/864e5)%20)+20)%20,k=LATER.map(a=>a.kinds);
     return{kinds:[turnBy(k,d*2),turnBy(k,d*2+1)],boss:turnBy(LATER.map(a=>a.bosses),d)}}
   const visitDue=(s,date)=>s.visit!==date&&!!s.pday&&s.pday.d===date&&s.pday.n>=VISIT_RIGHT&&!bossStage(s),visitHp=n=>Math.round(monsterHp(n)*6);
-  function visitWon(s,kind,keep=1,day=''){const gold=Math.max(1,Math.round(goldFor(s)*bossGold*keep));s.gold+=gold;s.beat[kind]=(s.beat[kind]||0)+1;earnIce(s,'v'+day,VISIT_ICE);questAdd(s,'monsters');return{gold,ice:VISIT_ICE}}
+  function visitWon(s,kind,keep=1,day=''){const gold=Math.max(1,Math.round(goldFor(s)*bossGold*(petHas(s,'bossGold')||1)*keep));s.gold+=gold;s.beat[kind]=(s.beat[kind]||0)+1;earnIce(s,'v'+day,VISIT_ICE);questAdd(s,'monsters');return{gold,ice:VISIT_ICE}}
   const bossHp=n=>Math.round(monsterHp(n)*(7+n/10)) /* a boss has the health of 8 of its stage's monsters at stage 10, 12 at 50, 16 at 90 */,bossHit=n=>Math.round(21*Math.pow(1.083,n)),bossGold=10; // fitted with tools/boss-balance.js
   // golden words and the crystal shop's Winter strength make every hit stronger
-  const attack=s=>Math.round((5+(s.level-1)*.8)*Math.pow(1.14,s.up.atk)*(1+GOLDEN_GAIN*golden(s))*(1+perk(s,'atk'))*10)/10;
+  // ---- pets (12/23): the pet that is out helps in the fight. Only one works at a time. The cheaper ones give a plain bonus, more the more
+  // they cost; the nine dearest each do something of their own. What they say in the shop is petDoes in js/i18n.js.
+  // s.pet is the pet the student has out: it comes from their look (wearPet, set by the page) and is never saved with the practice.
+  const PETS_DO=(()=>{const o={};for(const[v,l]of[
+      [.05,{atk:'panda foxkit',gold:'hamster seal tanuki otter cupcakepup',xp:'mochi chick owl axolotl',luck:'bunny cat daruma clione',boss:'snowy'}],
+      [.10,{atk:'hedgehog dragon',gold:'redpanda',xp:'shibapup phoenix capybara',luck:'batpet ghostpet',boss:'babytrike'}],
+      [.15,{atk:'minirobo kyubi tinytrain',gold:'luckycat isleturtle',xp:'slimecube parrot cloudsheep',luck:'fawn unicorn',boss:'babyyeti'}]])
+      for(const k in l)for(const p of l[k].split(' '))o[p]={[k]:v};
+    return Object.assign(o,{baku:{soft:.8},tigercub:{bolt:10},ballelephant:{streak:2},robocat:{skill:1},starwhale:{star:1},jellyfishpet:{heal:1.5},sunlion:{crit:.3},moonrabbit:{bossGold:2},blacktortoise:{atk:.25,shell:1}})})();
+  const wearPet=(s,k)=>{Object.defineProperty(s,'pet',{value:k,writable:true,enumerable:false,configurable:true});return s},petHas=(s,what)=>(s.pet&&Object.hasOwn(PETS_DO,s.pet)&&PETS_DO[s.pet][what])||0;
+  const BOLT=10,STAR=30,CRIT=2; // what the Thunder tiger cub's lightning and the Star whale's sword are worth, in right answers; and a critical hit
+  const healOf=s=>.04*(petHas(s,'heal')||1),critical=(s,r)=>r<petHas(s,'crit')?CRIT:1; // healOf: the share of the health a right answer gives back
+  const skillNeed=(s,k)=>SKILLS[k].need-petHas(s,'skill');
+  const attack=s=>Math.round((5+(s.level-1)*.8)*Math.pow(1.14,s.up.atk)*(1+GOLDEN_GAIN*golden(s))*(1+perk(s,'atk'))*(1+petHas(s,'atk'))*10)/10;
   const maxHp=s=>100+(s.level-1)*3;
   // a monster's hit takes a share of your health, so health needs no upgrade; a boss hits harder
-  const MON_SHARE=.08,BOSS_SHARE=.2,hitBy=(s,boss)=>Math.round(maxHp(s)*(boss?BOSS_SHARE:MON_SHARE));
+  const MON_SHARE=.08,BOSS_SHARE=.2,hitBy=(s,boss,miss)=>Math.round(maxHp(s)*(boss?BOSS_SHARE:MON_SHARE)*(miss&&petHas(s,'soft')||1)); // miss: it strikes because of a wrong answer
   // attack speed: steps (1/20 s) between free hits, from 28 down to 10 at the top level
   const SPD_MAX=20,swing=s=>Math.round(28-.9*Math.min(s.up.spd||0,SPD_MAX));
-  const goldFor=s=>Math.ceil(monsterGold(s.stage)*(1+.15*s.up.gold)*(1+perk(s,'gold'))*(s.double>0?2:1));
+  const goldFor=s=>Math.ceil(monsterGold(s.stage)*(1+.15*s.up.gold)*(1+perk(s,'gold')+petHas(s,'gold'))*(s.double>0?2:1));
   const PRICE={atk:[20,1.34],spd:[30,1.4],gold:[30,1.42],word:[40,1.4]}; // each upgrade: first price, and how much more each level costs
   const cost=(s,k)=>k==='spd'&&s.up.spd>=SPD_MAX?Infinity:Math.round(PRICE[k][0]*Math.pow(PRICE[k][1],s.up[k]||0));
-  const mult=streak=>1+Math.min(streak,20)*.1;
+  const mult=(streak,s)=>1+Math.min(streak*(s&&petHas(s,'streak')||1),20)*.1; // the Balancing elephant's grows twice as fast
   const need=level=>4+level*2;
   // a right answer hits for answerX times the attack (x2, and more with the Answer upgrade), times the streak bonus.
   // So a monster takes a few right answers, never just one. The skills are worth several answers.
   const answerX=s=>2+.25*(s.up.word||0);
-  const wordHit=(s,streak)=>Math.round(attack(s)*answerX(s)*mult(streak)),plainHit=s=>Math.max(1,Math.round(attack(s))),frostHit=(s,streak)=>wordHit(s,streak)*6,blizzardHit=(s,streak)=>wordHit(s,streak)*9,FORT=3;
+  const wordHit=(s,streak)=>Math.round(attack(s)*answerX(s)*mult(streak,s)),plainHit=s=>Math.max(1,Math.round(attack(s))),frostHit=(s,streak)=>wordHit(s,streak)*6,blizzardHit=(s,streak)=>wordHit(s,streak)*9,FORT=3;
   function buy(s,k){const c=cost(s,k);if(s.gold<c)return false;s.gold-=c;s.up[k]++;questAdd(s,'buy');return true}
 
   // ---- passives (js/passives.js): bought with gold, they go off by themselves. Levels have no end.
@@ -79,7 +94,7 @@ const PracticeCore=(()=>{
   const passCost=(s,k)=>Math.round(PS[k].price*Math.pow(PS[k].grow,s.pass[k]||0));
   function buyPass(s,k){const c=passCost(s,k);if(!(s.gold>=c))return false;s.gold-=c;s.pass[k]=(s.pass[k]||0)+1;questAdd(s,'buy');return true}
   // a big move has a small chance on every hit. Each right answer raises it (s.heat counts them) until the move goes off, then it starts again.
-  const bigOwned=s=>Object.keys(PS).filter(k=>PS[k].big&&s.pass[k]),lucky=s=>1+perk(s,'luck'),bigChance=(s,k)=>(PS[k].base+PS[k].step*(s.heat[k]||0))*lucky(s),bigTotal=s=>bigOwned(s).reduce((a,k)=>a+bigChance(s,k),0);
+  const bigOwned=s=>Object.keys(PS).filter(k=>PS[k].big&&s.pass[k]),lucky=s=>(1+perk(s,'luck'))*(1+petHas(s,'luck')),bigChance=(s,k)=>(PS[k].base+PS[k].step*(s.heat[k]||0))*lucky(s),bigTotal=s=>bigOwned(s).reduce((a,k)=>a+bigChance(s,k),0);
   function bigRoll(s,r){for(const k of bigOwned(s)){r-=bigChance(s,k);if(r<0){s.heat[k]=0;return k}}return null}
   // what one hit sets off, or null. word = a right answer, fifth = the 5th in a row (the fireworks), r = random 0-1
   function passRoll(s,word,fifth,r){if(fifth&&s.pass.fire)return'fire';for(const k in PS){const l=s.pass[k];if(!l||!PS[k].chance)continue;r-=PS[k].chance(l)*(word?BOOST:1)*lucky(s);if(r<0)return k}return null}
@@ -135,7 +150,7 @@ const PracticeCore=(()=>{
   function buyPerk(s,k){const c=perkCost(s,k);if(!(s.winter.ice>=c))return false;s.winter.ice-=c;s.winter.perk[k]=perkLv(s,k)+1;return true}
   function newWinter(s,at){const ice=iceFor(s.stage);if(!ice)return 0;const f=fresh();s.top=Math.max(s.top,s.stage);for(const k of RESET)s[k]=f[k];
     s.winter.n++;earnIce(s,'w'+s.winter.n,ice);s.at=at;return ice}
-  const skillAt=(s,k)=>perkLv(s,'skills')?1:SKILLS[k].level,perStage=s=>PER_STAGE-perk(s,'quick'),bossLife=s=>Math.round(bossHp(s.stage)/(1+perk(s,'boss')));
+  const skillAt=(s,k)=>perkLv(s,'skills')?1:SKILLS[k].level,perStage=s=>PER_STAGE-perk(s,'quick'),bossLife=s=>Math.round(bossHp(s.stage)/(1+perk(s,'boss')+petHas(s,'boss')));
 
   // ---- the class boss: one giant boss for each class. Everybody's damage comes off the same health, and each one that falls is followed by
   // one with twice as much, without end (last: only so that counting always stops; no class can get there). The Sheet adds the damage up (sheet/Code.gs, raidLog); which boss it is and how much is left follow from the total.
@@ -151,16 +166,19 @@ const PracticeCore=(()=>{
   function raidSplit(sum,d){const out=[];while(d>0){const{n,left}=raidAt(sum),k=n>=RAID.last?d:Math.min(d,left);out.push([n,k]);sum+=k;d-=k}return out}
   // everybody counts: a character ten times as strong does about twice the damage here, not ten times. All of a student's hits are multiplied by this
   const raidPower=s=>{const w=attack(s)*answerX(s);return RAID.even*Math.pow(w/RAID.even,RAID.curve)/w};
+  // the pets there: made even in the same way, so a pet helps a little and never decides who wins. (Attack is in raidPower already.)
+  const even=x=>Math.pow(x,RAID.curve),raidWord=(s,streak)=>wordHit(s,streak)*even(mult(streak,s)/mult(streak))/(mult(streak,s)/mult(streak)),raidSkill=(s,k)=>even(SKILLS[k].need/skillNeed(s,k))/(SKILLS[k].need/skillNeed(s,k));
+  const RAID_BOLT=2,RAID_STAR=9; // the lightning and the star sword there, in right answers
   // fighting together: everybody who is in a fight at the same moment (n, with this student) gives everybody RAID.friend more damage, up to a full class
   const raidCrew=n=>1+RAID.friend*Math.max(0,Math.min(RAID.full,n));
   const raidBig=v=>10+v/10; // and a big move, 40 to 70 right answers' worth elsewhere, is worth 14 to 17 here: still the biggest hit there is
-  const raidPay=s=>Math.max(1,Math.round(monsterGold(s.stage)*(1+.15*s.up.gold)*(1+perk(s,'gold'))*.15)); // gold for a right answer there: about what it earns in a fight
+  const raidPay=s=>Math.max(1,Math.round(monsterGold(s.stage)*(1+.15*s.up.gold)*(1+perk(s,'gold')+petHas(s,'gold'))*(petHas(s,'bossGold')||1)*.15)); // gold for a right answer there: about what it earns in a fight
   const raidSum=s=>{let dmg=0,fights=0;for(const k in s.boss.log){const f=s.boss.log[k];dmg+=f[0];if(f[1]>=RAID.least)fights++}return{dmg,fights}};
   // the day's fights: open is one with time left (its key), left how many can still be begun
   function raidDay(s,day){const l=Array.from({length:RAID.day},(_,i)=>day+'abcdef'[i]),open=l.find(k=>s.boss.log[k]&&s.boss.log[k][2]>0);return{open:open||null,secs:open?s.boss.log[open][2]:RAID.secs,left:l.filter(k=>!s.boss.log[k]).length,next:l.find(k=>!s.boss.log[k])||null}}
   function raidBegin(s,day){const d=raidDay(s,day),k=d.open||d.next;if(k&&!s.boss.log[k])s.boss.log[k]=[0,0,RAID.secs];return k} // the fight to go on with, or a new one; null when both are done
   // its attacks. rage (below half its health): they come sooner. What the n-th attack of a fight is:
-  const raidAttack=n=>RAID.order[n%RAID.order.length],raidWait=(left,hp)=>left<hp/2?RAID.rage:RAID.every,raidSlam=s=>Math.round(maxHp(s)*RAID.slam);
+  const raidAttack=n=>RAID.order[n%RAID.order.length],raidWait=(left,hp)=>left<hp/2?RAID.rage:RAID.every,raidSlam=s=>Math.round(maxHp(s)*RAID.slam*(petHas(s,'soft')||1)); // the Dream-eating baku softens its blows a little: a miss costs no health there
   // the class as this device knows it. C: what the Sheet sent, {sum, who:{number:[[damage to each boss],[fights at each boss],all fights]}};
   // my: this student's own fights, which may be ahead of the Sheet
   function raidClass(C,me,my){
@@ -197,17 +215,17 @@ const PracticeCore=(()=>{
     const out={levels:0,skills:[]},had=stars(s,q.n);learn(s,q.n,ok,at);if(q.check){out.check=check(s,q.n,ok,at);if(ok)s.gold+=out.gold=Math.round(monsterGold(s.stage)*(out.check>=GOLD_DAYS.length?10:2))}s.asked=(s.asked||0)+1;
     questAdd(s,'answer');if(stars(s,q.n)>had)questAdd(s,'stars');questAdd(s,'streak',streak,true);
     if(!ok)return out;questAdd(s,'right');practiceDay(s);
-    s.right++;s.guard=Math.min(99,s.guard+1);for(const k of bigOwned(s))s.heat[k]=(s.heat[k]||0)+1;s.fed=true;s.best=Math.max(s.best,streak);s.xp=Math.round((s.xp+(q.k==='type'?2:1)*(1+perk(s,'xp')))*10)/10;
-    for(const k in SKILLS)if(s.level>=skillAt(s,k))s.charge[k]=Math.min(SKILLS[k].need,s.charge[k]+1);
-    while(s.xp>=need(s.level)){s.xp-=need(s.level);s.level++;out.levels++;for(const k in SKILLS)if(skillAt(s,k)===s.level){out.skills.push(k);s.charge[k]=SKILLS[k].need}}
+    s.right++;s.guard=Math.min(99,s.guard+1);for(const k of bigOwned(s))s.heat[k]=(s.heat[k]||0)+1;s.fed=true;s.best=Math.max(s.best,streak);s.xp=Math.round((s.xp+(q.k==='type'?2:1)*(1+perk(s,'xp')+petHas(s,'xp')))*10)/10;
+    for(const k in SKILLS)if(s.level>=skillAt(s,k))s.charge[k]=Math.min(skillNeed(s,k),s.charge[k]+1);
+    while(s.xp>=need(s.level)){s.xp-=need(s.level);s.level++;out.levels++;for(const k in SKILLS)if(skillAt(s,k)===s.level){out.skills.push(k);s.charge[k]=skillNeed(s,k)}}
     return out;
   }
-  const ready=(s,k)=>s.level>=skillAt(s,k)&&s.charge[k]>=SKILLS[k].need;
+  const ready=(s,k)=>s.level>=skillAt(s,k)&&s.charge[k]>=skillNeed(s,k);
   // a monster ran off: gold, and the next stage after every 5, as long as a word was answered right in this one
   // keep: the share of the gold kept (an easier clock in the settings pays a little less; the game does not say so)
   const CLOCK_PAY={on:1,slow:.85,off:.7};
   function won(s,kind,boss,keep=1){
-    const g=Math.max(1,Math.round(goldFor(s)*(boss?bossGold:1)*keep));s.gold+=g;if(s.double>0)s.double--;questAdd(s,'monsters');s.beat[kind]=(s.beat[kind]||0)+1;let up=false;
+    const g=Math.max(1,Math.round(goldFor(s)*(boss?bossGold*(petHas(s,'bossGold')||1):1)*keep));s.gold+=g;if(s.double>0)s.double--;questAdd(s,'monsters');s.beat[kind]=(s.beat[kind]||0)+1;let up=false;
     if(s.grind)return{gold:g,up}; // training: the stage stays until the student asks for the boss
     s.kills=Math.min(s.kills+1,perStage(s));if((boss||s.kills>=perStage(s))&&s.fed){s.kills=0;s.fed=false;s.stage++;s.top=Math.max(s.top,s.stage);up=true}return{gold:g,up};
   }
@@ -233,7 +251,24 @@ const PracticeCore=(()=>{
   // size (10 to 500, in js/unlocks.js and js/home.js) says how big a treat it is: 10 -> 60 gold, 50 -> 1,100, 100 -> 3,800, 500 -> 69,000.
   // Even 5 minutes a day reaches the dearest by the end of the vacation. Pieces are kept as part:key.
   const shopPrice=size=>{const g=60*Math.pow(size/10,1.8);if(g<100)return Math.max(5,Math.round(g/5)*5);const u=Math.pow(10,Math.floor(Math.log10(g))-1);return Math.round(g/u)*u};
-  function buyWear(s,id,size){const c=shopPrice(size);if(s.own.includes(id)||s.gold<c)return 0;s.gold-=c;s.spent+=c;s.own.push(id);return c}
+  function buyWear(s,id,size,winters=0){const c=shopPrice(size);if(s.own.includes(id)||s.gold<c||s.winter.n<winters)return 0;s.gold-=c;s.spent+=c;s.own.push(id);return c}
+
+
+  // ---- evolving a piece (js/wear/evolve.js): three steps for gold, each half, once and twice the piece's own price, and never less than least.
+  // A piece that was not bought (earned by studying, or free) counts as costing EVO.free. s.evo['hat:santa'] = [the level it has, the level it shows (0: none)].
+  const EVO={parts:['outfit','hat','back','weapon'],times:[.5,1,2],least:[5000,20000,60000],free:60000,max:3},two=g=>{const u=Math.pow(10,Math.max(0,Math.floor(Math.log10(g))-1));return Math.round(g/u)*u};
+  const evoLevel=(s,id)=>(s.evo[id]||[0])[0],evoShown=(s,id)=>{const e=s.evo[id];return e?Math.min(e[0],e[1]==null?e[0]:e[1]):0};
+  const evoPrice=(size,level)=>level<1||level>EVO.max?Infinity:Math.max(EVO.least[level-1],two((size?shopPrice(size):EVO.free)*EVO.times[level-1])); // the price of reaching this level from the one before
+  function buyEvo(s,id,size){const l=evoLevel(s,id)+1,c=evoPrice(size,l);if(l>EVO.max||!EVO.parts.includes(id.split(':')[0])||!(s.gold>=c))return 0;s.gold-=c;s.spent+=c;s.evo[id]=[l,l];return c}
+  function showEvo(s,id,level){if(evoLevel(s,id)<level)return false;if(s.evo[id])s.evo[id]=[s.evo[id][0],level];return true}
+  // what a look carries for the pieces in it: 'o1b3', or nothing
+  const evoCode=(s,look)=>EVO.parts.map(p=>{const l=evoShown(s,p+':'+look[p]);return l?p[0]+l:''}).join('');
+
+  // ---- the class treasure: a class puts gold together for something that grows in the village square (js/treasure.js). s.gift: all this student
+  // has ever given. The Sheet adds a class up (giftLog in sheet/Code.gs). It gives nothing for the fights, and every class builds for itself.
+  const GIFT={steps:[1e4,5e4,15e4,4e5,1e6,25e5,6e6],amounts:[100,1000,1e4,1e5]};
+  const giftAt=sum=>{let n=0;while(n<GIFT.steps.length&&sum>=GIFT.steps[n])n++;const from=n?GIFT.steps[n-1]:0,to=GIFT.steps[n]||null;return{n,from,to,left:to?to-sum:0,part:to?(sum-from)/(to-from):1}};
+  function give(s,n){n=Math.floor(n);if(!(n>0)||s.gold<n)return 0;s.gold-=n;s.spent+=n;s.gift+=n;return n}
 
   // ---- questions
   const pieces=w=>w.s.flatMap(([,m])=>m.replace(/（[^）]*）|\([^)]*\)/g,'').split(/[、，・；;\/]/)).map(x=>x.replace(/[～~\s]/g,'').replace(/^[をにがのとで]+/,'')).filter(Boolean);
@@ -290,6 +325,6 @@ const PracticeCore=(()=>{
   const questPay=(s,k)=>Math.round(monsterGold(s.stage)*(k==='chest'?CHEST:QUESTS[k].pay));
   // big numbers in few letters, never more than there is: 9999, 12.3k, 148k, 1.2m, then b (thousand million), t, q and s
   const short=n=>{if(n<1e4)return String(Math.round(n));let i=0;while(n>=1e3&&i<6){n/=1e3;i++}return(n<100?Math.floor(n*10+1e-6)/10:Math.floor(n))+' kmbtqs'[i]};
-  const api={short,GOLD_DAYS,GOLDEN_GAIN,dayOf,checks,isGolden,golden,checkDay,checkDue,allMastered,pickOld,WINTER_FROM,iceFor,nextIce,PERKS,perkLv,perk,perkFull,perkCost,buyPerk,newWinter,skillAt,perStage,bossLife,lucky,ROAD,VISIT_RIGHT,VISIT_ICE,VISIT_SHARE,visitors,visitDue,visitHp,visitWon,RAID,PRIZE,raidHp,raidFrom,raidAt,raidSplit,raidPower,raidCrew,raidBig,raidPay,raidSum,raidAdd,raidDay,raidBegin,raidAttack,raidWait,raidSlam,raidClass,raidChart,raidShare,raidDue,raidTake,FINAL,raidFinal,raidFinish,questFix,DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,STAR_AT,stars,rights,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
+  const api={PETS_DO,wearPet,petHas,BOLT,STAR,RAID_BOLT,RAID_STAR,even,healOf,critical,skillNeed,raidWord,raidSkill,EVO,evoLevel,evoShown,evoPrice,buyEvo,showEvo,evoCode,GIFT,giftAt,give,short,GOLD_DAYS,GOLDEN_GAIN,dayOf,checks,isGolden,golden,checkDay,checkDue,allMastered,pickOld,WINTER_FROM,iceFor,nextIce,PERKS,perkLv,perk,perkFull,perkCost,buyPerk,newWinter,skillAt,perStage,bossLife,lucky,ROAD,VISIT_RIGHT,VISIT_ICE,VISIT_SHARE,visitors,visitDue,visitHp,visitWon,RAID,PRIZE,raidHp,raidFrom,raidAt,raidSplit,raidPower,raidCrew,raidBig,raidPay,raidSum,raidAdd,raidDay,raidBegin,raidAttack,raidWait,raidSlam,raidClass,raidChart,raidShare,raidDue,raidTake,FINAL,raidFinal,raidFinish,questFix,DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,STAR_AT,stars,rights,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
 })();
 if(typeof module!=='undefined')module.exports=PracticeCore;

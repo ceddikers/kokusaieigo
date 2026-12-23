@@ -658,3 +658,30 @@ For students who have mastered everything. Ideas came from idle games (prestige,
 - **Menus keep still.** Tapping an option never moves the menu: every tab of a screen has the same height, the picture, name and price of a piece have fixed places, an open quiz word gets
   smaller letters instead of a bigger panel, and the enemy's bar and name stay between two monsters and for bosses. Check after changing a screen: `node tools/check-still.js phone` (taps
   every option) and `node tools/check-still-fight.js phone` (watches the fight). Centred words may shift a little when the words themselves change.
+
+## Gold sinks: six more worlds, evolving, the class castle (published 2026-12-23)
+
+Why: the top first-years had 160,000 to 700,000 gold saved and little left to buy.
+
+- **Six worlds** (dream, circus, cyber, ryugu, moon, guard): 6 costume pieces with a pet and 9 room things each, in js/wear/set-KEY.js, js/pets/set-KEY.js and js/room/set-KEY.js. Whole costumes cost 448K, 690K, 1.245M, 2.46M, 3.92M and 7.96M. How to make another: tools/NEW-SET.md.
+- **Evolve** (the aura was redrawn small on 12/23: the user found flames and a wide halo distracting) (js/wear/evolve.js, rules in practice-core.js, screen `evolve` in js/app.js): gold trim, glow, aura, for clothes, hats, back pieces and weapons a student has. 0.5, 1 and 2 times the piece's price, at least 5,000 / 20,000 / 60,000. Only looks. Kept through a New Winter. Not for pets and faces, nor for the great prizes (LEGENDS), which are drawn live.
+- **Class castle** (js/castle-art.js, js/castle.js, `GIFT` in practice-core.js): classes give gold and their castle grows in 7 steps, 10,000 to 6,000,000 in all. It stands behind the tree in the square. A finished castle takes no more gold. A student sees the classes of their own year and never what somebody else gave.
+- **Still to do**: paste sheet/Code.gs (version 25) into the Sheet's script; until then the castle does not show anywhere. The worlds and Evolve need nothing in the Sheet.
+- Checks: tools/test.js and test-practice.js test the rules; audit.js and check-still.js open the new screens; `ONLY=name node tools/wardrobe/check.js` checks single pieces.
+
+### New Winter locks and long words (12/23)
+- The six new worlds open after New Winters: Dreamland and Midnight circus 1, Cyber Tokyo and Dragon palace 5, Moon palace and Four guardians 10
+  (`winter` in WORLDS, js/unlocks.js; `needWinter`). It covers the costume, the pet and the room things. Locked ones can be looked at and tried on.
+  Owned things stay owned. Teachers have no locks. A New Winter that opens worlds says so in practice.
+- Gold starts again at 0 with each New Winter, so the gold for a world has to be earned after the winter that opens it.
+- Long words on iPads: the keyboard's `.key` style also stretched the number squares on answer buttons, and after a miss two long words did not fit
+  side by side. Both fixed; `tools/check-words.js` checks the longest words at 15 screen sizes and three text sizes.
+
+### Pets help in fights (12/23)
+- The pet a student has out helps (`PETS_DO` in js/practice-core.js, words in `PET_TEXT` in js/i18n.js). One at a time. Cheaper pets give a plain
+  bonus to attack, gold, EXP, luck or boss damage: 5% up to 3,800 gold, 10% up to 13,000, 15% up to 57,000. The nine from 110,000 each do something of their own.
+- `s.pet` comes from the look (`wearPet`) and is never saved with the practice, so a save, the Sheet and a merge do not change.
+- Class boss: made even like attack (`raidWord`, `raidSkill`, `RAID_BOLT`, `RAID_STAR`), so no pet is worth more than about 7% there. Boss damage does nothing there.
+- Balance: `run(save,{pet})` in tools/dps.js. In practice the dear ones give about 14 to 25% more damage, or 5 to 25 points more boss wins.
+- A new pet needs a line in `PETS_DO`; tools/test-practice.js says so if it is missing.
+- Also fixed: in the class boss the Snow fort's "Blocked!" threw an error and never showed (`banner` had no colours).

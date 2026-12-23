@@ -40,8 +40,15 @@ function icon(name){
   const c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=12;c.className='icon';c.setAttribute('aria-hidden','true');
   (ICONS[name]||ICONS.star).forEach((r,y)=>[...r].forEach((k,x)=>{if(k!=='.'){g.fillStyle=ICON_C[k];g.fillRect(x,y,1,1)}}));return c;
 }
+// an English word on an answer button. --n: how wide its longest part is, in letter heights, from the real width of each letter
+// (m and w are wide), so the button's style can make it just small enough. An iPad from before 2022 does not know the units
+// that style uses (cqw), so there the word is measured instead.
+const LETTER_W={a:56,b:61,c:48,d:61,e:55,f:38,g:62,h:60,i:27,j:27,k:56,l:33,m:89,n:60,o:59,p:61,q:61,r:41,s:49,t:40,u:59,v:53,w:86,x:56,y:53,z:48},CQ=typeof CSS==='undefined'||CSS.supports('width','1cqw');
+const textWide=x=>[...x].reduce((a,c)=>a+(LETTER_W[c]||(c===' '?27:c>'\u2fff'?100:72)),0)/100*1.02,wordWide=w=>Math.max(...w.split(/[ -]/).map(textWide));
+const wordLabel=w=>{const l=document.createElement('span');l.className='lab word';l.textContent=w;l.style.setProperty('--n',wordWide(w).toFixed(2));if(w.length>9)l.className+=' long';
+  if(!CQ||wordLabel.old)new ResizeObserver(()=>{l.style.fontSize='';const f=parseFloat(getComputedStyle(l).fontSize),z=l.clientWidth/(wordWide(w)*f);if(z<1)l.style.fontSize=f*z+'px'}).observe(l);
+  return l};
 // shrinks what is inside a box, a little at a time, until it fits
-const wordLabel=w=>{const l=document.createElement('span');l.className='lab word';l.textContent=w;l.style.setProperty('--n',Math.max(...w.split(/[ -]/).map(x=>x.length)));if(w.length>9)l.className+=' long';return l};
 // splits a list into pages that fit its box, turned with ‹ 1 / 3 › in bar, so nothing ever scrolls. A heading never ends a page.
 function pageFit(list,bar){
   let page=0,starts=[0],h=0;

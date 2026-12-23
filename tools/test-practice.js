@@ -32,9 +32,26 @@ ok('the daily quiz pays into practice once a day: more for a high score, more fo
   const c=P.quizReward(s,'2026-12-27',15,15,9);assert.equal(c.gold,g*48);assert.equal(P.quizReward(P.fresh(),'2026-12-25',0,15,1).gold,0);assert.equal(s.double,20);
   assert.deepEqual(P.merge(s,P.load({asked:-1,paid:['2026-12-30']})).paid.sort(),['2026-12-25','2026-12-26','2026-12-27','2026-12-30']);assert.deepEqual(P.load({}).paid,[]);
   const Q=require('../js/quiz-core.js'),done=new Set(['2026-12-25','2026-12-27','2026-12-28']);assert.deepEqual(['2026-12-28','2026-12-26','2026-12-24','2027-01-08'].map(d=>Q.streak(d,x=>done.has(x))),[2,0,0,0])});
+ok('pets help in the fight: every pet in the shop does something, dearer ones more, and it is never saved with the practice',()=>{
+  const{UNLOCKS}=require('../js/unlocks.js'),pets=UNLOCKS.filter(u=>u.part==='pet'),size=k=>pets.find(u=>u.key===k).by[1];assert.deepEqual(Object.keys(P.PETS_DO).sort(),pets.map(u=>u.key).sort());
+  const plain=Object.entries(P.PETS_DO).filter(([,d])=>Object.keys(d).length===1&&'atk gold xp luck boss'.split(' ').includes(Object.keys(d)[0]));for(const[k,d]of plain)for(const[k2,d2]of plain)if(Object.values(d)[0]<Object.values(d2)[0])assert(size(k)<size(k2),k+' '+k2);
+  const least=Math.min(...'baku tigercub ballelephant robocat starwhale jellyfishpet sunlion moonrabbit blacktortoise'.split(' ').map(size));assert(plain.every(([k])=>size(k)<least));
+  const mk=(pet,o={})=>P.wearPet(P.load({level:20,stage:20,up:{atk:10,word:4},...o}),pet),no=mk('none');
+  assert.equal(P.attack(mk(undefined)),P.attack(no));assert.equal(P.attack(mk('constructor')),P.attack(no));assert(Math.abs(P.attack(mk('minirobo'))/P.attack(no)-1.15)<.01);assert(Math.abs(P.attack(mk('blacktortoise'))/P.attack(no)-1.25)<.01);
+  const j=JSON.parse(JSON.stringify(mk('sunlion')));assert(!('pet'in j));assert.deepEqual(P.load(j),P.load(JSON.parse(JSON.stringify(no))));
+  assert(P.bossLife(mk('babyyeti'))<P.bossLife(no));assert(Math.abs(P.lucky(mk('fawn'))-1.15)<1e-9);assert.equal(P.hitBy(mk('baku'),true),P.hitBy(no,true));assert.equal(P.hitBy(mk('baku'),true,true),Math.round(P.maxHp(no)*.2*.8));
+  assert.equal(P.mult(10,mk('ballelephant')),3);assert.equal(P.mult(30,mk('ballelephant')),3);assert.equal(P.mult(10,no),2);assert.equal(P.critical(mk('sunlion'),.29),2);assert.equal(P.critical(mk('sunlion'),.31),1);assert.equal(P.critical(no,0),1);
+  const c=mk('robocat');for(let i=0;i<5;i++)P.answer(c,{n:500,k:'je'},true,1,1);assert(P.ready(c,'frost'));const c2=mk('none');for(let i=0;i<5;i++)P.answer(c2,{n:500,k:'je'},true,1,1);assert(!P.ready(c2,'frost'));
+  const g=p=>P.won(mk(p),'king',true).gold,m=p=>P.won(mk(p),'fox',false).gold;assert.equal(g('moonrabbit'),2*g('none'));assert.equal(m('moonrabbit'),m('none'));assert(m('luckycat')>m('none'));
+  // the class boss: made even, so no pet is worth more than a few per cent of a hit
+  const hit=s=>P.raidWord(s,20)*P.raidPower(s);for(const k in P.PETS_DO)for(const q of[0,5,10,20])assert(P.raidWord(mk(k),q)*P.raidPower(mk(k))/(P.raidWord(no,q)*P.raidPower(no))<1.2,k);assert(hit(mk('blacktortoise'))/hit(no)<1.07);assert.equal(P.raidSkill(no,'frost'),1)});
 ok('the shop sells a piece once, at a locked price that is the same at every stage',()=>{
   assert.deepEqual([10,30,50,100,500].map(n=>P.shopPrice(n)),[60,430,1100,3800,69000]);
   for(const st of[1,20,95]){const v=P.fresh();v.stage=st;v.gold=1e6;assert.equal(P.buyWear(v,'outfit:idol',50),1100)}
+  // some worlds open only after a number of New Winters: no buying before, however much gold there is; owned things stay
+  {const{UNLOCKS,WORLDS,needWinter}=require('../js/unlocks.js');assert.deepEqual(WORLDS.filter(w=>w.winter).map(w=>[w.key,w.winter]),[['dream',1],['circus',1],['cyber',5],['ryugu',5],['moon',10],['guard',10]]);
+    assert.equal(needWinter('cyber',4),5);assert.equal(needWinter('cyber',5),0);assert.equal(needWinter('cafe',0),0);assert.equal(needWinter(undefined,0),0);
+    const v=P.fresh();v.gold=1e8;v.winter.n=4;assert.equal(P.buyWear(v,'hat:holohalo',820,5),0);assert.equal(v.gold,1e8);v.winter.n=5;assert.ok(P.buyWear(v,'hat:holohalo',820,5)>0)}
   const s=P.fresh();s.stage=20;s.gold=400;assert.equal(P.buyWear(s,'hat:santa',30),0);assert.deepEqual(s.own,[]);
   s.gold=5000;const c=P.buyWear(s,'hat:santa',30);assert.equal(c,P.shopPrice(30));assert.equal(s.gold,5000-c);assert.deepEqual(s.own,['hat:santa']);assert.equal(P.buyWear(s,'hat:santa',30),0);
   // bought on one device, then more practice on another: the item stays and so does the spending
@@ -145,6 +162,18 @@ ok('class boss: the gold is shared by fights, the prize goes to the most damage,
   assert.deepEqual(['1101','1102','1103','1104','1105','1106'].map(n=>ends(n,false)[0]),['top1','top2','top3','top3','','']);assert.deepEqual(ends('1101',true),['top1,team',2]);assert.deepEqual(ends('1106',true),['team',1]);assert.deepEqual(ends('1101',true,[P.FINAL.top]),['team',2]);
   const m=P.raidClass({sum:9e6,who:{1101:[[4e6],[1],1]}},'1101',{dmg:7e6,fights:2});assert.equal(m.sum,1.2e7);assert.deepEqual(m.who['1101'],[[5e6,2e6],[2,1],2]);
   assert.deepEqual(P.raidClass({sum:5,who:{}},'1101',{dmg:0,fights:0}),{sum:5,who:{}});const same=P.raidClass(C,'1101',{dmg:8e6,fights:2});assert.equal(same.sum,C.sum);assert.deepEqual(same.who,C.who)});
+ok('evolving: the steps are bought in order at a price that follows the piece, and two devices keep the higher one',()=>{
+  const s=P.fresh();s.gold=1e6;assert(!P.buyEvo(s,'pet:cat',500)&&!P.buyEvo(s,'face:shades',500));
+  const cost=[1,2,3].map(n=>P.evoPrice(1000,n));assert(cost[0]<cost[1]&&cost[1]<cost[2]);let g=s.gold;
+  for(let i=0;i<3;i++){assert(P.buyEvo(s,'hat:crown',1000));g-=cost[i];assert.equal(s.gold,g);assert.equal(P.evoLevel(s,'hat:crown'),i+1)}assert(!P.buyEvo(s,'hat:crown',1000));assert.equal(s.gold,g);
+  P.showEvo(s,'hat:crown',1);assert.equal(P.evoShown(s,'hat:crown'),1);assert.equal(P.evoCode(s,{hat:'crown',outfit:'wizard'}),'h1');assert.equal(P.evoCode(s,{hat:'cap',outfit:'wizard'}),'');
+  const poor=P.fresh();poor.gold=cost[0]-1;assert(!P.buyEvo(poor,'hat:crown',1000));assert.equal(poor.gold,cost[0]-1);
+  const a=P.fresh(),b=P.fresh();a.evo={'hat:crown':[2,2]};b.evo={'hat:crown':[1,1],'back:wings':[3,0]};for(const m of[P.merge(a,b),P.merge(b,a)]){assert.equal(P.evoLevel(m,'hat:crown'),2);assert.equal(P.evoLevel(m,'back:wings'),3)}
+  const w=P.load({...a,stage:40});P.newWinter(w,T0);assert.equal(P.evoLevel(w,'hat:crown'),2);assert.deepEqual(P.load({evo:{'pet:cat':[3,3],'hat:x':'no',"hat:crown":[9,9]}}).evo['pet:cat'],undefined)});
+ok('class castle: a gift leaves the purse once, never more than there is, and the steps follow the sum',()=>{
+  const s=P.fresh();s.gold=1500;assert(P.give(s,1000));assert.deepEqual([s.gold,s.gift],[500,1000]);assert(!P.give(s,1000));assert(!P.give(s,-100)&&!P.give(s,0)&&!P.give(s,NaN));assert.deepEqual([s.gold,s.gift],[500,1000]);
+  assert.equal(P.giftAt(0).n,0);P.GIFT.steps.forEach((x,i)=>{assert.equal(P.giftAt(x-1).n,i);assert.equal(P.giftAt(x).n,i+1);assert.equal(P.giftAt(x-1).left,1)});assert.equal(P.giftAt(1e12).n,7);
+  assert.equal(P.merge(P.load({gift:300}),P.load({gift:900})).gift,900);const w=P.load({gift:900,stage:40});P.newWinter(w,T0);assert.equal(w.gift,900)});
 ok('a quest for word stars becomes another one when no stars are left to earn',()=>{
   const s=know(P.fresh(),words);s.quest={day:'d',list:[['quiz',1,1],['stars',2,0],['right',3,0]],chest:0};assert(P.questFix(s,words));assert(!s.quest.list.some(x=>x[0]==='stars'));assert.equal(new Set(s.quest.list.map(x=>x[0])).size,3);assert(!P.questFix(s,words));
   const t=P.fresh();t.quest={day:'d',list:[['stars',0,0]],chest:0};assert(!P.questFix(t,words))});

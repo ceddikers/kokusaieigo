@@ -1,12 +1,13 @@
-// node tools/wardrobe/check.js [PART/PARTS] : (1/6 to 6/6, run side by side, is the whole check in a sixth of the time) wears every piece through every picture of every move, and measures what could go wrong
+// node tools/wardrobe/check.js [PART/PARTS] : (1/6 to 6/6, run side by side, is the whole check in a sixth of the time. ONLY=santa|cyber checks just those pieces) wears every piece through every picture of every move, and measures what could go wrong
 const A=require('../../js/hero-art.js'),old=require('./before.js'),{Stage}=require('../../js/fight-art.js'),assert=require('assert'),W=globalThis.WARDROBE;
 const poses=[...Object.entries(A.HERO_MOVES).flatMap(([n,m])=>m.map(([p],i)=>[n+i,p])),...Object.entries(Stage.SKILLS).flatMap(([n,m])=>m.hero.map(([p],i)=>[n+i,p]))];
 const at=(g,x,y)=>(g[y+A.HERO_Y]||[])[x+A.HERO_X],styles=Object.keys(A.HERO_HAIR);let bad=0,n=0;const[PART,PARTS]=(process.argv[2]||"1/1").split("/").map(Number);const say=(...a)=>{bad++;console.log('  PROBLEM',...a)};
 // 1. everything that exists today is drawn exactly as before
-for(const outfit of[...Object.keys(A.HERO_OUTFITS),...Object.keys(A.HERO_EARNED)].filter((_,i)=>i%PARTS===PART-1))for(const hat of['none',...Object.keys(A.HERO_HATS)])for(const style of Object.keys(old.HERO_HAIR))for(const back of['none',...Object.keys(A.HERO_BACKS)])for(const[,p]of poses){const l={outfit,hat,style,back};assert.deepStrictEqual(A.heroPixels(l,p),old.heroPixels(l,p));n++}
+if(!process.env.ONLY)for(const outfit of[...Object.keys(A.HERO_OUTFITS),...Object.keys(A.HERO_EARNED)].filter((_,i)=>i%PARTS===PART-1))for(const hat of['none',...Object.keys(A.HERO_HATS)])for(const style of Object.keys(old.HERO_HAIR))for(const back of['none',...Object.keys(A.HERO_BACKS)])for(const[,p]of poses){const l={outfit,hat,style,back};assert.deepStrictEqual(A.heroPixels(l,p),old.heroPixels(l,p));n++}
 console.log(n+' pictures of the old looks are unchanged');n=0;
-const TIP=11,LOOSE=new Set(['halo','vampire','phantom','dragonarmor','coral','steampunk','planets','napcat','nebula','foxfire','taiko','seraph','windupkey','candlehat','levelup','blossomtree','suncrown','ghosttrio','speakerpack','skydragon','progamer','snowroyal','rockstar','forestspirit','conductor','sunroyal']);
-const parts=[['outfit',W.outfits],['hat',W.hats],['back',W.backs],['face',W.faces]].flatMap(([k,o])=>Object.keys(o).map(v=>({[k]:v}))).filter((_,i)=>i%PARTS===PART-1);
+const TIP=11,LOOSE=new Set(['halo','vampire','phantom','dragonarmor','coral','steampunk','planets','napcat','nebula','foxfire','taiko','seraph','windupkey','candlehat','levelup','blossomtree','suncrown','ghosttrio','speakerpack','skydragon','progamer','snowroyal','rockstar','forestspirit','conductor','sunroyal',
+  'dreampajama','sleepysheep','dreamymask','moonpillow','ringmaster','bigtop','ferriswheel','cyberninja','holohalo','glitchvisor','dronewings','seaprincess','coralcrown','scalecheeks','seadragon','kaguya','mooncrown','moonmark','fullmoon','guardianarmor','vermilionhelm','tigermarks','azuredragon']);
+const parts=[['outfit',W.outfits],['hat',W.hats],['back',W.backs],['face',W.faces]].flatMap(([k,o])=>Object.keys(o).map(v=>({[k]:v}))).filter((_,i)=>i%PARTS===PART-1).filter(l=>!process.env.ONLY||new RegExp(process.env.ONLY).test(Object.values(l)[0]));
 for(const l of parts)for(const style of styles)for(const[name,p]of poses){n++;
   const look={outfit:'uniform',style,...l},P={...A.HERO_REST,...p},g=A.heroPixels(look,p),id=JSON.stringify(l)+' '+style+' '+name;
   assert(g.flat().every(c=>c===null||/^#[0-9a-f]{6}$/.test(c)),id+' has a broken colour');
@@ -14,6 +15,7 @@ for(const l of parts)for(const style of styles)for(const[name,p]of poses){n++;
   const plain=A.heroPixels({outfit:'uniform',style},p);
   if([0,1].some(y=>g[y].filter((c,i)=>c&&!plain[y][i]).length>TIP))say(id,'is cut off at the top');
   if([0,1].some(i=>g.filter((r,y)=>r[i]&&!plain[y][i]).length>TIP))say(id,'is cut off at the left');
+  if([1,2].some(i=>g.filter((r,y)=>r[r.length-i]&&!plain[y][r.length-i]).length>TIP))say(id,'is cut off at the right');
   // 3. the face stays visible: same pixels round the eyes and mouth as without the piece
   if(!l.face){const hx=P.body[0]+P.head[0],hy=P.body[1]+P.head[1];let lost=0;for(let y=12;y<=15;y++)for(let x=17;x<=22;x++)if(at(g,x+hx,y+hy)!==at(plain,x+hx,y+hy))lost++;if(lost>(W.outfits[l.outfit]||{}).hood?3:0)say(id,lost+' face pixels covered')}
   // 5. hats and glasses that don't move by themselves sit on the same spot of the head in every picture (the arm is moved out of the way first)

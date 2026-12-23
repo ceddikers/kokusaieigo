@@ -95,12 +95,14 @@ function heroPixels(look={},pose={}){
   if(back&&back.cape)W.cape=back.cape;if(back&&back.map||worn)W.cape=null;if(hat)W.hood=null;const hood=W.hood;
   const dark=c=>'#'+[1,3,5].map((i,k)=>Math.round(parseInt(c.slice(i,i+2),16)*[.36,.3,.42][k]+[14,8,20][k]).toString(16).padStart(2,'0')).join('');
   const g=Array.from({length:HERO_H},()=>Array(HERO_W).fill(null));
+  // evolved pieces (js/wear/evolve.js): own_ remembers whose each pixel is. by: 1 outfit, 2 hat, 3 back, 4 weapon, 0 the student
+  const evo=look.evo?EVOLVE.levels(look.evo):null,own_=evo?new Uint8Array(HERO_W*HERO_H):null;let by_=0;
   // puts one part down; sep first darkens the edge of whatever it covers, so parts read apart
   function part(px,sep){
     const own=new Map();for(const[x,y,c]of px){const X=x+HERO_X,Y=y+HERO_Y;if(X>0&&Y>0&&X<HERO_W-1&&Y<HERO_H-1)own.set(Y*HERO_W+X,c)}
     if(sep){const edge=new Set();for(const k of own.keys())for(const d of[-1,1,HERO_W,-HERO_W])if(!own.has(k+d))edge.add(k+d);
       for(const k of edge){const y=Math.floor(k/HERO_W),x=k%HERO_W;if(g[y][x])g[y][x]=dark(g[y][x])}}
-    for(const[k,c]of own)g[Math.floor(k/HERO_W)][k%HERO_W]=c;
+    for(const[k,c]of own){g[Math.floor(k/HERO_W)][k%HERO_W]=c;if(own_)own_[k]=by_}
   }
   const map=(m,r,x,y,shear=()=>0)=>m.flatMap((row,j)=>[...row].flatMap((c,i)=>c==='.'?[]:[[x+i+shear(j),y+j,r[c-1]]]));
   // a limb from a to b, w pixels thick, lit from the upper left
@@ -116,7 +118,8 @@ function heroPixels(look={},pose={}){
   const shoulder=[14+bx,22+by],hand=[P.hand[0]+bx,P.hand[1]+by];
   const elbow=[(shoulder[0]+hand[0])/2-1,(shoulder[1]+hand[1])/2+1.5]; // elbows bend back and down
   const a=P.blade*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a);
-  function sword(){
+  function sword(){by_=4;arms();by_=0}
+  function arms(){
     if(P.bare)return; // nobody carries a weapon in the village square
     if(arm==='mug'){part(P.mug||[['cCcccc...'],['wwwwwww..'],['wwwwwWooo'],['wRwRwW..o'],['wRRRwW..o'],['wwRwwWoo.'],['wwwwWW...'],['.oWWW....']].flatMap(([m],j)=>[...m].flatMap((c,i)=>c==='.'?[]:[[Math.round(hand[0])+i-1,Math.round(hand[1])+j-5,{c:'#6d4433',C:'#bf8a55',o:'#bcc5d8',R:C.red[2],w:'#ffffff',W:'#bcc5d8'}[c]]])),1);return}
     if(HERO_ARMS[arm]){HERO_ARMS[arm].draw({part,hand,ux,uy,C,P});return}
@@ -142,11 +145,11 @@ function heroPixels(look={},pose={}){
     }
     part(blade,1);part(guard,1);
   }
-  if(back&&back.map)part(back.map.flatMap((row,j)=>[...row].flatMap((c,i)=>c==='.'?[]:[[-3+i+bx-Math.round(P.cape*.5*(1-i/15)),13+j+by,back.c[c]]])),1);
-  if(worn)worn(K);else if(W.tail&&!back)WARDROBE.tail(K,W);
+  by_=3;if(back&&back.map)part(back.map.flatMap((row,j)=>[...row].flatMap((c,i)=>c==='.'?[]:[[-3+i+bx-Math.round(P.cape*.5*(1-i/15)),13+j+by,back.c[c]]])),1);
+  if(worn)worn(K);else{by_=1;if(W.tail&&!back)WARDROBE.tail(K,W)}by_=back&&back.cape?3:1;
   if(W.cape)part(map(HERO_MAPS.cape,C[W.cape],4+bx,19+by,j=>-Math.round(P.cape*j/11)));
-  if(P.behind)sword();
-  const fs=[19+bx,23+by],fh=[P.farHand[0]+bx,P.farHand[1]+by];part(limb(fs,fh,2.6,skin));if(!W.cape)part(limb(fs,[fs[0]+(fh[0]-fs[0])*.6,fs[1]+(fh[1]-fs[1])*.6],3,ramp(W.topC)));
+  by_=0;if(P.behind)sword();
+  const fs=[19+bx,23+by],fh=[P.farHand[0]+bx,P.farHand[1]+by];part(limb(fs,fh,2.6,skin));by_=1;if(!W.cape)part(limb(fs,[fs[0]+(fh[0]-fs[0])*.6,fs[1]+(fh[1]-fs[1])*.6],3,ramp(W.topC)));
   const leg=(hip,foot,boot,x,y)=>{part(limb(hip,[foot[0],foot[1]],3.4,ramp(W.legs)),1);
     if(W.shoe){const u=ramp(W.upper),s=ramp(W.shoe);part((boot===HERO_MAPS.nearBoot?WARDROBE.shoes.near:WARDROBE.shoes.far).flatMap((row,j)=>[...row].flatMap((c,i)=>c==='.'?[]:[[x+i,y+j,(j<3?u:s)[c==='s'?1:c-1]]])),1)}
     else part(map(boot,C[W.boots],x,y),1)};
@@ -158,25 +161,26 @@ function heroPixels(look={},pose={}){
   if(W.belt)part(map(HERO_MAPS.belt,C[W.belt],12+bx,26+by));
   if(typeof W.collar==='string')WARDROBE.collar(K,W);else if(W.collar){part([[17,21],[18,22],[18,23],[18,24]].map(([x,y])=>[x+bx,y+by,C.red[1]]));part([[14,19],[15,19],[16,19],[17,19],[18,19],[19,19],[15,20],[16,20],[17,20],[18,20],[16,21],[18,21]].map(([x,y])=>[x+bx,y+by,C.white[3]]))}
   if(W.scarf)part(map(HERO_MAPS.scarf,C[W.scarf],11+bx,18+by));
-  const qx=7+hx+(style.x||0),qy=3+hy+(style.y||0);
+  by_=0;const qx=7+hx+(style.x||0),qy=3+hy+(style.y||0);
   if(style.back&&!hood){const B=style.back,n=B.map.length;part(map(B.map,[...hair,C.red[1],C.red[2]],7+hx+B.x,3+hy+B.y,j=>-Math.round(P.cape*j/n*.7)),1)}
   const F=HERO_FACES[P.face];
   part(map(HERO_MAPS.head,skin,10+hx,5+hy),1);if(!faceItem||!faceItem.hide){const[E,ex]=eyesFor(P.face,look.shape);part(map(E,[C.eyes[look.eyes||'brown'],...C.ink.slice(1)],17+hx+ex,12+hy))}
   part(map(F.mouth,skin,19+hx,15+hy));
   if(faceItem)part(WARDROBE.put(faceItem.map,faceItem.c,17+hx+faceItem.x,12+hy+faceItem.y));
   part(map(style.front,hair,qx,qy).filter(q=>hood?WARDROBE.OPEN(K,q[0],q[1]):(!hat||hat.clip==null||q[1]>=3+hy+hat.clip)&&(!hat||!hat.trim||q[1]>=3+hy+hat.trim||q[0]>7+hx&&q[0]<23+hx)));
-  if(hood)WARDROBE.hood(K,W);
+  if(hood){by_=1;WARDROBE.hood(K,W);by_=0}
   if(style.tie&&!hood)part([[0,0],[0,1],[1,0],[1,1]].map(([x,y])=>[7+hx+style.tie[0]+x,3+hy+style.tie[1]+y,C.red[1+y]]));
-  if(hat){const hc=typeof hat.c==='function'?hat.c(hair):hat.c,up=hat.fit?WARDROBE.TOP[look.style||'short']:0;part(hat.map.flatMap((row,j)=>[...row].flatMap((c,i)=>c==='.'?[]:[[7+hx+hat.x+i,3+hy+hat.y+up+j-(hat.float?Math.sign(P.cape):0),hc[c]]])),!hat.blend)}
-  if(!P.behind)sword();
-  if(W.wide)WARDROBE.sleeve(K,W,elbow,hand);
+  if(hat){by_=2;const hc=typeof hat.c==='function'?hat.c(hair):hat.c,up=hat.fit?WARDROBE.TOP[look.style||'short']:0;part(hat.map.flatMap((row,j)=>[...row].flatMap((c,i)=>c==='.'?[]:[[7+hx+hat.x+i,3+hy+hat.y+up+j-(hat.float?Math.sign(P.cape):0),hc[c]]])),!hat.blend)}
+  by_=0;if(!P.behind)sword();
+  by_=9;if(W.wide)WARDROBE.sleeve(K,W,elbow,hand);
   part([...limb(elbow,hand,2.6,W.sleeve?ramp(W.topC):skin),...limb(shoulder,elbow,W.sleeve||4.2,ramp(W.topC))],1);
   if(W.stripe)part(limb([shoulder[0],shoulder[1]],elbow,1,[W.stripe,W.stripe,W.stripe,W.stripe]));
-  part(limb(hand,hand,3,skin),1);
+  by_=6;part(limb(hand,hand,3,skin),1);
 
   // soft coloured outline
   const o=g.map(r=>r.slice());
   for(let y=1;y<HERO_H-1;y++)for(let x=1;x<HERO_W-1;x++)if(!g[y][x]){const n=g[y+1][x]||g[y][x-1]||g[y][x+1]||g[y-1][x];if(n)o[y][x]=dark(n)}
+  if(evo)EVOLVE.paint(o,g,own_,evo,t=>t===1?(look.outfit||'adventurer')+(look.tint||''):t===4?arm:t===2?look.hat:look.back,P.fx!=null?P.fx:WARDROBE.phase(P));
   // a candy cane, an ice blade and a star sweep in their own colours
   const sweep=(HERO_ARMS[arm]||{}).sweep||{candy:['#ffffff','#ffc6cf','#e4604f'],ice:['#ffffff','#a6e8ff','#57c1f0'],star:['#ffffff','#d9c4ff','#b194e6']}[arm]||['#ffffff','#fff0a8','#ffc861'];
   // the sword's sweep: a crescent of flat colours, never over the character
@@ -214,5 +218,5 @@ const HERO_MOVES={
     [{hand:[24,22],blade:-55,cape:0},2]],
 };
 if(typeof module!=='undefined')Object.assign(globalThis,{HERO_COLOURS,HERO_WEAPONS,HERO_ARMS},require('./wardrobe.js'));
-if(typeof module!=='undefined')for(const f of['hats','backs','outfits','outfits2','outfits3','outfits-rare','hats2','backs2','weapons','basics','basics-outfits','outfits4','hats3','faces2','backs3','weapons2','outfits5','hats4','faces3','backs4','weapons3','raid-prizes','legends','legend-fox','legend-cranes'])require('./wear/'+f+'.js'); // the shop's pieces add themselves to WARDROBE
+if(typeof module!=='undefined')for(const f of['hats','backs','outfits','outfits2','outfits3','outfits-rare','hats2','backs2','weapons','basics','basics-outfits','outfits4','hats3','faces2','backs3','weapons2','outfits5','hats4','faces3','backs4','weapons3','raid-prizes','evolve','legends','legend-fox','legend-cranes','set-dream','set-circus','set-cyber','set-ryugu','set-moon','set-guard'])try{require('./wear/'+f+'.js')}catch(e){if(!/^set-/.test(f))throw e;console.log('BROKEN FILE (yours?)','wear/'+f,e.message)} // the shop's pieces add themselves to WARDROBE
 if(typeof module!=='undefined')module.exports={HERO_REST,HERO_FACES,HERO_HATS,HERO_WEAPONS,HERO_ARMS,HERO_BACKS,HERO_EARNED,heroPixels,HERO_W,HERO_H,HERO_X,HERO_Y,HERO_MOVES,HERO_COLOURS,HERO_HAIR,HERO_OUTFITS};

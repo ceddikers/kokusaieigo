@@ -18,14 +18,20 @@ const LOOK_PARTS=[
 ];
 const LOOK_START={style:'short',hair:'black',skin:0,eyes:'brown',shape:'round',outfit:'adventurer',tint:'base',hat:'none',face:'none',weapon:'sword',back:'none',pet:'none'};
 // anything missing or no longer offered falls back to the start look, so old saves never break
-const cleanLook=l=>Object.fromEntries(LOOK_PARTS.map(p=>[p.key,l&&p.list.includes(l[p.key])?l[p.key]:LOOK_START[p.key]]));
+// evo: how far the pieces have been evolved (js/wear/evolve.js); a look without any has no such word
+const cleanLook=l=>({...Object.fromEntries(LOOK_PARTS.map(p=>[p.key,l&&p.list.includes(l[p.key])?l[p.key]:LOOK_START[p.key]])),...(l&&/^([ohbw][1-3]){1,4}$/.test(l.evo)?{evo:l.evo}:{})});
+// a look with one piece changed: the new one does not take over how far the old one was evolved
+const swapPiece=(l,part,key)=>({...l,[part]:key,...(l.evo&&EVOLVE.CODE[part]?{evo:l.evo.replace(new RegExp(EVOLVE.CODE[part]+'\\d'),'')}:{})});
 // allowed(part,choice) keeps it to what the student has earned
 const randomLook=(allowed=()=>true)=>Object.fromEntries(LOOK_PARTS.map(p=>{const l=p.list.filter(k=>allowed(p.key,k));return[p.key,p.key==='tint'&&Math.random()<.5?'base':l[Math.floor(Math.random()*l.length)]]})); // half the time the outfit's own colours
 // Big wings, tails and horns reach further left than most clothes: such a look gets a wider picture (heroWide), so nothing is cut off.
 const HERO_CROP={full:[13,0,54,58],head:[22,14,24,25],body:[17,14,32,44],hat:[17,6,32,32],gear:[13,0,54,58],eyes:[31,23,13,10]};
 
 const HERO_LEFT=12,HERO_WIDE={body:[3,8,48,50]},wideLooks=new Map();
-function heroWide(look){const k=JSON.stringify([look.outfit,look.hat,look.back,look.style]);if(!wideLooks.has(k)){if(wideLooks.size>400)wideLooks.clear();wideLooks.set(k,heroPixels({...look,weapon:'sword'},{}).some(r=>r.slice(0,13).some(Boolean)))}return wideLooks.get(k)}
+function heroWide(look){const k=JSON.stringify([look.outfit,look.hat,look.back,look.style,look.evo]);if(!wideLooks.has(k)){if(wideLooks.size>400)wideLooks.clear();wideLooks.set(k,heroPixels({...look,weapon:'sword'},{}).some(r=>r.slice(0,13).some(Boolean)))}return wideLooks.get(k)}
+// a dragon that looks out in front of the student needs HERO_RIGHT more on the other side
+const HERO_RIGHT=5,farLooks=new Map();
+function heroFar(look){if(look.back==='none')return false;const k=look.back+(look.evo||'');if(!farLooks.has(k))farLooks.set(k,heroPixels({outfit:'uniform',back:look.back,weapon:'none',evo:(/b\d/.exec(look.evo)||[])[0]},{}).some(r=>r.slice(67).some(Boolean)));return farLooks.get(k)}
 // A pet stands to the character's left, feet on the same row: the picture grows PET_PAD pixels to the left for it.
 // It is drawn last, in front of the character, so wings, capes and other back pieces never hide it.
 const PET_PAD=14,PET_FOOT=54;
@@ -35,10 +41,10 @@ function heroPaint(canvas,look,pose,crop='full',pet){
   const g=canvas.getContext('2d'),dot=(x,y,c)=>{if(c){g.fillStyle=c;g.fillRect(x,y,1,1)}};
   if(crop==='pet'){const q=hasPet(look)?petPixels(look.pet,'idle',0):null;if(canvas.width!==PET_W){canvas.width=PET_W;canvas.height=PET_H}g.clearRect(0,0,PET_W,PET_H);
     if(q)q.forEach((r,y)=>r.forEach((c,x)=>dot(x,y,c)));else for(const[x,y]of[[9,8],[10,7],[11,7],[12,7],[13,7],[14,8],[14,9],[13,10],[12,11],[12,12],[12,15]])dot(x,y,'#8a96c4');return} // none: a question mark
-  const wide=heroWide(look),[x0,y0,w0,h]=wide&&crop==='body'&&HERO_WIDE.body||HERO_CROP[crop],side=crop==='full'&&hasPet(look),pad=side?PET_PAD:wide&&(crop==='full'||crop==='gear')?HERO_LEFT:0,w=w0+pad,p=heroPixels(look,pose);
+  const wide=heroWide(look),[x0,y0,w0,h]=wide&&crop==='body'&&HERO_WIDE.body||HERO_CROP[crop],side=crop==='full'&&hasPet(look),pad=side?PET_PAD:wide&&(crop==='full'||crop==='gear')?HERO_LEFT:0,far=(crop==='full'||crop==='gear')&&heroFar(look)?HERO_RIGHT:0,w=w0+pad+far,p=heroPixels(look,pose);
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;if(crop==='full')canvas.style.aspectRatio=w+'/'+h}
   g.clearRect(0,0,w,h);
-  for(let y=0;y<h;y++)for(let x=-pad;x<w0;x++)dot(pad+x,y,p[y0+y][x0+x]);
+  for(let y=0;y<h;y++)for(let x=-pad;x<w0+far;x++)dot(pad+x,y,p[y0+y][x0+x]);
   if(side){const q=petPixels(look.pet,pet?pet.move:'idle',pet?pet.k:0),top=PET_FOOT-(PET_H-1)-y0;q.forEach((r,y)=>r.forEach((c,x)=>dot(x,top+y,c)))}
 }
 // cuts the empty edges off a picture, so a whole costume shows as big as it can
@@ -53,11 +59,12 @@ function heroCanvas(look,cls,first){
   const canvas=document.createElement('canvas');canvas.className='hero '+cls;canvas.setAttribute('aria-hidden','true');
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let move,i,timer,pose={},pk=0,pm='idle',petTimer=null,live=null,liveTimer=null,cost=5;const great=/big-hero/.test(cls),prize=()=>great&&LEGENDS[look.back]?look.back:null;
-  const draw=()=>{const k=prize();if(live&&live.key!==k){live.free(canvas);live=null}if(!k)return heroPaint(canvas,look,still?{}:pose,'full',{move:pm,k:pk});if(!live)live=LegendArt.live(k);live.draw(canvas,look,still?{}:pose,hasPet(look)?{move:pm,k:pk}:null)};
+  const shown=()=>still?{}:look.evo?{...pose,fx:pk>>2}:pose; // an evolved piece shimmers by the pet's clock
+  const draw=()=>{const k=prize();if(live&&live.key!==k){live.free(canvas);live=null}if(!k)return heroPaint(canvas,look,shown(),'full',{move:pm,k:pk});if(!live)live=LegendArt.live(k);live.draw(canvas,look,shown(),hasPet(look)?{move:pm,k:pk}:null)};
   // while a great prize is worn the picture is drawn by its own clock: 30 times a second, 20 or 12 on a slow phone. It stops by itself once off the page
   const run=()=>{clearTimeout(liveTimer);liveTimer=null;const from=performance.now();draw();if(!live||still)return;cost+=(performance.now()-from-cost)*.1;liveTimer=setTimeout(()=>{liveTimer=null;if(canvas.isConnected)run()},Math.max(4,(cost>26?80:cost>13?50:33)-cost))};
   const paint=()=>{if(!live||!liveTimer||live.key!==prize())run()};
-  const petTick=()=>{clearTimeout(petTimer);if(still||!hasPet(look)||!canvas.isConnected&&pk>0)return;pk+=2;if(pm==='cheer'&&pk>=PET_MOVES.cheer){pm='idle';pk=0}paint();petTimer=setTimeout(petTick,100)};
+  const petTick=()=>{clearTimeout(petTimer);if(still||!hasPet(look)&&!look.evo||!canvas.isConnected&&pk>0)return;const slow=!hasPet(look);pk+=slow?4:2;if(pm==='cheer'&&pk>=PET_MOVES.cheer){pm='idle';pk=0}paint();petTimer=setTimeout(petTick,slow?200:100)};
   const step=()=>{
     clearTimeout(timer);
     if(i>=HERO_MOVES[move].length){move='idle';i=0}

@@ -40,9 +40,16 @@
 <script src="../js/wear/faces3.js"></script>
 <script src="../js/wear/backs4.js"></script>
 <script src="../js/wear/weapons3.js"></script>
+<script src="../js/wear/evolve.js"></script>
 <script src="../js/wear/legends.js"></script>
 <script src="../js/wear/legend-fox.js"></script>
 <script src="../js/wear/legend-cranes.js"></script>
+<script src="../js/wear/set-dream.js"></script>
+<script src="../js/wear/set-circus.js"></script>
+<script src="../js/wear/set-cyber.js"></script>
+<script src="../js/wear/set-ryugu.js"></script>
+<script src="../js/wear/set-moon.js"></script>
+<script src="../js/wear/set-guard.js"></script>
 <script src="../js/pets.js"></script>
 <script src="../js/pets/a.js"></script>
 <script src="../js/pets/b.js"></script>
@@ -52,6 +59,12 @@
 <script src="../js/pets/f.js"></script>
 <script src="../js/pets/g.js"></script>
 <script src="../js/pets/h.js"></script>
+<script src="../js/pets/set-dream.js"></script>
+<script src="../js/pets/set-circus.js"></script>
+<script src="../js/pets/set-cyber.js"></script>
+<script src="../js/pets/set-ryugu.js"></script>
+<script src="../js/pets/set-moon.js"></script>
+<script src="../js/pets/set-guard.js"></script>
 <script src="../js/hero-view.js"></script>
 <script src="../js/monster-art.js"></script>
 <script src="../js/more-monsters.js"></script>
@@ -113,6 +126,12 @@
 <script src="../js/room/hang.js"></script>
 <script src="../js/room/small.js"></script>
 <script src="../js/room/air.js"></script>
+<script src="../js/room/set-dream.js"></script>
+<script src="../js/room/set-circus.js"></script>
+<script src="../js/room/set-cyber.js"></script>
+<script src="../js/room/set-ryugu.js"></script>
+<script src="../js/room/set-moon.js"></script>
+<script src="../js/room/set-guard.js"></script>
 <script src="../js/home.js"></script>
 <script src="../js/reversi.js"></script>
 <script src="../js/fishing.js"></script>
@@ -122,7 +141,7 @@ const people=Array.from({length:+par.get('n')||16},(_,i)=>({id:1101+i*7,nick:[(i
   look:Object.fromEntries(LOOK_PARTS.map(p=>[p.key,/hat|back|face/.test(p.key)&&r()<.5?'none':any(p.list)]))}));
 for(const p of people)p.home=Object.fromEntries(HOME_SLOTS.map(s=>[s.key,any(s.items)[0]]));
 // pretend gold, to try the room with. In the game it will be the gold from practice
-let gold=+par.get('gold')||500;const home={data:HomeCore.fresh(),save(){},purse:{gold:()=>gold,spend:n=>{gold-=n},earn:n=>{gold+=n}}};
+let gold=+par.get('gold')||500;const home={...(par.has('winters')?{winters:()=>+par.get('winters')}:{}),data:HomeCore.fresh(),save(){},purse:{gold:()=>gold,spend:n=>{gold-=n},earn:n=>{gold+=n}}};
 const look={...randomLook(),outfit:'parka',back:'none',pet:par.get('pet')||'none'};
 for(const kv of(par.get('use')||'').split(',').filter(Boolean)){const[k,v]=kv.split(':'),u=home.data.use;home.data.own.push(v);if(HomeCore.SURF.includes(k))u[k]=v;else{u.put=u.put.filter(p=>HomeCore.slotOf(p[0]).key!==k);if(v!=='none')u.put.push([v,...HomeCore.SPOT[k],1])}} /* ?use=wall:brick,decor:piano to look at things; ?pet=seal */
 let nick=null,sq=null;

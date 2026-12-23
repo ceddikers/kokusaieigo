@@ -137,21 +137,22 @@ const Raid=(()=>{
       if(on)return;if(raidOver()&&!teacher)return camp(); // a fight that has begun may be finished after the end, but no other starts
       if(teacher&&!R.raidBegin(s,day()))for(const k in s.boss.log)if(k.startsWith(day()))delete s.boss.log[k]; // a teacher may fight as often as they like: it is not counted
       key=R.raidBegin(s,day());if(!key)return camp();
-      on=true;left=log()[2]*20;P.life=R.maxHp(s);P.streak=0;P.timed=false;P.fifth=false;queue=[];free=auto=T+20;moves=mute=down=0;ice=false;fort=0;nth=0;nextHit=X.every;coming=null;stat={dmg:0,right:0,best:0,down:0};save();Sound.play('go');plate.classList.remove('on');hello();mode();ui.next();ui.banner(t('raidGo'),HOT,true);if(ui.guide)setTimeout(()=>{if(on)ui.guide()},80)}
+      on=true;left=log()[2]*20;P.life=R.maxHp(s);P.streak=0;P.timed=false;P.fifth=false;queue=[];free=auto=T+20;moves=mute=down=0;ice=false;fort=0;nth=0;petHit=null;starred=shelled=false;nextHit=X.every;coming=null;stat={dmg:0,right:0,best:0,down:0};save();Sound.play('go');plate.classList.remove('on');hello();mode();ui.next();ui.banner(t('raidGo'),HOT,true);if(ui.guide)setTimeout(()=>{if(on)ui.guide()},80)}
     function finish(){bye();on=false;log()[2]=0;ice=false;down=mute=0;coming=null;due=due.filter(d=>d[2]);s.at=Date.now();save();ui.stop();Sound.play('win');mine().act=[T,'victory'];
       plate.replaceChildren(el('b','',t('raidDid',{n:log()[0].toLocaleString()})),el('span','',t('raidDidMore',{r:log()[1],s:stat.best,k:stat.down})),...(log()[1]<X.least&&!teacher?[el('span','few',t('raidFew',{n:X.least}))]:[]));plate.classList.add('on');later(240,()=>plate.classList.remove('on'));at_=null;mode();look(true)}
     const deal=(d,c,big,kind)=>{if(!on)return;d=Math.max(1,Math.round(d*R.raidCrew(together())));log()[0]+=d;stat.dmg+=d;land(d,true,c,big,kind)};
+    let petHit=null,starred=false,shelled=false; // the pet: what it adds to the next right answer, [passive, right answers strong]; and what it does once a fight
     // one hit of this student's: made even (raidPower), then it may set off a passive. kind: free, word, or a skill's (frost, snowfall)
     function hit(d,kind){if(!on)return;d*=R.raidPower(s);if(kind==='word')say_('w');deal(d,kind==='free'?'#ffffff':kind==='word'?'#ffe27a':'#a6e8ff',kind==='free'?1:2,kind);Sound.play(kind==='free'?'tick':'hit');if(kind==='frost'||kind==='snowfall'||T<mute)return;
-      const word=kind==='word',fifth=word&&P.fifth;if(word)P.fifth=false;const k=R.bigRoll(s,Math.random())||(T>=moves||fifth&&s.pass.fire?R.passRoll(s,word,fifth,Math.random()):null);if(k)setOff(k,d)}
-    function setOff(k,d){const A=PASSIVES[k],p=A.power(s.pass[k]),v=A.big?R.raidBig(p):p,c=(A.col||['','','#ffe27a'])[2],m=mine();say_('p:'+k);ui.callOut(k);Sound.play(A.big?'big':A.kind==='heal'?'heal':A.kind==='gold'?'bell':'sparkle');moves=T+(A.big?A.len:A.len*.7);
+      const word=kind==='word',fifth=word&&P.fifth;if(word)P.fifth=false;if(word&&petHit){const[k,v]=petHit;petHit=null;return setOff(k,d,v)}const k=R.bigRoll(s,Math.random())||(T>=moves||fifth&&s.pass.fire?R.passRoll(s,word,fifth,Math.random()):null);if(k)setOff(k,d)}
+    function setOff(k,d,worth){const A=PASSIVES[k],p=A.power(s.pass[k]||1),v=worth||(A.big?R.raidBig(p):p),c=(A.col||['','','#ffe27a'])[2],m=mine();say_('p:'+k);ui.callOut(k);Sound.play(A.big?'big':A.kind==='heal'?'heal':A.kind==='gold'?'bell':'sparkle');moves=T+(A.big?A.len:A.len*.7);
       if(A.kind==='heal')return later(16,()=>heal(R.maxHp(s)*v));if(A.kind==='gold')return later(16,()=>{const g=Math.ceil(R.monsterGold(s.stage)*v);s.gold+=g;nums.push([T,'+'+g,m.x+14,m.y-34,1,'#ffd766'])});
-      if(A.big){free=T+40;auto=free+8;m.act=[T,'victory'];show.hit('charge',c);for(let i=0;i<9;i++)later(8+i*2,()=>{if(!still)shots.push({at:T,from:[boss.B?boss.B.weak[0]-70+i*17:200,-8],to:boss.B?boss.B.weak:[240,90],own:true,c})});later(28,()=>{Sound.play('boom');deal(R.wordHit(s,P.streak)*R.raidPower(s)*v,c,3,'big')})}
+      if(A.big){free=T+40;auto=free+8;m.act=[T,'victory'];show.hit('charge',c);for(let i=0;i<9;i++)later(8+i*2,()=>{if(!still)shots.push({at:T,from:[boss.B?boss.B.weak[0]-70+i*17:200,-8],to:boss.B?boss.B.weak:[240,90],own:true,c})});later(28,()=>{Sound.play('boom');deal(R.raidWord(s,P.streak)*R.raidPower(s)*v,c,3,'big')})}
       else{for(let i=0;i<3;i++)later(3+i*3,()=>toss(m,true,c,i*10-10));later(15,()=>{Sound.play('hit');deal(d*v,c,1,'passive')})}}
     const heal=h=>{if(!on||down)return;h=Math.round(h);P.life=Math.min(R.maxHp(s),P.life+h);const m=mine();nums.push([T,'+'+h,m.x+14,m.y-34,1,'#9df0b0'])};
     // its attack lands on the whole class; what it does to this student
     function struck(k){const m=mine();hurtAt=T;Sound.play('boom');if(!on)return;show.struck(k,[m,...mates.values()].map(c=>[c.x+11,c.y]));if(down)return;
-      if(k==='slam'){if(fort>0){fort--;Sound.play('tick');return ui.banner(t(fort?'blocked':'fortGone'))}const d=R.raidSlam(s);P.life-=d;nums.push([T,String(d),m.x+14,m.y-34,2,'#ff9aa8']);free=T+14;auto=free+6;
+      if(k==='slam'){if(!shelled&&R.petHas(s,'shell')){shelled=true;Sound.play('tick');return ui.banner(t('petBlocked'),['#1d6b46','#7be3a0','#ffffff','#ffffff'])}if(fort>0){fort--;Sound.play('tick');return ui.banner(t(fort?'blocked':'fortGone'))}const d=R.raidSlam(s);P.life-=d;nums.push([T,String(d),m.x+14,m.y-34,2,'#ff9aa8']);free=T+14;auto=free+6;
         if(P.life<=0){P.life=0;down=T+X.down;ice=false;queue=[];stat.down++;Sound.play('lost')}}
       else if(k==='ice'){ice=true;Sound.play('frost')}else{mute=T+X.mute;Sound.play('late')}}
     // for the tutorial: it shows one of its attacks, and nobody is hurt
@@ -224,7 +225,7 @@ const Raid=(()=>{
     const HOT=['#8a1230','#ff5b78','#ffe27a','#ffffff'],put=(e,v)=>{if(e.textContent!==v)e.textContent=v},size=(e,v)=>{const w=Math.round(1000*Math.max(0,Math.min(1,v)))/10+'%';if(e.style.width!==w)e.style.width=w},flag=(e,c,v)=>{if(e.classList.contains(c)!==!!v)e.classList.toggle(c,!!v)};
     const fill=el('i',''),rest_=el('span','rleft'),bar=el('div','bar foe',fill,rest_),name=el('b','rname'),time=el('b','rtime',icon('clock'),el('span','')),lifeFill=el('i',''),lifeText=el('span','rleft'),life=el('div','bar life',lifeFill,lifeText),say=el('div','rsay',el('i',''),el('span','')),meter=el('div','rmeter'),plate=el('div','rplate'),here=el('div','rhere',el('i',''),el('span','')),ends=el('div','rends',icon('clock'),el('span',''));say.setAttribute('role','status');
     const CLASSES=['11','12','13','21','22','23'],which=teacher?button('mini rclass','',()=>{if(on)return;cls=CLASSES[(CLASSES.indexOf(cls)+1)%CLASSES.length];P.cls=cls;at_=null;start()}):el('span','rclass','');
-    const skills=['frost','cocoa','blizzard','fort'].map(k=>{const f=el('i',''),b=button('rskill '+k,[f,icon(k),el('span','',t('skill_'+k))],()=>{if(!can(k))return;s.charge[k]=0;R.questAdd(s,'skill');queue.push([k,k==='frost'?R.frostHit(s,P.streak):k==='blizzard'?R.blizzardHit(s,P.streak):0]);save();words()});b.title=t('does_'+k);return{k,b,f}});
+    const skills=['frost','cocoa','blizzard','fort'].map(k=>{const f=el('i',''),b=button('rskill '+k,[f,icon(k),el('span','',t('skill_'+k))],()=>{if(!can(k))return;s.charge[k]=0;R.questAdd(s,'skill');queue.push([k,k==='frost'?R.raidWord(s,P.streak)*6*R.raidSkill(s,k):k==='blizzard'?R.raidWord(s,P.streak)*9*R.raidSkill(s,k):0]);save();words()});b.title=t('does_'+k);return{k,b,f}});
     const can=k=>on&&R.ready(s,k)&&T>=mute&&!ice&&!down&&!(k==='cocoa'&&P.life>=R.maxHp(s))&&!(k==='fort'&&(fort>0||queue.some(q=>q[0]==='fort')));
     function words(){
       const a=R.raidAt(shown),hp=falling?0:a.left,of=falling?R.raidHp(boss.n):a.hp,rage=on&&!falling&&hp<of/2;if(!rage)madAt=0;else if(!madAt)madAt=T;put(name,t('raidBoss',{n:boss.n+1})+': '+named(boss.kind)[lang]);put(which,t('classN',{n:cls[0]+'-'+cls[1]}));put(rest_,Math.ceil(hp).toLocaleString()+' / '+of.toLocaleString());size(fill,hp/of);flag(bar,'rage',rage);flag(box_,'acting',boss.B&&!!ev&&!calm()); // while it does something great, the chart makes room
@@ -232,9 +233,11 @@ const Raid=(()=>{
       const gone=raidOver();if(gone!==ended){ended=whole=gone;if(gone)gifts=false;flag(ends,'over',gone);flag(box_,'ended',gone);camp()}if(!on){put(ends.lastChild,gone?t('raidOver'):t('raidEnds',{t:ui.timeLeft(RAID_ENDS-Date.now())}));return}put(time.lastChild,clock(Math.ceil(left/20)));flag(time,'low',left<600);const max=R.maxHp(s);size(lifeFill,P.life/max);put(lifeText,Math.max(0,Math.ceil(P.life))+' / '+max);
       const w=down?['down',t('raidIs_down',{n:Math.ceil((down-T)/20)}),(down-T)/X.down]:ice?['ice',t('raidIs_ice'),1]:coming?['warn',t('raidWarn_'+coming.k),nextHit/X.warn]:T<mute?['mute',t('raidIs_mute',{n:Math.ceil((mute-T)/20)}),(mute-T)/X.mute]:rage&&T<madAt+60?['warn',t('raidRage'),1]:['',' ',0];
       const c='rsay '+w[0];if(say.className!==c)say.className=c;put(say.lastChild,w[1]);size(say.firstChild,w[2]);flag(box_,'down',!!down);flag(here,'off',!!w[0]);
-      for(const{k,b,f}of skills){const open=s.level>=R.skillAt(s,k),go=can(k);if(b.hidden===open)b.hidden=!open;if(b.disabled===go)b.disabled=!go;flag(b,'full',go);flag(b,'shut',T<mute||ice||down);size(f,s.charge[k]/R.SKILLS[k].need)}
+      for(const{k,b,f}of skills){const open=s.level>=R.skillAt(s,k),go=can(k);if(b.hidden===open)b.hidden=!open;if(b.disabled===go)b.disabled=!go;flag(b,'full',go);flag(b,'shut',T<mute||ice||down);size(f,s.charge[k]/R.skillNeed(s,k))}
       if(T%10===0)live();
     }
+    // a boss's name on one line: made a little smaller where there is no room for all of it
+    const bossTitle=x=>{const h=el('h2','',x);h.style.setProperty('--n',textWide(x).toFixed(2));return h};
     // the live chart in the fight: the first three and this student
     function live(){const C=liveNow();if(!C)return;const l=R.raidChart(C,R.raidAt(shown).n),i=l.findIndex(r=>r.num===me),top=l.length?l[0].dmg:1,rows=l.slice(0,i>2?3:4);if(i>3)rows.push(l[i]);
       while(meter.children.length<4)meter.append(el('div','',el('i',''),el('b',''),el('span',''),el('em','')));[...meter.children].forEach((e,j)=>{const r=rows[j];flag(e,'none',!r);if(!r)return;flag(e,'me',r.num===me);size(e.children[0],r.dmg/top);put(e.children[1],String(r.place));put(e.children[2],r.num===me?t('you'):r.num);put(e.children[3],R.short(r.dmg))})}
@@ -247,7 +250,7 @@ const Raid=(()=>{
     const follow=()=>{if(!on&&!chest&&!gifts&&Date.now()-touched>800&&total()!==drawn&&!side.querySelector(':focus-visible'))camp()};
     // ---- the prizes: everything there is to win, worn by this student's own character. A tap on it shows the special animation
     const FINAL=R.FINAL,GIFTS=[['top',FINAL.top],['team',FINAL.team],['boss']];let gifts=false,gift=0,shop=null;
-    const itemName=id=>{const[p,w]=id.split(':');return LOOK_NAMES[p][w][lang]},wearing=(id,more)=>{const[p,w]=id.split(':');return cleanLook({...P.look,...more,[p]:w})};
+    const itemName=id=>{const[p,w]=id.split(':');return LOOK_NAMES[p][w][lang]},wearing=(id,more)=>{const[p,w]=id.split(':');return cleanLook(swapPiece({...P.look,...more},p,w))};
     const little=id=>{const c=el('canvas','hero rdoll');heroPaint(c,wearing(id,{pet:'none'}),{},'gear');heroTrim(c);c.setAttribute('aria-hidden','true');return c};
     function prizes(){
       if(shop){shop.wake();return shop.e}
@@ -269,7 +272,7 @@ const Raid=(()=>{
       if(gifts)side.replaceChildren(tabs,prizes(),main);
       else if(whole)side.replaceChildren(tabs,el('div','rnav one',el('div','',el('h2','',t('raidCount',{n:now})),el('small','',t('raidSum',{n:C.sum.toLocaleString()})))),list,
         el('div','rprize',el('span','rdoll ricon',icon('trophy')),el('div','',el('b','',lead?t(!over_?'raidLead':lead===cls&&!teacher?'raidWeWon':'raidWon',{c:t('classN',{n:lead[0]+'-'+lead[1]})}):t(over_?'raidCounting':'raidWho')),el('small','',t('raidReward')))),main);
-      else side.replaceChildren(tabs,el('div','rnav',go(-1,'‹'),el('div','',el('h2','',t('raidBoss',{n:n+1})+': '+named(kind)[lang]),el('div','bar foe'+(beaten?' beaten':''),gauge,el('span','rleft',beaten?t('raidBeaten'):Math.ceil(b.left).toLocaleString()+' / '+b.hp.toLocaleString()))),go(1,'›')),
+      else side.replaceChildren(tabs,el('div','rnav',go(-1,'‹'),el('div','',bossTitle(t('raidBoss',{n:n+1})+': '+named(kind)[lang]),el('div','bar foe'+(beaten?' beaten':''),gauge,el('span','rleft',beaten?t('raidBeaten'):Math.ceil(b.left).toLocaleString()+' / '+b.hp.toLocaleString()))),go(1,'›')),
         list,
         el('div','rprize',doll,el('div','',el('b','',who?t(who===me?'raidWonYou':'raidWonBy',{n:who,x:prizeName(kind)[lang]}):over_?t('raidStood'):t('raidMost',{x:prizeName(kind)[lang]})),el('small','',t(over_&&!beaten?'raidStood2':'raidGold')))),main);
       if(was)list.scrollTop=was;
@@ -277,14 +280,14 @@ const Raid=(()=>{
     // the chest: everything owed for the bosses that have fallen, one after another
     function take(){const D=kept(P.num),C=D&&D[cls],got=C?[...R.raidTake(s,C,me),...finals(P.num,s,R.raidFinish)]:[];if(!got.length)return camp();s.at=Date.now();save();chest=got;Sound.play('gear');if(sync)sync(true);open()}
     function open(){const g=chest[0];if(!g){chest=null;at_=null;return camp()}if(g.why)return great(g);const[part,wear]=prizeOf(g.kind),x=prizeName(g.kind)[lang],D=kept(P.num)[cls],w=R.raidChart(D,g.n)[0],doll=heroCanvas(cleanLook(g.prize?{...P.look,[part]:wear}:P.look),'big-hero','victory'),on_=()=>{chest.shift();Sound.play('tick');open()};
-      side.replaceChildren(el('div','rnav one',el('div','',el('h2','',t('raidBoss',{n:g.n+1})+': '+named(g.kind)[lang]),el('small','good',t('raidBeaten')))),el('div','rgot',doll,el('b','rcoins',icon('gold'),el('span','','+'+g.gold.toLocaleString())),el('p','',t('raidShared',{a:g.mine,b:g.fights})),el('p',g.won?'good':'soft',g.won?t(g.prize?'raidWonYou':'raidWonAgain',{x}):t('raidWonBy',{n:w.num,x}))),
-        g.prize?el('div','rtwo',button('main rgold',t('raidWear'),()=>{P.look=cleanLook({...P.look,[part]:wear});ui.wear(part,wear);delete heads[me];shop=null;gather();Sound.play('gear');chest.shift();open()}),button('plain',t('raidLater2'),on_)):button('main',t('raidNice'),on_));
+      side.replaceChildren(el('div','rnav one',el('div','',bossTitle(t('raidBoss',{n:g.n+1})+': '+named(g.kind)[lang]),el('small','good',t('raidBeaten')))),el('div','rgot',doll,el('b','rcoins',icon('gold'),el('span','','+'+g.gold.toLocaleString())),el('p','',t('raidShared',{a:g.mine,b:g.fights})),el('p',g.won?'good':'soft',g.won?t(g.prize?'raidWonYou':'raidWonAgain',{x}):t('raidWonBy',{n:w.num,x}))),
+        g.prize?el('div','rtwo',button('main rgold',t('raidWear'),()=>{P.look=cleanLook(swapPiece(P.look,part,wear));R.wearPet(s,P.look.pet);ui.wear(part,wear);delete heads[me];shop=null;gather();Sound.play('gear');chest.shift();open()}),button('plain',t('raidLater2'),on_)):button('main',t('raidNice'),on_));
       Cheer.sparks(doll,{n:18,power:1.1})}
 
     // a great prize: the character puts it on, and its special animation plays
     function great(g){const[part,wear]=g.prize.split(':'),x=itemName(g.prize),doll=heroCanvas(wearing(g.prize),'big-hero','victory'),top=g.why==='top',next=()=>{chest.shift();open()};
       side.replaceChildren(el('div','rnav one',el('div','',el('h2','',top?t('raidTop',{n:lang?g.place:['1st','2nd','3rd'][g.place-1]}):t('raidWeWon')),el('small','good',t(top?'raidTopWhy':'raidTeamWhy')))),button('rshow',doll,()=>doll.special()),el('p','good rgreat',t('raidWonYou',{x})),
-        el('div','rtwo',button('main rgold',t('raidWear'),()=>{P.look=cleanLook({...P.look,[part]:wear});ui.wear(part,wear);delete heads[me];shop=null;gather();Sound.play('gear');next()}),button('plain',t('raidLater2'),()=>{Sound.play('tick');next()})));
+        el('div','rtwo',button('main rgold',t('raidWear'),()=>{P.look=cleanLook(swapPiece(P.look,part,wear));R.wearPet(s,P.look.pet);ui.wear(part,wear);delete heads[me];shop=null;gather();Sound.play('gear');next()}),button('plain',t('raidLater2'),()=>{Sound.play('tick');next()})));
       Sound.play('win');Cheer.sparks(doll,{n:24,power:1.2})}
 
     // the two parts take turns: which one is on the screen
@@ -299,8 +302,8 @@ const Raid=(()=>{
       mode,step,paint(){draw();words()},now:()=>T,
       // an answer in the fight: it hits, breaks the ice, or helps a student who is down back up
       answer(ok){if(!on)return;const L=log();if(!ok)return;L[1]++;stat.right++;stat.best=Math.max(stat.best,P.streak);const g=R.raidPay(s);s.gold+=g;
-        if(down)down=Math.max(T+1,down-X.up);else{P.life=Math.min(R.maxHp(s),P.life+R.maxHp(s)*X.heal);if(ice){ice=false;free=auto=T+4;const m=mine();Sound.play('pop');for(let i=0;i<4;i++)shots.push({at:T,x:m.x+8+i*4,y:m.y-22+i*5,pop:1,c:'#d9f4ff'})}
-          else{const d=R.wordHit(s,P.streak),w=queue.find(q=>q[0]==='word');w?w[1]+=d:queue.push(['word',d])}}save()},
+        if(down)down=Math.max(T+1,down-X.up);else{P.life=Math.min(R.maxHp(s),P.life+R.maxHp(s)*X.heal*(R.petHas(s,'heal')||1));if(ice){ice=false;free=auto=T+4;const m=mine();Sound.play('pop');for(let i=0;i<4;i++)shots.push({at:T,x:m.x+8+i*4,y:m.y-22+i*5,pop:1,c:'#d9f4ff'})}
+          else{const x=R.critical(s,Math.random()),d=R.raidWord(s,P.streak)*R.even(x),bolt=R.petHas(s,'bolt');if(x>1)ui.banner(t('critical'),HOT);if(bolt&&stat.right%bolt===0)petHit=['thunder',R.RAID_BOLT];if(!starred&&R.petHas(s,'star')){starred=true;petHit=['star',R.RAID_STAR]}const w=queue.find(q=>q[0]==='word');w?w[1]+=d:queue.push(['word',d])}}save()},
       end(){bye();over=true;P.life=R.maxHp(s);if(on){log()[2]=Math.max(1,Math.ceil(left/20));s.at=Date.now();save()}on=false;leave();if(hand)hand.terminate();hand=null;for(const p of boss.pics.values())if(p)p.c.width=0;for(const c of crowd)for(const k in c.pics)if(c.pics[k]&&c.pics[k].c)c.pics[k].c.width=0;if(sync)sync(true)},
     };
   }

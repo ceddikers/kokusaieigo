@@ -269,7 +269,7 @@ function dashboard(ss, days, last) {
   b.setTabColor('#ffd23f');
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 24 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 25 }); }
 
 function doPost(e) {
   var m;
@@ -285,6 +285,7 @@ function doPost(e) {
   if (m.act === 'sync') return reply(sync(m));
   if (m.act === 'peek') return reply(peek(m));
   if (m.act === 'raid') return reply(raidFor(m));
+  if (m.act === 'castle') return reply(castleFor(m));
   if (m.act === 'mail') return reply(mail(m));
   if (m.act === 'send') return reply(send(m));
   if (m.act === 'unsend') return reply(unsend(m));
@@ -302,7 +303,7 @@ function doPost(e) {
 function valid(m) {
   if (m.act === 'board' && m.num === undefined) return true; // an older game asks without a number
   if (!/^1[123](0[1-9]|[123]\d|40)$/.test(String(m.num)) && !apart(m.num) && !isSecond(m.num) || gone(m.num)) return false;
-  if (m.act === 'peek' || m.act === 'mail' || m.act === 'board' || m.act === 'raid') return true;
+  if (m.act === 'peek' || m.act === 'mail' || m.act === 'board' || m.act === 'raid' || m.act === 'castle') return true;
   if (m.act === 'today') return isTest(m.num) && quizDays().indexOf(m.date) >= 0;
   if (m.act === 'hard') return isTest(m.num) && (m.date === 'all' || quizDays().indexOf(m.date) >= 0);
   if (m.act === 'send') return isTest(m.num) && typeof m.text === 'string' && /^(all|c[123]|g2|\d{4})$/.test(String(m.to));
@@ -608,6 +609,7 @@ function sync(m) {
   CacheService.getScriptCache().put('rev.' + m.num, String(rev + 1), 21600);
   practiceLog(m.num, o, whole(row[4], 0));
   raidLog(m.num, o);
+  giftLog(m.num, o);
   return { ok: true, rev: rev + 1, days: q.days, resets: q.resets };
 }
 
@@ -948,6 +950,69 @@ function raidFor(m) {
   if (isTest(m.num)) return { ok: true, raid: all, sums: sums };
   out[c] = all[c];
   return { ok: true, raid: out, sums: sums };
+}
+
+// ---- the class castle: the gold each student has given to build their class's castle in the village (the tab 'Class castle', made by the first
+// gift). At the top: each class's gold and how many students have given. Under it one row for every student: all they have ever given and when
+// they last gave. The game keeps the total in the student's save, so the same gift sent twice, or by two devices, counts once.
+var GIFT_TAB = 'Class castle', GIFT_HEAD = 9, GIFT_TOP = 2e7; // the most one student can have given (a changed save is not believed)
+function giftTab() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), t = ss.getSheetByName(GIFT_TAB);
+  if (t) return t;
+  t = ss.insertSheet(GIFT_TAB);
+  var nums = students().concat(seconds()), first = GIFT_HEAD + 1;
+  t.getRange(1, 1, 1, 3).setValues([['Class', 'Gold given', 'Students who gave']]).setFontWeight('bold').setBackground('#1b2550').setFontColor('#ffffff');
+  t.getRange(2, 1, 6, 3).setValues(RAID_CLASSES.map(function (c) {
+    var of = '(B' + first + ':B,A' + first + ':A,">=' + c + '01",A' + first + ':A,"<=' + c + '40"';
+    return [c.charAt(0) + '年' + c.charAt(1) + '組', '=SUMIFS' + of + ')', '=COUNTIFS(B' + first + ':B,">0",A' + first + ':A,">=' + c + '01",A' + first + ':A,"<=' + c + '40")'];
+  }));
+  t.getRange(GIFT_HEAD, 1, 1, 3).setValues([['Student', 'Gold given', 'Last gift']]).setFontWeight('bold').setBackground('#1b2550').setFontColor('#ffffff');
+  t.getRange(first, 1, nums.length, 1).setValues(nums.map(function (n) { return [n]; }));
+  t.setFrozenRows(GIFT_HEAD);
+  t.getRange(1, 1, 700, 3).setHorizontalAlignment('center');
+  t.getRange('B:B').setNumberFormat('#,##0');
+  t.getRange(first, 3, 600, 1).setNumberFormat('m/d HH:mm');
+  t.setColumnWidths(1, 3, 130);
+  t.setTabColor('#ffd23f');
+  return t;
+}
+// After a student's sync: what they have given, if it is more than the tab has. Nearly every sync has nothing new, and then nothing is read.
+function giftLog(num, o) {
+  var n = Math.min(GIFT_TOP, Math.floor(+o.gift) || 0), c = CacheService.getScriptCache(), key = 'gift.' + num;
+  if (apart(num) || !(n > 0) || c.get(key) === String(n)) return;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return; // the next sync sends it again
+  try {
+    var t = giftTab(), first = GIFT_HEAD + 1, count = t.getLastRow() - GIFT_HEAD, all = t.getRange(first, 1, count, 2).getValues(), r = 0, had = 0;
+    all.forEach(function (x, i) { if (String(x[0]) === String(num)) { r = first + i; had = +x[1] || 0; } });
+    if (!r) { r = first + count; t.getRange(r, 1).setValue(+num); }
+    if (n > had) { t.getRange(r, 2, 1, 2).setValues([[n, new Date()]]); c.remove('castlenow'); }
+    c.put(key, String(n), 21600);
+  } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
+}
+// Every class: { sums: { '11': all its gold }, who: { '1101': what they gave } }. Kept for a minute, or until the next gift.
+function castleNow() {
+  var c = CacheService.getScriptCache(), kept = c.get('castlenow');
+  if (kept) return JSON.parse(kept);
+  var out = { sums: {}, who: {} }, t = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(GIFT_TAB), n = t ? t.getLastRow() - GIFT_HEAD : 0;
+  RAID_CLASSES.forEach(function (k) { out.sums[k] = 0; });
+  if (n > 0) t.getRange(GIFT_HEAD + 1, 1, n, 2).getValues().forEach(function (r) {
+    var k = String(r[0]).slice(0, 2);
+    if (out.sums[k] === undefined || !(r[1] > 0)) return;
+    out.sums[k] += +r[1]; out.who[r[0]] = +r[1];
+  });
+  try { c.put('castlenow', JSON.stringify(out), 60); } catch (x) { }
+  return out;
+}
+// A student hears of the classes in their own year, how many classmates have given, and what the Sheet has of their own gifts: never what
+// another student gave.
+function castleFor(m) {
+  var all = castleNow(), out = { ok: true, castle: {}, mine: all.who[m.num] || 0 }, year = isTest(m.num) ? '' : String(m.num).charAt(0);
+  RAID_CLASSES.forEach(function (k) {
+    if (year && k.charAt(0) !== year) return;
+    out.castle[k] = [all.sums[k], Object.keys(all.who).filter(function (n) { return n.slice(0, 2) === k; }).length];
+  });
+  return out;
 }
 
 // For teachers: every student who has signed up or played, both years. Each row is [number, words mastered, stage, level,
