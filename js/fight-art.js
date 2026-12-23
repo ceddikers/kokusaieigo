@@ -11,20 +11,44 @@ const LANDS={};
 // what goes on above it when the picture is taller than the scene (a computer, a sideways tablet): LANDS_UP[area]=({p,rand,W,H,G,land})=>{}.
 // Same places as the scene: y=-1 is the row just above it, y=-H the top. Without one, the top colour is carried up as a sky
 const LANDS_UP={};
+if(typeof require!=='undefined'&&typeof module!=='undefined')Object.assign(globalThis,require('./winter-land.js'));
+// area 1: the winter village at night, the same place as the pages' background (js/winter-land.js) seen from closer. Dark and quiet behind the
+// fighters; the lamps are in the middle, between them
+// two curtains of light, mixed with the night by hand (three strengths of each colour), so they are smooth without see-through paint
+const northern=(p,W)=>{
+  const L=WinterLand,night=[11,20,66],mixes=['#4df0b4','#30d2a6','#2aaab0','#3a80c6','#5560c0','#6a4aac'].map(c=>[.2,.36,.54,.74].map(k=>'#'+[1,3,5].map((i,n)=>Math.round(night[n]+(parseInt(c.slice(i,i+2),16)-night[n])*k).toString(16).padStart(2,'0')).join('')));
+  for(const[at,tall,much,s]of[[2,34,.62,60],[21,40,1,7]])for(let x=0;x<W;x++){
+    const y0=Math.round(at+Math.sin(x/31+s)*7+Math.sin(x/13+s*2)*2.4),n=tall*(.6+.5*L.wave(x/5,s)),k=much*(.45+.75*L.wave(x/12,s+1))*(.8+.35*L.hash(x>>1,s+2));
+    for(let j=0;j<n;j++){const u=j/n,v=k*(j<1?.75:Math.pow(1-u,1.2))*4,i=Math.floor(v)+(L.dots(x,y0-j&3,v%1)?1:0)-1;if(i>=0)p(x,y0-j,mixes[Math.min(5,Math.floor(u*6))][Math.min(3,i)])}}
+};
+LANDS[1]=function({g,p,W,H,G}){
+  const L=WinterLand,sky=['#0a1138','#0d1642','#121e50','#182961','#203675','#2b488c','#3a5da3'];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)g[y][x]=L.ramp(sky,Math.max(0,y-6)/(G-16),x,y);
+  for(let i=0;i<54;i++){const x=L.hash(i)*W,y=2+L.hash(i,1)*56;p(x,y,i%5?i%2?'#5f7dc0':'#48619f':'#dbe8ff');if(i%18===0)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])p(x+a,y+b,'#6f8fd0')}
+  northern(p,W);
+  L.range(p,{W,G,base:G-6,high:52,step:44,seed:5,mist:20,c:{rim:'#8fb0df',lit:'#5f82ba',mid:'#48699f',shade:'#304d85',deep:'#273f73',rock:'#3f5f97',mist:'#35568f'}});
+  L.range(p,{W,G,base:G,high:32,step:30,seed:13,mist:12,c:{rim:'#6684bb',lit:'#3f5c96',mid:'#324c83',shade:'#22376a',deep:'#1b2d5a',rock:'#2a4377',mist:'#223c70'}});
+  L.forest(p,{W,G,high:17,seed:6,c:{dark:'#0a1a31',lit:'#12304a',snow:'#5f7fb4'}});
+  const dusk={dark:'#081628',mid:'#0e263d',lit:'#173a52',snow:'#a9c3e8',fall:'#5a78ac',trunk:'#20182a'};
+  L.pine(p,8,G,36,1,dusk);L.pine(p,24,G,22,2,dusk);L.pine(p,71,G,24,3,dusk);L.pine(p,193,G,38,4,dusk);L.pine(p,178,G,25,5,dusk);L.pine(p,144,G,21,6,dusk);
+  L.house(p,122,G,8,{dim:1,flip:true,long:11});L.pine(p,110,G,19,7,dusk);L.house(p,97,G,11,{dim:1,long:14});L.lantern(p,112,G,['#2c3b63','#53699b']);
+  // the snow, with the lamplight lying on it
+  const snow=['#ffffff','#dbe8fa','#cddcf4','#bccfed','#a9c0e4'],lamps=[[97,17],[122,12],[112,5]];
+  for(let y=G-2;y<H;y++)for(let x=0;x<W;x++){const e=G-1+Math.round(Math.sin(x/17)*.8);if(y<e)continue;const u=(y-e)/(H-e),d=y-e-6-L.wave(x/29,31)*6,low=d>=0&&d<4?(1-d/4)*.35*Math.min(1,L.wave(x/19,32)*1.6):0;
+    let c=y===e?snow[0]:L.ramp(snow.slice(1),u*.8+low,x,y);for(const[lx,r]of lamps)if(y>e&&L.dots(x,y,(1-Math.hypot((x-lx)/r,(y-e)/5))*.9))c=y<e+3?'#ffe3ab':'#f3d9b8';g[y][x]=c}
+  for(let i=0;i<34;i++)p(L.hash(i,3)*W,G+3+L.hash(i,4)*13,i%2?'#f4f9ff':'#9bb4de');
+};
+// higher up: more stars, and the tops of the northern lights
+LANDS_UP[1]=function({p,W,H}){
+  const L=WinterLand;for(let i=0;i<H*W/170;i++){const x=L.hash(i,40)*W,y=-1-L.hash(i,41)*H;p(x,y,i%4?i%2?'#5f7dc0':'#48619f':'#dbe8ff');if(i%17===0)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])p(x+a,y+b,'#6f8fd0')}
+  northern(p,W);
+};
 const Stage=(()=>{
   const blank=()=>Array.from({length:ST_H},()=>Array(ST_W).fill(null));
   const pen=g=>(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(c&&x>=0&&y>=0&&x<ST_W&&y<ST_H)g[y][x]=c};
   const bgs={};
   function land(area=1){
-    if(bgs[area])return bgs[area];if(area===2)return bgs[2]=shrine();if(area===3)return bgs[3]=coast();const g=blank(),p=pen(g);if(LANDS[area]){LANDS[area]({g,p,rand:fxRand,W:ST_W,H:ST_H,G:ST_G});return bgs[area]=g}const sky=['#0f1a45','#152356','#1b2f69','#23407f','#2e5596'];
-    for(let y=0;y<ST_H;y++)for(let x=0;x<ST_W;x++){const b=y/ST_G*4.6,i=Math.floor(b);g[y][x]=sky[Math.min(4,i+((b-i)>.78&&(x+y)%2?1:0))]}
-    for(let i=0;i<40;i++)p(fxRand(i)*ST_W,fxRand(i,1)*50,i%4?'#6f8fd0':'#ffffff');
-    const ridge=(s,base,amp,w,lit,shade,cap)=>{for(let k=-1;k<ST_W/w+1;k++){const cx=k*w+fxRand(k+9,s)*w*.5,h=amp*(.6+fxRand(k+9,s+1)*.5);
-      for(let x=-h;x<=h;x++)for(let y=base-h+Math.abs(x);y<ST_G;y++)p(cx+x,y,y-(base-h)<h*.42+((Math.round(x)&3)-1)?x<0?cap[1]:cap[0]:x<0?shade:lit)}};
-    ridge(3,78,40,52,'#28488a','#223e7a',['#6484c0','#4a6aa8']);ridge(5,88,24,37,'#213c74','#1c3366',['#4b69a6','#3a5690']);
-    for(let k=0;k<26;k++){const cx=k*8+fxRand(k,8)*5,h=13+fxRand(k,9)*9;for(let j=0;j<h;j++){const w=(j%5)*.55+j*.2;for(let x=-w;x<=w;x++)p(cx+x,ST_G-h+j,j%5===0&&x<1?'#4d6ea6':x>w*.2?'#12263f':'#1b3a52')}}
-    for(let y=ST_G-2;y<ST_H;y++)for(let x=0;x<ST_W;x++){const e=ST_G-1+Math.round(Math.sin(x/17)*.8);if(y>=e)g[y][x]=y===e?'#ffffff':y<e+9?'#d5e3f8':(x+y)%2&&y<e+11?'#d5e3f8':'#b7caea'}
-    for(let i=0;i<30;i++)p(fxRand(i,3)*ST_W,ST_G+3+fxRand(i,4)*13,i%2?'#f4f9ff':'#a4badf');
+    if(bgs[area])return bgs[area];if(area===2)return bgs[2]=shrine();if(area===3)return bgs[3]=coast();const g=blank(),p=pen(g);if(LANDS[area]){LANDS[area]({g,p,rand:fxRand,W:ST_W,H:ST_H,G:ST_G});return bgs[area]=g}LANDS[1]({g,p,W:ST_W,H:ST_H,G:ST_G});
     return bgs[1]=g;
   }
   // area 3: the drift-ice coast at midday. Bright sky, a white sun, the sea with floes of ice, a lighthouse on the cape

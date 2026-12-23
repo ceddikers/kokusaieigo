@@ -120,7 +120,7 @@
   }
 
   // the character against a leaning band of ice, with a huge dim word behind
-  const spot=(word,...kids)=>{const w=el('div','word',word);w.setAttribute('aria-hidden','true');for(const k of kids)if(k.tagName==='CANVAS')k.dataset.hero='';return el('section','spot',el('div','band',w),...kids)};
+  const spot=(word,...kids)=>{const w=el('div','word',word);w.setAttribute('aria-hidden','true');const at=kids.findIndex(k=>k.tagName==='CANVAS'&&k.classList.contains('big-hero'));for(const k of kids)if(k.tagName==='CANVAS')k.dataset.hero='';if(at>=0)kids.splice(at+1,0,Scene.dais());return el('section','spot',el('div','band',el('i','flakes'),w),...kids)};
   let titleView=null;
   // the first screen: a new student gets a PIN from the Sheet, the rest continue with theirs
   function signIn(){
@@ -344,7 +344,7 @@
     return el('div','creator card wear-shop evolve',spot('EVOLVE',me,el('span','coins shop-gold',icon('gold'),purse),button('plain small-btn',t('shopBack'),leave)),el('div','',pop('h1','',t('evolve')),tabs,grid,act));
   }
   // the class castle (js/castle.js) opens over the home screen or the village
-  const castleOpen=done=>{const n=num;setTimeout(()=>castleTour(n),900);return Castle.open({help:teacher()?null:helpBtn(()=>castleTour(n,true)),el,button,t,lang,num,cls:raidClass(),load:()=>PracticeCore.load(Store.get('prac.'+num)),put:f=>{const v=PracticeCore.load(Store.get('prac.'+num)),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r},sync,done})};
+  const castleOpen=(done,cls)=>{const n=num,mine=cls||raidClass();setTimeout(()=>castleTour(n),900);return Castle.open({help:teacher()?null:helpBtn(()=>castleTour(n,true)),el,button,t,lang,num,cls:mine,year:cls||!teacher()?mine[0]:'',load:()=>PracticeCore.load(Store.get('prac.'+num)),put:f=>{const v=PracticeCore.load(Store.get('prac.'+num)),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r},sync,done})};
 
   const chevrons=()=>{const c=el('span','go',el('i'),el('i'),el('i'));c.setAttribute('aria-hidden','true');return c};
   // the student's own card: face, number, level and gold
@@ -363,7 +363,7 @@
     else if(date<C.FIRST)msg='before';
     else if(date>C.LAST)msg='after';
     else if(q&&q.elsewhere)msg=q.fin?'doneElse':'elsewhere';
-    else if(q&&q.done){msg='doneToday';seen=tile('scroll',t('tileAnswers'),()=>show(result,date));seen.setAttribute('aria-label',t('review'))}
+    else if(q&&q.done){msg='doneToday';seen=tile('answers',t('tileAnswers'),()=>show(result,date));seen.setAttribute('aria-label',t('review'))}
     else{msg='about';go=big('scroll',t(q?'cont':'start'),t('short'),()=>q?show(question,date):show(ready))}
     // on a phone only the week around today shows; "All days" opens the rest (a computer shows all 20 in one row)
     const at=Math.max(0,C.days.indexOf(date)>=0?C.days.indexOf(date):date>C.LAST?C.days.length-1:0),from=Math.max(0,Math.min(at-3,C.days.length-7));
@@ -384,7 +384,7 @@
     const qn=Q.list.filter(x=>x[2]).length,questChip=button('mini questbtn'+(qn===3?' all':''),[icon(qn===3?'star':'scroll'),el('span','',t('questsN',{n:qn}))],()=>show(questList));questChip.dataset.tour='quests';
     // a missed quiz day (or one started and never finished) can be taken later; the Sheet marks it as a make-up
     const md=d=>{const[,m,dd]=d.split('-');return +m+'/'+ +dd},missed=two||teacher()?[]:C.days.filter(d=>d<date&&(r=>!r||!r.done&&!r.elsewhere&&!r.fin)(Store.quiz(num,d)));
-    const late=missed.length>0&&!quizFirst(date,q)&&button('plain makeup',[icon('scroll'),el('span','',t(Store.quiz(num,missed[0])?'makeupCont':'makeup',{d:md(missed[0])})),missed.length>1&&el('small','',t('makeupN',{n:missed.length}))],()=>startMakeup(missed[0]));
+    const late=missed.length>0&&!quizFirst(date,q)&&button('plain makeup',[icon('calendar'),el('span','',t(Store.quiz(num,missed[0])?'makeupCont':'makeup',{d:md(missed[0])})),missed.length>1&&el('small','',t('makeupN',{n:missed.length}))],()=>startMakeup(missed[0]));
     if(late)late.dataset.tour='makeup';const note=notice&&pop('p','bad',t(notice));notice='';
     // on a quiz day everything else waits until today's quiz is done (not for teachers)
     const locked=quizFirst(date,q),shut=b=>{if(locked){b.disabled=true;b.classList.add('locked');const i=b.querySelector('.icon');if(i)i.replaceWith(icon('lock'));const sm=b.querySelector(':scope>small');if(sm)sm.remove()}return b};
@@ -399,8 +399,8 @@
       el('div','menu',note,teacher()?button('mini teach',t('teachTools'),()=>show(teach)):locked&&msg==='about'?el('p','tag lock',t('quizFirst')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,el('div','raidrow'+(late?' two':''),!raidOpen()||!boss?raidWaits():shut(raidButton(boss)),late),
         el('div','tiles',soon||seen,
           mark(shut(tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()},num);show(board)})),'ranks'),
-          mark(shut(tile('scroll',t('tileWords'),()=>show(book))),'words'),
-          mark(shut(tile('shirt',t('tileDress'),()=>show(creator,myLook(),'style'))),'dress'),more2('atk',t('evolve'),toEvolve),castle0&&more2('crown',t('castleTile'),toCastle))),
+          mark(shut(tile('book',t('tileWords'),()=>show(book))),'words'),
+          mark(shut(tile('shirt',t('tileDress'),()=>show(creator,myLook(),'style'))),'dress'),more2('evolve',t('evolve'),toEvolve),castle0&&more2('castle',t('castleTile'),toCastle))),
       strip&&(()=>{const sec=el('section','ribbon card'),
         more=button('mini more',t('allDays'),()=>{const all=sec.classList.toggle('all');more.textContent=t(all?'lessDays':'allDays')});
         sec.append(el('div','dayhead',el('h2','',t('days')),el('small','',dayLine()),more),strip);
@@ -453,6 +453,7 @@
     if(sqOpen)return;sqOpen=true;const n=num,b=root.querySelector('.sqgo');if(b){b.disabled=true;b.classList.add('wait')}
     let ok=false;try{await squareFiles();ok=await Live.online()}catch(e){ok=false}
     if(b){b.disabled=false;b.classList.remove('wait')}
+    if(last!==home||document.querySelector('.castle-host')){sqOpen=false;return} // they went somewhere else while the village was loading: leave them there
     if(!ok||num!==n){sqOpen=false;if(num===n&&root.querySelector('.home'))root.querySelector('.menu').prepend(pop('p','bad',t('squareOff')));return}
     Store.set('sawroom.'+n,[...new Set([...Store.get('sawroom.'+n)||[],NEWEST])]);
     const box=el('div','sq-host'),load=()=>PracticeCore.load(Store.get('prac.'+n)),put=f=>{const v=load();f(v);v.at=Date.now();Store.set('prac.'+n,v);Practice.reset()};
@@ -474,9 +475,9 @@
     // a teacher chooses which year's rooms to go into
     const at=()=>(teacher()?sqYear:year())===2?'square2-':'square-';
     // the class's castle on the hill; a teacher sees the first class of the year whose rooms they are in
-    let castleSeen=null;const seeCastle=()=>{const c=teacher()?(sqYear===2?'21':'11'):raidClass(),q=Castle.state(n,load(),c);castleSeen=q&&{n:q.n,cls:+c[1]}};
+    let castleSeen=null;const hill=()=>teacher()?(sqYear===2?'21':'11'):raidClass(),seeCastle=()=>{const c=hill(),q=Castle.state(n,load(),c);castleSeen=q&&{n:q.n,cls:+c[1]}};
     const rooms=()=>Square.rooms(box,{lang,watch:key=>Live.cloud(at()+key,{quiet:true}),leave:pick,years:teacher()?{now:sqYear,pick:y=>{sqYear=y;rooms()}}:null,
-      done:r=>{Square.open(box,{me:me(),people:[],lang,room:r,home:room,live:Live.cloud(at()+ROOMS[r].key),words:pool,castle:{now:()=>castleSeen,open:done=>castleOpen(()=>{seeCastle();done()})},leave:rooms});seeCastle();Castle.get(n).then(seeCastle);squareTour(n)}});
+      done:r=>{Square.open(box,{me:me(),people:[],lang,room:r,home:room,live:Live.cloud(at()+ROOMS[r].key),words:pool,castle:{now:()=>castleSeen,open:done=>castleOpen(()=>{seeCastle();done()},hill())},leave:rooms});seeCastle();Castle.get(n).then(seeCastle);squareTour(n)}});
     document.body.append(box);root.hidden=true;pick();
   }
   const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home),all:()=>practise(),older:olderTour,guide:()=>tour(false),timeLeft,sync:keep=>sync(keep),wear:(part,key)=>keepLook({...myLook(),[part]:key}),teacher:!isPupil()});

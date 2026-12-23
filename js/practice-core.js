@@ -30,7 +30,9 @@ const PracticeCore=(()=>{
   function joinWinter(a,b){const sum=g=>Object.values(g).reduce((n,k)=>n+(+k||0),0),got={...a.got},perk={...a.perk};for(const k in b.got)got[k]=Math.max(got[k]||0,b.got[k]);for(const k in b.perk)perk[k]=Math.max(perk[k]||0,b.perk[k]);
     let spent=0;for(const k in perk)if(PERKS[k])for(let l=0;l<perk[k];l++)spent+=perkPrice(k,l);const made=Math.max(a.made-sum(a.got),b.made-sum(b.got),0)+sum(got);const tidy=o=>Object.fromEntries(Object.keys(o).sort().map(k=>[k,o[k]]));return{n:Math.max(a.n,b.n),ice:Math.max(0,made-spent),made,perk:tidy(perk),got:tidy(got)}} // always in the same order: js/sync.js compares saves as text
   const monsterHp=n=>Math.round(90*Math.pow(1.16,n-1)); // a few right answers each (tools/test-practice.js)
-  const monsterGold=n=>Math.ceil(6*Math.pow(1.125,n-1));
+  // An eighth more gold every stage up to stage 100. After that the growth gets smaller bit by bit, down to 5% a stage from stage 120 on, or the
+  // numbers run away. It never goes down from one stage to the next.
+  const BEND=100,BENDS=20,LATE=.05,monsterGold=n=>{let g=6*Math.pow(1.125,Math.min(n,BEND)-1);for(let i=1;i<=BENDS&&BEND+i<=n;i++)g*=1.125-(.125-LATE)*i/BENDS;return Math.ceil(g*Math.pow(1+LATE,Math.max(0,n-BEND-BENDS)))};
   const monsterHit=n=>Math.round(20*Math.pow(1.055,n-1));
   // every 10th stage is one boss. It strikes on a timer, and sooner after a wrong answer.
   const BOSS_EVERY=10,BOSS_WAIT=220,bossStage=s=>s.stage%BOSS_EVERY===0;
@@ -276,7 +278,11 @@ const PracticeCore=(()=>{
 
   // ---- the class treasure: a class puts gold together for something that grows in the village square (js/treasure.js). s.gift: all this student
   // has ever given. The Sheet adds a class up (giftLog in sheet/Code.gs). It gives nothing for the fights, and every class builds for itself.
-  const GIFT={steps:[1e4,5e4,15e4,4e5,1e6,25e5,6e6,12e6,25e6,5e7],amounts:[100,1000,1e4,1e5]};
+  // The gold a monster drops grows with every stage, so from step 5 on each step costs several times the one before: in the simulation two very keen
+  // students finish it near the end of the vacation, and a class of 20-minute players gets to about step 6.
+  const GIFT={steps:[1e4,5e4,15e4,4e5,2e7,2e8,1e9,5e9,2e10,5e10]};
+  // the four amounts to choose from: powers of ten, up to the biggest one in the purse
+  const giftAmounts=gold=>{const top=Math.max(5,Math.min(10,String(Math.floor(Math.max(0,gold)||0)).length-1));return[3,2,1,0].map(i=>Math.pow(10,top-i))};
   const giftAt=sum=>{let n=0;while(n<GIFT.steps.length&&sum>=GIFT.steps[n])n++;const from=n?GIFT.steps[n-1]:0,to=GIFT.steps[n]||null;return{n,from,to,left:to?to-sum:0,part:to?(sum-from)/(to-from):1}};
   function give(s,n){n=Math.floor(n);if(!(n>0)||s.gold<n)return 0;s.gold-=n;s.spent+=n;s.gift+=n;return n}
 
@@ -335,6 +341,6 @@ const PracticeCore=(()=>{
   const questPay=(s,k)=>Math.round(monsterGold(s.stage)*(k==='chest'?CHEST:QUESTS[k].pay));
   // big numbers in few letters, never more than there is: 9999, 12.3k, 148k, 1.2m, then b (thousand million), t, q and s
   const short=n=>{if(n<1e4)return String(Math.round(n));let i=0;while(n>=1e3&&i<6){n/=1e3;i++}return(n<100?Math.floor(n*10+1e-6)/10:Math.floor(n))+' kmbtqs'[i]};
-  const api={PETS_DO,wearPet,petHas,BOLT,STAR,RAID_BOLT,RAID_STAR,even,healOf,critical,skillNeed,raidWord,raidSkill,EVO,evoLevel,evoShown,evoPrice,buyEvo,showEvo,evoCode,GIFT,giftAt,give,short,GOLD_DAYS,GOLDEN_GAIN,dayOf,checks,isGolden,golden,checkDay,checkDue,allMastered,pickOld,WINTER_FROM,iceFor,nextIce,PERKS,perkLv,perk,perkFull,perkCost,buyPerk,newWinter,skillAt,perStage,bossLife,lucky,ROAD,VISIT_RIGHT,VISIT_MORE,VISIT_ICE,VISIT_SHARE,visitors,visitDue,visitHp,visitWon,RAID,PRIZE,raidHp,raidFrom,raidAt,raidSplit,raidPower,raidCrew,raidBig,raidPay,raidSum,raidAdd,raidDay,raidBegin,raidAttack,raidWait,raidSlam,raidClass,raidChart,raidShare,raidDue,raidTake,FINAL,raidFinal,raidFinish,questFix,DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,STAR_AT,stars,rights,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
+  const api={PETS_DO,wearPet,petHas,BOLT,STAR,RAID_BOLT,RAID_STAR,even,healOf,critical,skillNeed,raidWord,raidSkill,EVO,evoLevel,evoShown,evoPrice,buyEvo,showEvo,evoCode,GIFT,giftAt,giftAmounts,give,short,GOLD_DAYS,GOLDEN_GAIN,dayOf,checks,isGolden,golden,checkDay,checkDue,allMastered,pickOld,WINTER_FROM,iceFor,nextIce,PERKS,perkLv,perk,perkFull,perkCost,buyPerk,newWinter,skillAt,perStage,bossLife,lucky,ROAD,VISIT_RIGHT,VISIT_MORE,VISIT_ICE,VISIT_SHARE,visitors,visitDue,visitHp,visitWon,RAID,PRIZE,raidHp,raidFrom,raidAt,raidSplit,raidPower,raidCrew,raidBig,raidPay,raidSum,raidAdd,raidDay,raidBegin,raidAttack,raidWait,raidSlam,raidClass,raidChart,raidShare,raidDue,raidTake,FINAL,raidFinal,raidFinish,questFix,DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,STAR_AT,stars,rights,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
 })();
 if(typeof module!=='undefined')module.exports=PracticeCore;

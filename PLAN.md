@@ -665,10 +665,13 @@ Why: the top first-years had 160,000 to 700,000 gold saved and little left to bu
 
 - **Six worlds** (dream, circus, cyber, ryugu, moon, guard): 6 costume pieces with a pet and 9 room things each, in js/wear/set-KEY.js, js/pets/set-KEY.js and js/room/set-KEY.js. Whole costumes cost 448K, 690K, 1.245M, 2.46M, 3.92M and 7.96M. How to make another: tools/NEW-SET.md.
 - **Evolve** (the aura was redrawn small on 12/23: the user found flames and a wide halo distracting) (js/wear/evolve.js, rules in practice-core.js, screen `evolve` in js/app.js): gold trim, glow, aura, for clothes, hats, back pieces and weapons a student has. 0.5, 1 and 2 times the piece's price, at least 5,000 / 20,000 / 60,000. Only looks. Kept through a New Winter. Not for pets and faces, nor for the great prizes (LEGENDS), which are drawn live.
-- **Class castle** (js/castle-art.js, js/castle.js, `GIFT` in practice-core.js): classes give gold and their castle grows in 10 steps, 10,000 to 50,000,000 in all (steps 8 to 10, islands, northern lights and a flying castle, were added on 12/23 because the user wanted more to save for; never raise a step's price, or a castle shrinks). It stands behind the tree in the square. A finished castle takes no more gold. A student sees the classes of their own year. **Who gave** (asked for by the user on 12/23; needs Code.gs version 26, and the button stays hidden until then) lists the students of one's own class with what each has given, the most first; a teacher can open every class's list.
+- **Class castle** (js/castle-art.js, js/castle.js, `GIFT` in practice-core.js): classes give gold and their castle grows in 10 steps, 10,000 to 50,000,000,000 in all (steps 8 to 10, islands, northern lights and a flying castle, were added on 12/23 because the user wanted more to save for). Steps 5 to 10 became much dearer the same day (20 million, 200 million, 1, 5, 20 and 50 billion in all), because two students already had 7 million gold each. No class had reached step 5 then. A dearer step can make a castle shrink, so do not raise them again without asking. The four amounts to give follow the purse (`giftAmounts`). It stands behind the tree in the square. A finished castle takes no more gold. A student sees the classes of their own year only: the Sheet sends no others, `maySee` in js/castle.js makes sure once more, and a teacher in student view or in one year's village sees that year's three. **Who gave** (asked for by the user on 12/23; needs Code.gs version 26, and the button stays hidden until then) lists the students of one's own class with what each has given, the most first; a teacher can open every class's list.
 - **The castle's own screen from step 5 on** is drawn by js/castle-grand.js (far, back, body, front layers; 24 pictures a turn): 5 crystal, 6 gold, 7 the dragon, 8 islands, 9 the star gate, 10 wings, moon and flight. The village keeps the small ones of js/castle-art.js. The user asked for art that makes a class want to see the next step.
+- **Gold after stage 100:** `monsterGold` grows 12.5% a stage up to stage 100, then the growth
+  slides down to 5% by stage 120 and stays there. In the simulation (20 days, a fifth of the gold given away)
+  20- and 40-minute players reach the same stages as with 12.5% for ever, 80 minutes a day stays within 7 stages and 150 minutes within 10.
 - **Their tours** (`TOURS.evolve`, `TOURS.castle` in js/tour.js): once, the first time a student opens each. The ? in the header shows Evolve's again; the castle has its own ? (`castleTour` in js/app.js).
-- **Still to do**: paste sheet/Code.gs (version 26) into the Sheet's script (25 is in since 12/23); until then the castle has no list of givers. The worlds and Evolve need nothing in the Sheet.
+- sheet/Code.gs version 26 is in the Sheet since 12/23 (checked: it answers 26), so the list of givers is live. Version 27 lets one student's gifts count up to 50 billion, the price of the whole castle (it was 20 million); until it is pasted in, the Sheet counts only the first 20 million of each student and nothing is lost.
 - Checks: tools/test.js and test-practice.js test the rules; audit.js and check-still.js open the new screens; `ONLY=name node tools/wardrobe/check.js` checks single pieces.
 
 ### New Winter locks and long words (12/23)
@@ -709,3 +712,14 @@ The user asked for the next five areas with all-new enemies, bosses and shop ite
 - Nothing in the kitchen looks like a real army: the rice cooker is band blue with a rice ball on his cap and a smile on his flag.
 - Not run, because Playwright is not installed here: audit.js, check-still.js, check-still-fight.js, check-home.js, check-words.js.
 - Effects on clothes stay small: the magma and ink wings glow quietly and let only a drop or two fall.
+
+## 12/23: a new coat of paint
+The user: "overall, make visuals look better". The characters, monsters and later areas were already good, so only what every student sees most was redrawn:
+- **One winter country** (js/winter-land.js): mountains lit by the moon, snowy pines, gassho farmhouses with lamps, a shrine gate, lanterns. The night behind
+  every page (js/scene.js), the first fight area (`LANDS[1]`, `LANDS_UP[1]` in js/fight-art.js) and the castle's screen (`landOf` in js/castle.js) all use it.
+  Behind fighters and the castle the colours are darker, so they stand out. Light comes from the upper right, except on the castle's screen (turned round).
+- **The backdrop's dots are finer than the hero's** (2 on phones, 3 on wide screens), so it looks farther away. It takes 45 to 70 ms to draw once, then half a
+  millisecond for each picture of the northern lights.
+- **Icons are 16 by 16** and every button has its own: answers, book, evolve, castle and calendar are new. A few rare ones are still 12 by 12.
+- **The slash** has snowflakes and a thin second line on each edge, and the big hero stands on a slab of ice (`Scene.dais`, the same place and height as `.big-hero`).
+- **Windows** go from lighter to darker and have a stud in each corner (tools/make-frames.js; a colour can be a list there).

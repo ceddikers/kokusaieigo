@@ -3,53 +3,72 @@
 const Scene=(()=>{
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
-  const SKY=['#0a0f2c','#0e183f','#142555','#1d386f','#2c568f','#4a7fb5'];
-
-  // night sky, stars, moon, mountains, pines, one warm cabin and snow. ground = rows of snow at the bottom
+  // the night behind the pages, in two pictures: the sky with its stars, and in front of the northern lights the mountains, the forest, the
+  // village and the snow. ground = rows of snow at the bottom. The painters are in js/winter-land.js
+  const L=WinterLand,SKY=['#060922','#080d2c','#0b1338','#0f1b47','#142558','#1a326c','#224381','#2f5a98','#4678b0','#6699c6'];
+  const rgb={},num=c=>rgb[c]||(rgb[c]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)));
+  function sheet(w,h){
+    const d=new ImageData(w,h),b=d.data;
+    const p=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=w||y>=h)return;const k=(y*w+x)*4,n=num(c);b[k]=n[0];b[k+1]=n[1];b[k+2]=n[2];b[k+3]=255};
+    // light falling on what is already there, in four even steps
+    const glow=(x,y,rx,ry,c,much)=>{const n=num(c);for(let j=-Math.ceil(ry);j<=ry;j++)for(let i=-Math.ceil(rx);i<=rx;i++){const X=Math.round(x+i),Y=Math.round(y+j);if(X<0||Y<0||X>=w||Y>=h)continue;const u=1-Math.hypot(i/rx,j/ry);if(u<=0)continue;
+      const s=Math.min(4,Math.floor(u*4)+(L.dots(X,Y,u*4%1)?1:0))/4*much,k=(Y*w+X)*4;if(!b[k+3])continue;for(let a=0;a<3;a++)b[k+a]+=(n[a]-b[k+a])*s}};
+    return{p,glow,done:()=>{const c=make(w,h);c.getContext('2d').putImageData(d,0,0);return c}};
+  }
   function land(w,h,ground,seed){
-    const c=make(w,h),g=c.getContext('2d'),r=QuizCore.rng(seed),top=h-ground;
-    const px=(x,y,a,b,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),a,b)};
-    const band=top/SKY.length;
-    SKY.forEach((col,i)=>{px(0,i*band,w,Math.ceil(band)+1,col);if(i)for(let x=(i%2)*2;x<w;x+=4){px(x,i*band-1,2,1,col);px(x+1,i*band-3,1,1,col)}});
-    for(let i=0;i<w*top/260;i++){const x=Math.floor(r()*w),y=Math.floor(r()*top*.7),b=r();px(x,y,1,1,b<.5?'#6f86bd':'#c9dcff');if(b>.93){px(x-1,y,3,1,'#8fa9dd');px(x,y-1,1,3,'#8fa9dd');px(x,y,1,1,'#ffffff')}}
-    // a jagged ridge with snow on its peaks
-    function ridge(col,dark,snow,height,step){
-      const pts=[];for(let x=-step;x<w+step*2;x+=step*(.6+r()*.6))pts.push([x,top-height*(pts.length%2?.35+r()*.25:.7+r()*.3)]);
-      for(let k=1;k<pts.length;k++){const[a,ya]=pts[k-1],[b,yb]=pts[k],up=yb<ya;
-        for(let x=Math.max(0,Math.ceil(a));x<Math.min(w,b);x++){const y=Math.round(ya+(yb-ya)*(x-a)/(b-a)),peak=Math.min(ya,yb),cap=peak+height*.3+(x%5<2?3:x%3)-y;
-          px(x,y,1,top-y,up?dark:col);if(cap>0)px(x,y,1,Math.round(cap),up?'#9fb9dd':snow)}}
-    }
-    ridge('#24407a','#1c3367','#d8e6fa',Math.min(62,top*.5),26);
-    ridge('#162a57','#10214a','#c3d5f0',Math.min(34,top*.3),17);
-    const pine=(x,s)=>{const y=top+2,n=s*3;px(x-1,y-2,2,3,'#1c1830');
-      for(let j=0;j<n;j++){const tier=j%s,wd=Math.round(1+tier*.8+j*.22);px(x-wd,y-2-n+j,wd*2+1,1,'#123a52');px(x+1,y-2-n+j,wd,1,'#0c2940');
-        if(tier===0&&j)px(x-wd-1,y-2-n+j-1,wd+1,1,'#dfebfb');if(j<2)px(x-wd,y-2-n+j,wd+1,1,'#f1f7ff')}};
-    const home=Math.round(w*.2);
-    for(let x=3+r()*8;x<w;x+=9+r()*24)if(Math.abs(x-home)>17)pine(Math.round(x),4+Math.floor(r()*3));
-    px(home-9,top-8,18,10,'#3b2740');px(home-9,top-8,18,1,'#2a1b30');px(home-6,top-5,4,4,'#ffc857');px(home+2,top-5,4,4,'#ffc857');px(home-4,top-5,1,4,'#8a5a3c');px(home+4,top-5,1,4,'#8a5a3c');
-    for(let j=0;j<6;j++)px(home-11+j,top-9-j,22-j*2,1,j<1?'#b9cdec':'#eaf2fd');px(home+4,top-17,3,5,'#3b2740');px(home+4,top-18,3,1,'#eaf2fd');
-    px(0,top,w,ground,'#c9daf2');px(0,top,w,2,'#f4f9ff');px(0,top+2,w,2,'#dde9f9');
-    for(let x=0;x<w;x++){const y=top+Math.round(ground*(.5+.1*Math.sin(x/19+2)+.05*Math.sin(x/7)));px(x,y,1,h-y,'#b4c9e8');px(x,y,1,1,'#e6f0fc')}
-    for(let i=0;i<w*ground/120;i++)px(r()*w,top+4+r()*(ground-5),r()<.4?2:1,1,r()<.5?'#f4f9ff':'#a3bbdf');
-    return c;
+    const r=QuizCore.rng(seed),top=h-ground,back=sheet(w,h),front=sheet(w,h),size=Math.min(top,w*1.25),big=w>300;
+    // the sky: darkest overhead, a cold glow above the mountains, and a pale river of stars across it
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=y/top;back.p(x,y,L.ramp(SKY,Math.pow(u,1.15)*1.02,x,y));
+      const a=(y-top*.62+x*top*.62/w)/(top*.17)+L.wave(x/17,5)-.5,m=Math.max(0,1-a*a)*(.3+L.wave(x/9+y/13,6)*L.wave(y/7-x/15,7)*1.5);if(u<.7&&L.dots(x,y,m*.42))back.p(x,y,u<.3?'#141f50':'#1f3a78')}
+    const twinkle=[];
+    for(let i=0;i<w*top/150;i++){const x=Math.floor(r()*w),y=Math.floor(Math.pow(r(),1.2)*top*.72),b=r();back.p(x,y,b<.5?'#5a72b4':b<.85?'#9fb8ea':'#e8f1ff');
+      if(b>.955){for(const[i,j]of[[-1,0],[1,0],[0,-1],[0,1]])back.p(x+i,y+j,'#6f8bcc');back.p(x,y,'#ffffff');if(b>.985)for(const[i,j]of[[-2,0],[2,0],[0,-2],[0,2]])back.p(x+i,y+j,'#3d559c');if(twinkle.length<14)twinkle.push([x,y,r()*9])}}
+    // the moon's light around it
+    const mx=Math.round(w*.84),my=Math.round(top*.2);for(const[a,c,m]of[[46,'#24408a',.55],[27,'#4a74bd',.5]])back.glow(mx,my,a,a,c,m);
+    // three ranges, paler the farther they are, each standing in mist
+    const f=front.p;
+    L.range(f,{W:w,G:top,base:top-size*.1,high:size*.4,step:size*.36,seed:3,mist:size*.13,c:{rim:'#dcecff',lit:'#a9c6ea',mid:'#7fa3d3',shade:'#4d72ac',deep:'#3d5f99',rock:'#6d8fc2',mist:'#5f8abd'}});
+    L.range(f,{W:w,G:top,base:top-size*.02,high:size*.27,step:size*.24,seed:11,mist:size*.08,c:{rim:'#c3d9f7',lit:'#7f9fd2',mid:'#5b7cb5',shade:'#31508d',deep:'#26417a',rock:'#4a6aa5',mist:'#3a6296'}});
+    L.forest(f,{W:w,G:top-Math.round(size*.045),high:size*.075,seed:4,c:{dark:'#1c3c66',lit:'#2a5480',snow:'#7fa2d0'}});
+    for(let x=0;x<w;x++)for(let y=top-Math.round(size*.05);y<top;y++)f(x,y,L.dots(x,y,(y-top+size*.05)/(size*.05))?'#8fb0dc':'#4a72a8');
+    L.forest(f,{W:w,G:top,high:size*.115,seed:9,c:{dark:'#0b2238',lit:'#164059',snow:'#9fbfe6'}});
+    // the snow: a bright edge under the trees, soft dunes in blue shadow, and glints
+    const SNOW=['#eef6ff','#dce9fa','#cbdcf4','#b8cdec','#a3bce2'];
+    for(let y=top-1;y<h;y++)for(let x=0;x<w;x++){const u=(y-top)/ground,e=top-1+Math.round(L.wave(x/21,31)*2);if(y<e)continue;
+      const drift=(at,s,deep)=>{const d=u-at-(L.wave(x/47,s)-.5)*.34,k=Math.max(0,Math.min(1,(L.wave(x/31,s+1)-.32)*2.6));return d<0||d>deep?0:(1-d/deep)*k},low=drift(.2,33,.2)+drift(.55,36,.26)+drift(.86,39,.24);
+      f(x,y,y===e?'#ffffff':L.ramp(SNOW,.08+u*.42+low*.42,x,y))}
+    for(let i=0;i<w*ground/190;i++)f(r()*w,top+3+r()*(ground-4),r()<.6?'#ffffff':'#92aedb');
+    // the village: farmhouses close together, lamps lit, and pines around it; the shrine is over on the right
+    const s=big?1.25:1,lamps=[],hs=(x,y,q,o)=>{L.house(f,Math.round(x),top+y,Math.round(q*s),o);lamps.push([x,top+y,q*s])},home=big?w*.115:w*.27,pine=(x,y,q)=>{x=Math.round(x);for(let i=-Math.round(q*.3);i<q*.45;i++)for(let j=0;j<2;j++)if(L.dots(x+i,j,.75-Math.abs(i)/q))f(x+i,top+y+j,'#9ab5de');L.pine(f,x,top+y,Math.round(q*s),Math.round(x))};
+    pine(home-26*s,1,25);if(big)hs(home+66,0,8,{dim:1});hs(home+33*s,1,9,{dim:1,flip:true});pine(home+17*s,1,21);hs(home,3,12);pine(home-37*s,3,34);
+    if(big){pine(home+88,2,30);pine(home+100,3,22);for(let x=w*.36,k=0;x<w*.7;x+=16+L.hash(k,71)*34,k++)pine(x,1+k%3,16+L.hash(k,72)*18)}
+    const tx=Math.round(big?w*.79:w*.73);pine(tx-24*s,1,24);pine(tx+25*s,2,31);L.gate(f,tx,top+3,Math.round(27*s));L.lantern(f,tx-15*s|0,top+5);L.lantern(f,(tx+16*s)|0,top+5);pine(w-6,3,38);pine(3,2,big?40:22);
+    for(const[x,y,q]of lamps){front.glow(x,y+2,q*2,q*.5,'#ffc873',.55);front.glow(x,y-q*.6,q*1.7,q*1.3,'#ff9e4a',.2)}for(const k of[-15,16])front.glow(tx+k*s,top+1,9,6,'#ffc873',.4);
+    return{back:back.done(),front:front.done(),twinkle,moon:[mx,my],smoke:lamps.slice(-1).map(([x,y,q])=>[Math.round(x-q),Math.round(y-q*2.2)])[0]};
   }
   function moon(){
-    const c=make(19,19),g=c.getContext('2d');
-    for(let y=-9;y<=9;y++)for(let x=-9;x<=9;x++){const d=x*x+y*y;if(d<=74){g.fillStyle=(x+3)**2+(y+2)**2<=62?'#f4f8ff':'#c3d3ee';g.fillRect(x+9,y+9,1,1)}}
-    g.fillStyle='#d5e1f5';for(const[x,y]of[[6,6],[7,6],[10,11],[11,11],[10,12],[5,11],[12,5]])g.fillRect(x,y,1,1);
+    const c=make(25,25),g=c.getContext('2d'),seas=[[-4,-3,3.4],[2,3,2.6],[4,-4,1.8],[-5,4,1.6],[0,-8,1.5]];
+    for(let y=-12;y<=12;y++)for(let x=-12;x<=12;x++){const d=Math.hypot(x,y);if(d>11.4)continue;const edge=Math.hypot(x+4,y+3.4);let k=edge>13.4?3:edge>11.2?2:edge>9?1:0;if(seas.some(([a,b,r])=>Math.hypot(x-a,y-b)<r))k=Math.min(3,k+1);g.fillStyle=['#ffffff','#eaf2ff','#cfdef6','#a3b9e0'][k];g.fillRect(x+12,y+12,1,1)}
     return c;
   }
-  // a canvas that shows the land, with northern lights moving
+  // one ray of the northern lights: bright along its lower edge, then green, blue and violet, thinning out as it goes up
+  function ray(list){const c=make(1,48),g=c.getContext('2d');for(let y=0;y<48;y++){const u=1-y/47,[r,gg,b]=num(list[Math.min(list.length-1,Math.floor(u*list.length))]);g.fillStyle=`rgba(${r},${gg},${b},${(y===47?.12:y===46?.3:y===45?.62:u<.08?.9:Math.round(Math.pow(1-u,1.35)*9)/9*.8).toFixed(2)})`;g.fillRect(0,y,1,1)}return c}
+  // a canvas that shows the land, with the northern lights moving
   function view(cls,w,h,ground,seed){
-    const c=make(w,h),g=c.getContext('2d'),back=land(w,h,ground,seed),top=h-ground,disc=moon();
+    const c=make(w,h),g=c.getContext('2d'),top=h-ground,{back,front,twinkle,moon:[mx,my],smoke}=land(w,h,ground,seed),disc=moon(),green=ray(['#5cffb4','#3ff0a8','#30dca4','#2ac0a8','#2a9bb8','#3f74cc','#5f55c8','#7a45b8']),blue=ray(['#46d8f0','#3cb4ee','#3a8ce0','#4a6ad4','#6a50c4','#7a45b0']);
     c.className=cls;c.setAttribute('aria-hidden','true');
     let t=0;
     const paint=()=>{
-      g.drawImage(back,0,0);
-      for(const[col,at,len,amp,off]of[['#3ff2c0',.3,.2,.07,0],['#57b8ff',.2,.16,.06,40]]){g.fillStyle=col;
-        for(let x=0;x<w;x++){const y=top*(at+amp*Math.sin((x+off)/27+t/60)+amp*.5*Math.sin(x/11-t/45)),n=top*len*(.8+.2*Math.sin(x/17+t/25+off));
-          g.globalAlpha=.1;g.fillRect(x,Math.round(y-n),1,Math.round(n));g.globalAlpha=.13;g.fillRect(x,Math.round(y-n*.45),1,Math.round(n*.45));g.globalAlpha=.2;g.fillRect(x,Math.round(y)-2,1,2)}}
-      g.globalAlpha=1;g.drawImage(disc,Math.round(w*.84)-9,Math.round(top*.2)-9);
+      g.globalAlpha=1;g.drawImage(back,0,0);
+      for(const[x,y,k]of twinkle){const v=Math.sin(t/9+k*3);if(v>.55){g.fillStyle='#ffffff';g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3);if(v>.9){g.globalAlpha=.5;g.fillRect(x-3,y,7,1);g.fillRect(x,y-3,1,7);g.globalAlpha=1}}}
+      g.globalCompositeOperation='lighter';
+      for(const[strip,at,tall,amp,off,much]of[[blue,.3,.27,.07,60,.42],[green,.47,.36,.1,0,.7]])for(let x=0;x<w;x+=2){
+        const q=(x+off)/w*6.2,fold=Math.sin(q*1.3+t/70)+.5*Math.sin(q*2.9-t/52)+.18*Math.sin(q*8+t/31),y=Math.round(top*(at+amp*fold*.6)),s=.5+.3*Math.sin(q*2.1+t/44+off)+.2*Math.sin(q*13-t/17)+.16*L.wave(x*.9+t/6,off),n=Math.round(top*tall*(.55+.5*L.wave(x/5+t/19,off+3)));
+        if(s<=.05)continue;g.globalAlpha=Math.min(1,s)*much;g.drawImage(strip,x,y-n,2,n)}
+      g.globalCompositeOperation='source-over';g.globalAlpha=1;g.drawImage(disc,mx-12,my-12);
+      const u=t%190;if(u<9){g.fillStyle='#ffffff';const a=w*(.2+.5*L.hash(Math.floor(t/190),1)),b=top*(.05+.15*L.hash(Math.floor(t/190),2));for(let i=0;i<12;i++){g.globalAlpha=(1-i/12)*(1-u/9);g.fillRect(Math.round(a+u*7-i*2),Math.round(b+u*2.6-i*.75),2,1)}g.globalAlpha=1} // now and then, a falling star
+      g.drawImage(front,0,0);
+      if(smoke)for(let i=0;i<9;i++){const v=(t/5+i*2)%18;g.globalAlpha=.42*(1-v/18);g.fillStyle='#d5e4f8';const z=1+(v>6)+(v>12);g.fillRect(Math.round(smoke[0]+Math.sin(v/3+t/40)*v*.16+v*.35),Math.round(smoke[1]-v*1.3),z,z)}g.globalAlpha=1;
     };
     paint();
     if(!still){let off=0;const id=setInterval(()=>{if(!c.isConnected){if(++off>5)clearInterval(id);return}if(!document.hidden){t++;paint()}},110)}
@@ -75,13 +94,13 @@ const Scene=(()=>{
   function page(){
     let old,size='';
     const fit=()=>{
-      const s=innerWidth<800?3:4,w=Math.ceil(innerWidth/s),h=Math.ceil(Math.max(innerHeight,screen.height*.6)/s);
+      const s=innerWidth<800?2:3,w=Math.ceil(innerWidth/s),h=Math.ceil(Math.max(innerHeight,screen.height*.6)/s);
       if(old&&size.split('x')[0]===String(w)&&innerWidth<800)return; // phones: ignore the keyboard opening
       if(size===w+'x'+h)return;size=w+'x'+h;
       const c=view('world',w,h,Math.round(h*.16),'winter');c.style.width=w*s+'px';c.style.height=h*s+'px';
       if(old)old.replaceWith(c);else document.body.prepend(c);old=c;
     };
-    fit();addEventListener('resize',fit);snow();
+    fit();let wait=0;addEventListener('resize',()=>{clearTimeout(wait);wait=setTimeout(fit,160)});snow(); // drawn once the window has stopped changing size
   }
 
   const FONT={E:['XXXXXX','XX....','XX....','XXXXX.','XX....','XX....','XXXXXX'],I:['XXXX','.XX.','.XX.','.XX.','.XX.','.XX.','XXXX'],G:['.XXXXX','XX....','XX....','XX.XXX','XX..XX','XX..XX','.XXXXX'],
@@ -97,6 +116,14 @@ const Scene=(()=>{
     for(const[x,y,k,j]of dots)put(x,y,(j?red:ice)[k]);
     c.className=cls;c.setAttribute('role','img');c.setAttribute('aria-label','Eigo Tango');return c;
   }
+  // the slab of ice and snow the big hero stands on. It has the hero's own height and place (.big-hero), wide enough for a pet and a little lower, so its top is under the feet
+  function dais(){
+    const c=make(72,58),g=c.getContext('2d'),px=(x,y,col)=>{g.fillStyle=col;g.fillRect(x,y,1,1)},cx=35.5,cy=48.5,rx=35.5,ry=3.9;
+    for(let x=0;x<72;x++){const u=(x-cx)/rx,e=Math.sqrt(Math.max(0,1-u*u))*ry;if(Math.abs(u)>1)continue;const y0=Math.round(cy-e),y1=Math.round(cy+e),hang=y1+3+Math.round(L.hash(x>>1,3)*2.4*(1-u*u));
+      for(let y=y1;y<=hang;y++)px(x,y,y===hang?'#173a7a':y===y1+1?'#a9dcff':u>.45?'#2f6fbe':u<-.55?'#8fd0fb':L.hash(x>>1,5)>.55?'#6cb6f0':'#4a95dc');
+      for(let y=y0;y<=y1;y++){const d=Math.hypot((x-37)/17,(y-cy-.4)/2.3);px(x,y,d<1?(L.dots(x,y,(1-d)*2.2)?'#8db6e2':'#c5ddf6'):y===y0?'#ffffff':y===y1?'#ffffff':L.dots(x,y,.25+u*.3)?'#dcebfb':'#f6fbff')}}
+    c.className='big-hero dais';c.setAttribute('aria-hidden','true');return c;
+  }
   const STAR=['.....X.....','....XXX....','....XXX....','XXXXXXXXXXX','.XXXXXXXXX.','..XXXXXXX..','..XXXXXXX..','.XXXX.XXXX.','.XX.....XX.'];
   function star(on,cls){
     const c=make(13,11),g=c.getContext('2d'),d=[];STAR.forEach((r,y)=>[...r].forEach((v,x)=>{if(v==='X')d.push([x+1,y+1])}));
@@ -104,5 +131,5 @@ const Scene=(()=>{
     for(const[x,y]of d){g.fillStyle=on?(y<4?'#fff0a0':y<7?'#ffd43f':'#f7a823'):(y<5?'#b9c4d6':'#9aa7bd');g.fillRect(x,y,1,1)}
     c.className=cls+(on?' lit':'');c.setAttribute('aria-hidden','true');return c;
   }
-  return{page,logo,star};
+  return{page,logo,star,dais};
 })();

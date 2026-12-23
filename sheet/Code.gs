@@ -269,7 +269,7 @@ function dashboard(ss, days, last) {
   b.setTabColor('#ffd23f');
 }
 
-function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 26 }); }
+function doGet() { return reply({ ok: true, app: 'eigo-tango', version: 27 }); }
 
 function doPost(e) {
   var m;
@@ -955,7 +955,7 @@ function raidFor(m) {
 // ---- the class castle: the gold each student has given to build their class's castle in the village (the tab 'Class castle', made by the first
 // gift). At the top: each class's gold and how many students have given. Under it one row for every student: all they have ever given and when
 // they last gave. The game keeps the total in the student's save, so the same gift sent twice, or by two devices, counts once.
-var GIFT_TAB = 'Class castle', GIFT_HEAD = 9, GIFT_TOP = 2e7; // the most one student can have given (a changed save is not believed)
+var GIFT_TAB = 'Class castle', GIFT_HEAD = 9, GIFT_TOP = 5e10; // the most one student can have given: the whole castle (a changed save is not believed). It was 2e7 before version 27
 function giftTab() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), t = ss.getSheetByName(GIFT_TAB);
   if (t) return t;

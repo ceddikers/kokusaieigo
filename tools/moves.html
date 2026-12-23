@@ -2,7 +2,7 @@
 <style>body{margin:0;background:#0c1335;color:#fff;font:600 16px/1.4 'Segoe UI',system-ui,sans-serif}main{max-width:900px;margin:auto;padding:14px}canvas{display:block;width:100%;image-rendering:pixelated;border:4px solid #fff;box-sizing:border-box}
 h2{font-size:17px;margin:16px 0 8px}.r{display:flex;flex-wrap:wrap;gap:8px}button{min-height:44px;padding:6px 16px;border:0;background:#24305f;color:#fff;font:inherit;border-left:5px solid #d9304f;cursor:pointer}button.on{background:#62d3ff;color:#0c1335}button.go{background:#d9304f}</style>
 <main><canvas id="c" width="200" height="112"></canvas><div id="ui"></div></main>
-<script src="../js/hero-art.js"></script><script src="../js/monster-art.js"></script><script src="../js/fight-art.js"></script><script src="../js/unlocks.js"></script>
+<script src="../js/winter-land.js"></script><script src="../js/hero-art.js"></script><script src="../js/monster-art.js"></script><script src="../js/fight-art.js"></script><script src="../js/unlocks.js"></script>
 <script>
 const g=c.getContext('2d'),img=g.createImageData(200,112),px=new Uint32Array(img.data.buffer),cache={};
 const num=h=>cache[h]||(cache[h]=(255<<24|parseInt(h.slice(5),16)<<16|parseInt(h.slice(3,5),16)<<8|parseInt(h.slice(1,3),16))>>>0);

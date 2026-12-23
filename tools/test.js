@@ -182,7 +182,8 @@ ok('class castle: gifts are written down once and only go up, a student sees the
   A(gift('1102',5000).ok);A(gift('1102',5000).ok);A(gift('1201',300).ok);A(gift('1102',7000).ok);A(gift('1102',100).ok);cache.delete('gift.1102');A(gift('1102',7000).ok);
   const a=see('1102');A.deepEqual(a.castle,{11:[7000,1],12:[300,1],13:[0,0]});A.equal(a.mine,7000);A.equal(see('1201').mine,300);
   A(gift('1103',9000).ok);A(gift('1105',7000).ok);A.deepEqual(see('1102').who,{11:[['1103',9000],['1102',7000],['1105',7000]]});A.deepEqual(see('1201').who,{12:[['1201',300]]});A.deepEqual(see('1301').who,{13:[]});A.deepEqual(Object.keys(see('0001').who),['11','12','13','21','22','23']);
-  A.deepEqual(Object.keys(see('2102').castle),['21','22','23']);A.equal(tabs['Class castle'].c.filter(r=>String(r[0])==='1102').length,1)});
+  A(gift('1203',3e9).ok);A.equal(see('1203').mine,3e9);A.equal(see('1203').castle[12][0],3e9+300);A(gift('1204',9e15).ok);A.equal(see('1204').mine,5e10);
+  for(const[n,y]of[['1102','1'],['1301','1'],['2102','2'],['2301','2']]){const r=see(n);A.deepEqual(Object.keys(r.castle),[y+'1',y+'2',y+'3']);A.deepEqual(Object.keys(r.who),[n.slice(0,2)]);A(Object.values(r.who).flat().every(x=>String(x[0])[0]===y))}A.equal(tabs['Class castle'].c.filter(r=>String(r[0])==='1102').length,1)});
 const G_={g:{},sum:0};
 ok('class boss: every fight is written down once, whoever sends it; the class adds up, and the bosses fall in order',()=>{
   const P=require('../js/practice-core.js'),fight=(num,log)=>{const p=tabs[num[0]==='2'?'2年生 Progress':'Progress'],r=p?p.c.find(r=>String(r[0])===num):null;return send(sy(num,r&&+r[8]||0,prac(3,{},{boss:{log,got:{}}})))};
