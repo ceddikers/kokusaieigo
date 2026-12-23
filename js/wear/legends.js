@@ -58,7 +58,8 @@ const LegendArt=(()=>{
         if(lit)for(let k=0;k<N;k++){const j=k*4,s=aura[j+3];if(s<.02)continue;const v=px[k],b=v>>>24;if(b===255)continue;const a=Math.min(.8,s),z=b/255*(1-a),o=a+z,m=i=>Math.round((aura[j+i]/s*a+(v>>>i*8&255)*z)/o);px[k]=(Math.round(o*255)<<24|m(2)<<16|m(1)<<8|m(0))>>>0}},
     };return S}
 
-  // ---- a piece on a student's big picture. The canvas keeps its place and size on the page and is only shown bigger (scale), so nothing around it moves
+  // ---- a piece on a student's big picture. The canvas keeps its place and size on the page and is only shown bigger (scale), so nothing around it moves.
+  // The picture must fill its box exactly (objectFit, maxWidth): a screen's own rule for these (.creator .big-hero) would squash the character
   const BOX=[-5,-16,54,58]; // the part of the stage that is the character's ordinary picture (HERO_CROP.full)
   let S=null,image=null,pix=null; // one stage for all: each picture is finished before the next begins
   function live(key){
@@ -67,13 +68,13 @@ const LegendArt=(()=>{
       draw(canvas,look,pose,pet){const t=performance.now()/1000,T=t-began<L.secs?t-began:-1,P={...HERO_REST,...pose},pad=pet?PET_PAD:0,w=BOX[2]+pad,h=BOX[3],own=JSON.stringify(look),g=canvas.getContext('2d');
         if(!S){S=stage();image=new ImageData(W,H);pix=new Uint32Array(image.data.buffer)}
         if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
-        if(shape!==pad+'!'){shape=pad+'!';const s=canvas.style;s.aspectRatio=w+'/'+h;s.scale=W/w+' '+H/h;s.transformOrigin=100*(OX+BOX[0]-pad)/(W-w)+'% '+100*(OY+BOX[1])/(H-h)+'%';s.filter='none'}
+        if(shape!==pad+'!'){shape=pad+'!';const s=canvas.style;s.aspectRatio=w+'/'+h;s.scale=W/w+' '+H/h;s.transformOrigin=100*(OX+BOX[0]-pad)/(W-w)+'% '+100*(OY+BOX[1])/(H-h)+'%';s.filter='none';s.objectFit='fill';s.maxWidth='none'}
         if(wore!==own){wore=own;bodies.clear()}let body=bodies.get(pose);if(!body){body=[];heroPixels({...look,back:'none'},pose).forEach((r,y)=>r.forEach((c,x)=>{if(c)body.push([x-HERO_X,y-HERO_Y,c])}));if(bodies.size>60)bodies.clear();bodies.set(pose,body)}
         S.begin(t,T,P);piece.back(S);S.part(body);piece.front(S);
         if(pet){const q=petPixels(look.pet,pet.move,pet.k),top=PET_FOOT-(PET_H-1)-HERO_Y,o=[];q.forEach((r,y)=>r.forEach((c,x)=>{if(c)o.push([BOX[0]-pad+x,top+y,c])}));S.part(o)}
         S.paint(pix);g.putImageData(image,0,0)},
       // back to an ordinary picture
-      free(canvas){for(const k of['aspectRatio','scale','transformOrigin','filter'])canvas.style[k]=''}}}
+      free(canvas){for(const k of['aspectRatio','scale','transformOrigin','filter','objectFit','maxWidth'])canvas.style[k]=''}}}
 
   // ---- the small version, inside the character's picture. With P.clock (seconds: a fight) it moves by itself; else each pose has its own moment
   let small=null;const snugs={};
