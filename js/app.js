@@ -264,7 +264,7 @@
     const wearing=u=>look[u.part]===u.key;
     const worldOf=k=>UNLOCKS.filter(u=>u.world===k),costume=(k,l=look)=>({...l,...Object.fromEntries(worldOf(k).map(u=>[u.part,u.key]))}),dress=()=>me.wear(fit(trying?{...look,[trying.part]:trying.key}:world?costume(world):look));
     const worlds=button('sqgo worldgo',[icon('star'),el('span','',t('shopWorlds'))],()=>{world=world===null?'':null;page=null;trying=null;dress();fill()});
-    const evo=button('sqgo evogo',[icon('atk'),el('span','',t('evolve'))],()=>show(evolve)),castle=button('sqgo castlego',[icon('crown'),el('span','',t('castle'))],()=>castleOpen(()=>{if(root.querySelector('.wear-shop'))fill()}));
+    const evo=button('sqgo evogo',[icon('atk'),el('span','',t('evolve'))],()=>{evoHome=false;show(evolve)}),castle=button('sqgo castlego',[icon('crown'),el('span','',t('castle'))],()=>castleOpen(()=>{if(root.querySelector('.wear-shop'))fill()}));
     const built=()=>{castle.hidden=!Castle.state(num,load(),raidClass())};built();{const n0=num;Castle.get(num).then(()=>{if(num===n0)built()})}
     const id=u=>u.part+':'+u.key,before=new Set(Store.get('sawshop.'+num)||[]),seen=new Set([...before,NEWEST]),isNew=u=>!!u.fresh&&!has(u)&&!seen.has(id(u)); // not on screen yet: a dot on the tab
     // the NEW! tag itself stays until the piece has been tried on or bought (a costume: until it has been opened); it flashes the first time only
@@ -309,7 +309,8 @@
 
   // evolving (js/wear/evolve.js): a piece the student already has gets a gold trim, then a glow, then a living aura. Everything is tried on first;
   // only the big button spends gold. Pets stay as they are, and so do the great prizes, which are drawn live already.
-  function evolve(tab='outfit',pick=null,step=null){
+  let evoHome=false; // opened from the home screen, not from the shop: Back and Done go there
+  function evolve(tab='outfit',pick=null,step=null){const leave=()=>evoHome?show(home):show(shop,'pet');
     {const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return home()}
     const P=PracticeCore,load=()=>P.load(Store.get('prac.'+num)),put=f=>{const v=load(),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r};
     let look=myLook(),page=null,cap=8;const me=heroCanvas(look,'big-hero'),tabs=el('div','tabs four'),grid=el('div','grid'),act=el('div','shop-act'),steps=el('div','evo-steps'),purse=el('b',''),note=el('p','shop-note'),fmt=n=>n.toLocaleString();
@@ -326,11 +327,11 @@
       grid.replaceChildren(...(many?all.slice(page*per,page*per+per):all).map(k=>{const n=P.evoLevel(s,tab+':'+k),b=button('pick'+(k===pick?' on':'')+(n===P.EVO.max?' rare':''),'',()=>{pick=k;step=null;Sound.play('tick');fill()}),c=el('canvas','hero');heroPaint(c,fit({...look,[tab]:k}),{},part.thumb);c.setAttribute('aria-hidden','true');
           b.append(c,nameSpan(LOOK_NAMES[tab][k][lang]),el('small','pips',[1,2,3].map(i=>el('i',i<=n?'got':''))));b.setAttribute('aria-label',LOOK_NAMES[tab][k][lang]+', '+t('evoLevel',{n}));b.setAttribute('aria-pressed',k===pick);return b}),
         ...(many?[Object.assign(button('pick more',[el('b','',(page+1)+' / '+pages),el('span','',t('more'))],()=>{page++;fill()}),{style:'grid-area:'+cap/4+'/4'})]:[]));
-      if(!pick){steps.replaceChildren();note.textContent=t('evoNone_'+tab);act.replaceChildren(steps,note,button('main',t('shopDone'),()=>show(shop,'pet')));return}
+      if(!pick){steps.replaceChildren();note.textContent=t('evoNone_'+tab);act.replaceChildren(steps,note,button('main',t('shopDone'),leave));return}
       const size=sizeOf(tab,pick),worn=look[tab]===pick,shows=P.evoShown(s,id);me.wear(code({...fit({...look,[tab]:pick})},tab,step));
       steps.replaceChildren(...[0,1,2,3].map(n=>{const b=button('evo-step s'+n+(n===step?' on':'')+(n<=lv?' got':''),[el('b','',t('evo_'+n)),n<=lv?el('small','have',t(n===shows&&worn?'shopWearing':n?'shopHave':'evoFree')):el('small','cost',icon('gold'),fmt(P.evoPrice(size,n)))],()=>{step=n;Sound.play('tick');fill()});b.setAttribute('aria-pressed',n===step);return b}));
       let main;note.className='shop-note';note.textContent=t('evoDoes_'+step);
-      if(step<=lv)main=worn&&shows===step?button('main',t('shopDone'),()=>show(shop,'pet')):button('main',t('evoShow'),()=>{put(v=>P.showEvo(v,id,step));look=fit({...look,[tab]:pick});keepLook(look);sync(true,true);Sound.play('gear');me.play('victory');fill()});
+      if(step<=lv)main=worn&&shows===step?button('main',t('shopDone'),leave):button('main',t('evoShow'),()=>{put(v=>P.showEvo(v,id,step));look=fit({...look,[tab]:pick});keepLook(look);sync(true,true);Sound.play('gear');me.play('victory');fill()});
       else{const c=P.evoPrice(size,step);main=button('main buy-btn',[icon('gold'),el('span','',t('evoBuy',{n:fmt(c)}))],()=>{
           if(!put(v=>P.buyEvo(v,id,size))){Sound.play('wrong');return fill()}
           look=fit({...look,[tab]:pick});keepLook(look);sync(true,true);Sound.play('level');me.play('victory');const got=step;step=got;fill();note.textContent=t('evoGot',{x:LOOK_NAMES[tab][pick][lang]});note.className='shop-note good';
@@ -339,7 +340,7 @@
       act.replaceChildren(steps,note,main);
     }
     fill();new ResizeObserver(()=>{const c=cells();if(c!==cap){cap=c;page=null;fill()}}).observe(grid);
-    return el('div','creator card wear-shop evolve',spot('EVOLVE',me,el('span','coins shop-gold',icon('gold'),purse),button('plain small-btn',t('shopBack'),()=>show(shop,'pet'))),el('div','',pop('h1','',t('evolve')),tabs,grid,act));
+    return el('div','creator card wear-shop evolve',spot('EVOLVE',me,el('span','coins shop-gold',icon('gold'),purse),button('plain small-btn',t('shopBack'),leave)),el('div','',pop('h1','',t('evolve')),tabs,grid,act));
   }
   // the class castle (js/castle.js) opens over the shop or the village
   const castleOpen=done=>Castle.open({el,button,t,lang,num,cls:raidClass(),load:()=>PracticeCore.load(Store.get('prac.'+num)),put:f=>{const v=PracticeCore.load(Store.get('prac.'+num)),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r},sync,done});
@@ -389,12 +390,16 @@
     // the big button is what to do now: the quiz first, then practice
     let soon=null;if(go){go.dataset.tour='quiz';soon=shut(tile('atk',t('practice'),practise,pr));soon.dataset.tour='practice'}else{const p=big('atk',t('practice'),t(two?'practiceRange':'practiceWords',{r:pr.replace('–','\u2060–\u2060')}),practise),more=[(winters||ps.winter.n)&&Winter.open(ps)&&winterButton(ps)].filter(Boolean);p.dataset.tour='practice';go=more.length?el('div','gorow g'+more.length,p,...more):p}
     const mark=(b,k)=>{b.dataset.tour=k;return b},fresh=k=>!locked&&!(Store.get(k+num)||[]).includes(NEWEST)&&el('b','newtag',t('newTag')); // until the shop (or the square, for the rooms) has been opened once since the newest things came
+    // Evolve and the class castle sit with My look in the tiles, in the same place on every device
+    const toEvolve=()=>{evoHome=true;show(evolve)},toCastle=()=>castleOpen(()=>{if(last===home&&root.querySelector('.home'))draw()}),hasCastle=()=>!!Castle.state(num,myPrac(),raidClass()),castle0=hasCastle();
+    if(!castle0)Castle.get(num).then(()=>{if(num===n0&&last===home&&!Tour.active()&&root.querySelector('.home')&&hasCastle())draw()});
+    const more2=(ic,text,fn)=>{const b=shut(tile(ic,text,fn));b.classList.add('hometile');return b};
     return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),questChip,shut(button('sqgo shopgo',[icon('bag'),el('span','',t('shop')),fresh('sawshop.')].filter(Boolean),()=>show(shop))),shut(button('sqgo',[icon('home'),el('span','',t('squareGo')),fresh('sawroom.')].filter(Boolean),square))),badge(),
       el('div','menu',note,teacher()?button('mini teach',t('teachTools'),()=>show(teach)):locked&&msg==='about'?el('p','tag lock',t('quizFirst')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,el('div','raidrow'+(late?' two':''),!raidOpen()||!boss?raidWaits():shut(raidButton(boss)),late),
         el('div','tiles',soon||seen,
           mark(shut(tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()},num);show(board)})),'ranks'),
           mark(shut(tile('scroll',t('tileWords'),()=>show(book))),'words'),
-          mark(shut(tile('shirt',t('tileDress'),()=>show(creator,myLook(),'style'))),'dress'))),
+          mark(shut(tile('shirt',t('tileDress'),()=>show(creator,myLook(),'style'))),'dress'),more2('atk',t('evolve'),toEvolve),castle0&&more2('crown',t('castleTile'),toCastle))),
       strip&&(()=>{const sec=el('section','ribbon card'),
         more=button('mini more',t('allDays'),()=>{const all=sec.classList.toggle('all');more.textContent=t(all?'lessDays':'allDays')});
         sec.append(el('div','dayhead',el('h2','',t('days')),el('small','',dayLine()),more),strip);
