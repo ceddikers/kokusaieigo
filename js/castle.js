@@ -21,12 +21,12 @@ const Castle=(()=>{
     rows.forEach((r,y)=>r.forEach((h,x)=>{if(h)px[y*v.width+x]=colourNumber(h)}));g.putImageData(im,0,0);pics.set(k,v)}return pics.get(k)};
   const rnd=(i,s)=>{let h=Math.imul(i+1,374761393)^Math.imul(s+7,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 
-  // the screen. ui: {el,button,t,lang,num,cls,load,put,sync,done}. It lies over the shop or the village square
+  // the screen. ui: {el,button,t,lang,num,cls,load,put,sync,done,help: the ? button, if there is one}. It lies over the shop or the village square
   function open(ui){
     const{el,button,t,num,load,put,sync,done}=ui,my=ui.cls,can=pupil(num)&&String(num).slice(0,2)===my;let cls=my,amount=0,timer=0,fresh=0,tick=0,flash=-99,coins=[],bits=[],w=0,h=0,S=2;
     const canvas=el('canvas','cs-view'),g=canvas.getContext('2d'),tabs=el('div','cs-tabs'),name=el('b','cs-name'),gold=el('span','cs-sum'),fill=el('i',''),line=el('p','cs-line'),amounts=el('div','cs-amounts'),note=el('p','cs-note'),go=button('main cs-give','',give),purse=el('b','');canvas.setAttribute('aria-hidden','true');
-    const close=()=>{clearInterval(timer);clearInterval(fresh);removeEventListener('keydown',esc);host.remove();done()},esc=e=>{if(e.key==='Escape')close()};
-    const host=el('div','castle-host',el('div','castle',el('div','cs-head',el('h1','',t('castle')),el('span','coins',icon('gold'),purse),button('plain small-btn',t('shopBack'),close)),el('div','cs-scene',canvas,tabs),
+    const close=()=>{clearInterval(timer);clearInterval(fresh);removeEventListener('keydown',esc);host.remove();done()},esc=e=>{if(e.key==='Escape'&&!e.defaultPrevented)close()};
+    const host=el('div','castle-host',el('div','castle',el('div','cs-head',el('h1','',t('castle')),el('span','coins',icon('gold'),purse),ui.help||'',button('plain small-btn',t('shopBack'),close)),el('div','cs-scene',canvas,tabs),
       el('div','cs-panel',el('div','cs-row',name,gold),el('div','bar cs-bar',fill),line,amounts,note,go)));host.setAttribute('role','dialog');host.setAttribute('aria-label',t('castle'));
     const fmt=n=>n.toLocaleString();
     function show(){
@@ -35,7 +35,7 @@ const Castle=(()=>{
       name.textContent=t('castle_'+A.n);gold.replaceChildren(icon('gold'),fmt(A.sum));fill.style.width=Math.round(100*A.part)+'%';
       line.textContent=A.to?t('castleNext',{x:t('castle_'+(A.n+1)),n:fmt(A.left)}):t('castleFull');
       amounts.replaceChildren(...R.GIFT.amounts.map(n=>{const b=button('cs-amount'+(n===amount?' on':''),fmt(n),()=>{amount=n;Sound.play('tick');show()});b.disabled=!can||cls!==my||!A.to||s.gold<n;b.setAttribute('aria-pressed',n===amount);return b}));
-      if(!A.to)amount=0;const ok=can&&cls===my&&amount&&s.gold>=amount;go.disabled=!ok;go.replaceChildren(icon('gold'),el('span','',amount&&can&&cls===my?t('castleGive',{n:fmt(amount)}):t(A.to?'castlePick':'castleDone')));
+      host.firstChild.classList.toggle('full',!A.to);if(!A.to)amount=0;const ok=can&&cls===my&&amount&&s.gold>=amount;go.disabled=!ok;go.replaceChildren(icon('gold'),el('span','',amount&&can&&cls===my?t('castleGive',{n:fmt(amount)}):t(A.to?'castlePick':'castleDone')));
       const d=kept(num),people=d?d.castle[cls][1]:0;note.textContent=!can?t('castleStaff'):cls!==my?t('castleOther',{c:named(my)}):s.gift?t('castleMine',{n:fmt(s.gift)}):people?t('castlePeople',{n:people}):t('castleFirst');
       paint()}
     function give(){

@@ -80,7 +80,7 @@ const Tour=(()=>{
     const s=on.steps[on.i],L=on.lang();if(on.lang0!==L){on.lang0=L;show(false)} // the language changed underneath
     const r=s.at&&!on.asking?shown($(s.at)):null,vw=innerWidth,vh=innerHeight,pad=6,gap=12;
     const key=r?[r.left,r.top,r.width,r.height].map(Math.round).join()+vw+'x'+vh:'none'+vw+'x'+vh;if(key===on.last)return;on.last=key;
-    const b=on.bubble,bw=b.offsetWidth,bh=b.offsetHeight;
+    const b=on.bubble,room=s.beside===2&&r?Math.floor(vw-9-r.right-pad-gap):0;b.style.maxWidth=room>=240?room+'px':'';const bw=b.offsetWidth,bh=b.offsetHeight; // beside:2, the bubble gets a little narrower to fit there
     if(!r){on.ring.className='tour-ring none';b.style.left=Math.round((vw-bw)/2)+'px';b.style.top=Math.round(Math.max(8,(vh-bh)/2))+'px';b.dataset.side='';return}
     const x=Math.max(2,r.left-pad),y=Math.max(2,r.top-pad),w=Math.min(vw-4,r.right+pad)-x,h=Math.min(vh-4,r.bottom+pad)-y;
     on.ring.className='tour-ring';Object.assign(on.ring.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
@@ -179,6 +179,18 @@ const TOURS={
     {wtab:0,later:1,at:'.winter .perks',say:['Spend crystals here, in the Crystal shop. These powers stay for good, so you climb faster and further every time.','結晶はこの「結晶ショップ」で使おう。ここの力はずっとなくならないから、毎回もっと速く、もっと遠くまで行けるよ。']},
     {wtab:0,at:'.winter .shop-gold',say:['Your crystals are counted here. Visiting bosses give you some too.','結晶の数はここ。お客さんのボスからももらえるよ。']},
     {wtab:1,later:1,at:'.winter .shop-act .main',say:['Ready? Start here. I will ask you one more time, so you can’t do it by accident. There is no hurry!','準備ができたらここから。もう一度聞くから、まちがえて始まることはないよ。あわてなくてだいじょうぶ！']},
+  ],
+  // Evolve and the class castle: the first time a student opens each (the castle lies over the page, js/castle.js, with a ? of its own)
+  evolve:[
+    {at:'.evolve .shop-grid',say:['This is Evolve! Make the things you wear shine. First, tap a piece you have. The tabs above show your outfits, hats and more.','ここは「進化」！持っている服や道具をかがやかせよう。まず、ひとつタップしてね。上のタブで、服やぼうしなどを切りかえられるよ。']},
+    {at:'.evolve .evo-steps',say:['There are 3 steps: gold trim, glow and aura. Tap one to see it on you first. Looking is free! You get them in order.','進化は3段階：金のふち、かがやき、オーラ。タップすると、買う前にためせるよ。見るだけなら無料！順番に進化させてね。']},
+    {at:'.evolve .shop-act .main',say:['Like it? Pay with gold here. It is only for looks, so it does not make you stronger in fights.','気に入ったら、ここでゴールドをはらおう。変わるのは見た目だけで、バトルで強くなるわけではないよ。']},
+  ],
+  castle:[
+    {beside:2,at:'.castle .cs-scene',say:['This is your class’s castle! Everyone in your class builds it together. It grows in 7 steps, and you can see it in the village too.','これはきみのクラスの城！クラスのみんなでいっしょに作るよ。7段階で大きくなって、村からも見えるよ。']},
+    {at:'.castle .cs-bar',say:['This bar shows how close the next step is. Gold from everyone in your class fills it.','次の段階まであとどのくらいか、ここでわかるよ。クラスみんなのゴールドでたまっていくよ。']},
+    {when:()=>!document.querySelector('.castle.full'),at:'.castle .cs-amounts',say:['To help, choose how much gold to give, then tap the button below. A little is fine, and you don’t have to give.','手伝うときは、おくるゴールドをえらんで、下のボタンをタップ。少しでもだいじょうぶ。おくらなくてもいいよ。']},
+    {when:()=>!document.querySelector('.castle.full'),at:'.castle .cs-give',say:['Be careful: gold you give does not come back! The castle does not help in fights. It is something for your class to be proud of.','気をつけてね。おくったゴールドはもどらないよ！城はバトルの助けにはならないけど、クラスみんなのじまんになるよ。']},
   ],
   // the first practice fight, then the passives list (the tour opens it, and closes it again at the end)
   practice:[

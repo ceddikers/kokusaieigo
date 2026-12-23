@@ -45,17 +45,17 @@
   // ---- the guided tours (js/tour.js): each screen's tour shows once per student on this device; the ? shows it again
   let tourWait=0;
   // second-years have no quiz, so their home and practice tours are their own (home2, practice2)
-  const tourFor=()=>!num||teacher()?null:last===home?(second()?'home2':'home'):last===winter?'winter':last===practice?(Practice.peek()&&Practice.peek().raid?Practice.peek().fighting?'raidFight':raidOver()?null:'raid':second()?'practice2':'practice'):last===question?'quiz':last===creator&&!Store.get('look.'+num)?'make':null;
+  const tourFor=()=>!num||teacher()?null:last===home?(second()?'home2':'home'):last===winter?'winter':last===evolve?'evolve':last===practice?(Practice.peek()&&Practice.peek().raid?Practice.peek().fighting?'raidFight':raidOver()?null:'raid':second()?'practice2':'practice'):last===question?'quiz':last===creator&&!Store.get('look.'+num)?'make':null;
   // what tours this student has seen ('tour.<number>'); a teacher's student view of each year has its own, so each shows like a new student's
   const tk=n=>'tour.'+n+(n===num&&asYear()?'.as'+asYear():'');
   function tour(again){
-    const k=tourFor();if(!k||Tour.active())return;
+    const k=tourFor();if(!k||Tour.active()||k==='evolve'&&!root.querySelector('.evolve'))return;
     const seen=Store.get(tk(num))||{};
     if(!again){
       if(seen[k])return/^home/.test(k)?answersTour(k)||winterTour():/^practice/.test(k)&&olderTour();
       // students who were already playing before the tours came know their way: don't stop them now.
       // Not a student who has just registered (fresh), and not a teacher's student view
-      const p=Store.get('prac.'+num);if(!['make','raid','raidFight','winter'].includes(k)&&!seen.fresh&&!staff()&&(progress().quizzes>0||p&&p.asked>0)&&!seen.make){Store.set(tk(num),{...seen,home:1,practice:1,quiz:1,home2:1,practice2:1});return/^practice/.test(k)?olderTour():answersTour(k)||winterTour()}
+      const p=Store.get('prac.'+num);if(!['make','raid','raidFight','winter','evolve'].includes(k)&&!seen.fresh&&!staff()&&(progress().quizzes>0||p&&p.asked>0)&&!seen.make){Store.set(tk(num),{...seen,home:1,practice:1,quiz:1,home2:1,practice2:1});return/^practice/.test(k)?olderTour():answersTour(k)||winterTour()}
     }
     Tour.run(TOURS[k],{...tourLang(num),done:()=>Store.set(tk(num),{...(Store.get(tk(num))||{}),[k]:1})});
     if(!again)Store.set(tk(num),{...seen,[k]:1}); // shown once, even if skipped or the page is closed halfway
@@ -76,10 +76,14 @@
     const seen=Store.get(tk(n))||{};if(seen.square||teacher())return;
     setTimeout(()=>{if(!sqOpen||!document.querySelector('.sq-play'))return;Store.set(tk(n),{...(Store.get(tk(n))||{}),square:1});Tour.run(TOURS.square,tourLang(n))},1200);
   }
+  // the castle's tour: the same, the first time it is opened, from the home screen or the village; its own ? shows it again
+  function castleTour(n,again){
+    const seen=Store.get(tk(n))||{};if(teacher()||Tour.active()||!document.querySelector('.castle')||!again&&seen.castle)return;
+    Store.set(tk(n),{...seen,castle:1});Tour.run(TOURS.castle,tourLang(n))}
   // the guide speaks the language the student chose for it the first time (asked before the first tour), whatever the game's
   const tourLang=n=>{const L=()=>{const v=(Store.get(tk(n))||{}).lang;return v===0||v===1?v:lang};
     return{lang:L,ask:L()!==(Store.get(tk(n))||{}).lang,setLang:v=>Store.set(tk(n),{...(Store.get(tk(n))||{}),lang:v})}};
-  const helpBtn=()=>{const b=button('lang tour-help','?',()=>tour(true));b.setAttribute('aria-label',t('tourHelp'));b.title=t('tourHelp');return b};
+  const helpBtn=(fn=()=>tour(true))=>{const b=button('lang tour-help','?',fn);b.setAttribute('aria-label',t('tourHelp'));b.title=t('tourHelp');return b};
   function draw(how){
     document.documentElement.lang=lang?'ja':'en';document.title=t('title');
     const body=view(),title=view===titleView,bar=el('header','',title?el('span',''):Scene.logo('small-logo',['EIGO TANGO']),el('div','tools',tourFor()&&helpBtn(),prefsBtn(),Object.assign(button('lang',t('lang'),switchLang),{lang:lang?'en':'ja'})));
@@ -340,7 +344,7 @@
     return el('div','creator card wear-shop evolve',spot('EVOLVE',me,el('span','coins shop-gold',icon('gold'),purse),button('plain small-btn',t('shopBack'),leave)),el('div','',pop('h1','',t('evolve')),tabs,grid,act));
   }
   // the class castle (js/castle.js) opens over the home screen or the village
-  const castleOpen=done=>Castle.open({el,button,t,lang,num,cls:raidClass(),load:()=>PracticeCore.load(Store.get('prac.'+num)),put:f=>{const v=PracticeCore.load(Store.get('prac.'+num)),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r},sync,done});
+  const castleOpen=done=>{const n=num;setTimeout(()=>castleTour(n),900);return Castle.open({help:teacher()?null:helpBtn(()=>castleTour(n,true)),el,button,t,lang,num,cls:raidClass(),load:()=>PracticeCore.load(Store.get('prac.'+num)),put:f=>{const v=PracticeCore.load(Store.get('prac.'+num)),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r},sync,done})};
 
   const chevrons=()=>{const c=el('span','go',el('i'),el('i'),el('i'));c.setAttribute('aria-hidden','true');return c};
   // the student's own card: face, number, level and gold

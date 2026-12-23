@@ -810,7 +810,7 @@ html:not(.land) .shop-grid{grid-auto-rows:6.5rem;height:13.5rem}html:not(.land) 
 .evo-step b{font-size:.84rem}.evo-step small{display:flex;align-items:center;gap:.12rem;font-size:.8rem;font-weight:800;white-space:nowrap;color:#b4c2ec}.evo-step small .icon{width:.75rem;height:.75rem}.evo-step .cost{color:var(--gold,#ffd23f)}.evo-step.got .have{color:#7dffa8}
 .evo-step.s1{box-shadow:inset 0 0 0 .15rem #d0901e}.evo-step.s2{box-shadow:inset 0 0 0 .15rem #62d3ff,inset 0 0 .7rem rgba(98,211,255,.45)}.evo-step.s3{box-shadow:inset 0 0 0 .15rem #ff8fd0,inset 0 -.9rem 1rem -.3rem rgba(255,120,190,.55)}
 .evo-step.on{background:#fff;color:#141a3c}.evo-step.on small{color:#4a5a8c}.evo-step.on .cost{color:#7a4a00}.evo-step.on .have{color:#0d6b35}
-.pips{gap:.25rem!important}.pips i{width:.55rem;height:.55rem;transform:rotate(45deg);background:#0c1335;box-shadow:inset 0 0 0 .1rem #6f82c4}.pips i.got{background:#ffd23f;box-shadow:inset 0 0 0 .1rem #fff2b0}
+.pips{gap:.25rem!important}.pips i{width:.55rem;height:.55rem;transform:rotate(45deg);background:#0c1335;box-shadow:inset 0 0 0 .1rem #6f82c4}.pips i.got{background:#ffd23f;box-shadow:inset 0 0 0 .1rem #fff2b0}.pick.on .pips i:not(.got){background:transparent;box-shadow:inset 0 0 0 .1rem #35508f}
 html:not(.land) .evolve .shop-grid{height:6.5rem}
 .evo-flash{position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(circle at 50% 60%,#fffbe0,rgba(255,226,122,.7) 30%,transparent 65%);animation:evo-flash .9s ease-out forwards}
 @keyframes evo-flash{from{opacity:1;transform:scale(.3)}40%{opacity:1}to{opacity:0;transform:scale(1.5)}}
@@ -828,6 +828,7 @@ html:not(.land) .evolve .shop-grid{height:6.5rem}
 .cs-give{display:flex;align-items:center;justify-content:center;gap:.5rem}.cs-give .icon{width:1.4rem;height:1.4rem}.cs-give:disabled{opacity:.55}
 .cs-grew{position:absolute;left:50%;top:32%;display:grid;justify-items:center;padding:.5rem 2rem .7rem;background:#ffd23f;color:#141a3c;transform:translateX(-50%) skew(-8deg);box-shadow:.3rem .3rem 0 #0a0f2c;animation:cs-grew .35s cubic-bezier(.2,1.6,.4,1)}.cs-grew b{font-size:1.5rem;font-weight:900;white-space:nowrap}.cs-grew span{font-weight:800}
 @keyframes cs-grew{from{transform:translateX(-50%) skew(-8deg) scale(.4);opacity:0}}
+@media (max-width:480px){.cs-head{gap:.4rem;padding-inline:.6rem}.cs-head h1{font-size:1.15rem;white-space:nowrap}}
 .land .cs-head h1{font-size:1.6rem}.squat .castle{grid-template:auto minmax(0,1fr)/minmax(0,1.1fr) minmax(0,1fr)}.squat .cs-head{grid-column:1/3;padding:.35rem .8rem}.squat .cs-panel{align-content:center;gap:.3rem;padding:.5rem .8rem;box-shadow:none}.squat .cs-panel .main{min-height:2.6rem}
 @media (prefers-reduced-motion:reduce){.evo-flash,.cs-grew{animation:none}.cs-bar i{transition:none}}
 /* The student is always the same size here, whatever is put on: small enough that the widest picture (73 dots: a pet and a dragon that looks out

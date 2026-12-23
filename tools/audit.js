@@ -59,7 +59,7 @@ function check(){
       if(!window.mailed){window.mailed=1;await post({act:'send',num:'0001',pin:'1234',to:'all',text:'Remember to take the quiz every day! Good luck with practice.'})}
       localStorage.clear();const s=(k,v)=>localStorage.setItem('eigo.'+k,JSON.stringify(v));
       s('num',num);s('pin.'+num,'1234');s('lang',opts.lang||0);s('look.'+num,{style:'ponytail',hair:'pink',skin:1,eyes:'blue',outfit:'wizard',hat:'crown',weapon:'ice',back:'wings',pet:'cat'});
-      const tours={};for(const k of['home','practice','quiz','make','shop','square','raid','raidFight','winter','older'])tours[k]=1;s('tour.'+num,tours);s('sawdays.'+num,1);
+      const tours={};for(const k of['home','practice','quiz','make','shop','square','raid','raidFight','winter','older','evolve','castle'])tours[k]=1;s('tour.'+num,tours);s('sawdays.'+num,1);
       const words={};for(let i=401;i<460;i++)words[i]=[i%4,Date.now()-i*1e6,i%5===0?2:0];
       s('prac.'+num,{asked:900,right:700,stage:23,level:14,gold:123456,words,seen:Object.keys(words).map(Number).slice(-30),...opts.save});
       if(opts.quiz)s('quiz.'+num+'.'+DAY,opts.quiz);
