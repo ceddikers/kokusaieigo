@@ -18,7 +18,7 @@ const DrawHelp=(()=>{
   let hand,n=0,now=null;
   function want(key,M,got){
     if(hand===undefined)hand=typeof Worker==='undefined'?null:open(d=>{if(!now||d.n!==now.n)return;const p=now.poses.get(d.id);if(p){now.waits.delete(p);now.got(p,rows(d,now.W,now.H))}},()=>{hand=null;if(now)now.waits.clear();now=null});
-    if(!hand)return null;if(now)now.waits.clear();const src=files().find(s=>s.endsWith('/'+key+'.js')&&/\/js\/area\d\//.test(s))||null,moves=['arrive','idle',...Object.keys(M.moves).filter(m=>!/^(arrive|idle|escape)$/.test(m)),'escape'].filter(m=>M.moves[m]),todo=[],poses=new Map();
+    if(!hand)return null;if(now)now.waits.clear();const src=files().find(s=>s.endsWith('/'+key+'.js')&&/\/js\/area\d+\//.test(s))||null,moves=['arrive','idle',...Object.keys(M.moves).filter(m=>!/^(arrive|idle|escape)$/.test(m)),'escape'].filter(m=>M.moves[m]),todo=[],poses=new Map();
     for(const m of moves)M.moves[m].forEach(([p],i)=>{if(p&&typeof p==='object'){poses.set(m+i,p);todo.push([m,i])}});
     now={n:++n,poses,waits:new Set(poses.values()),got,W:M.w||MON_W,H:M.h||MON_H};hand.postMessage({key,src,n,todo});return now.waits}
   return{open,want,files};

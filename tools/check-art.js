@@ -6,10 +6,10 @@ const where={},load=(d,k)=>{const f=path.join(R,'js',d,k+'.js');if(!fs.existsSyn
 const OLD=new Set(Object.keys(MONSTERS));let bad=0;const len=l=>l.reduce((a,x)=>a+x[1],0);
 for(const key of process.argv.slice(2)){
   const say=[],no=x=>{say.push('PROBLEM: '+x);bad++};
-  const dir=['area2','area3','area4','area5','area6','area7','raid'].find(d=>load(d,key));if(!dir){console.log(key,'PROBLEM: no file js/*/'+key+'.js');bad++;continue}
+  const dir=['area2','area3','area4','area5','area6','area7','area8','area9','area10','area11','area12','raid'].find(d=>load(d,key));if(!dir){console.log(key,'PROBLEM: no file js/*/'+key+'.js');bad++;continue}
   const raid=dir==='raid',M=raid?RAIDS[key]:MONSTERS[key];if(!M){console.log(key,'PROBLEM: the file does not register itself');bad++;continue}
   const src=fs.readFileSync(where[key],'utf8');if(/Math\.random|Date\.now|new Date/.test(src))no('uses random numbers or the clock; use fxRand and the tick');
-  if(+dir.slice(-1)>3||raid){const top=src.split(/\r?\n/).filter(l=>/^(const|let|var|function|class) /.test(l));if(top.length)no('top-level names leak into the game: '+top.map(l=>l.slice(0,40)).join(' | '))}
+  if(+dir.replace('area','')>3||raid){const top=src.split(/\r?\n/).filter(l=>/^(const|let|var|function|class) /.test(l));if(top.length)no('top-level names leak into the game: '+top.map(l=>l.slice(0,40)).join(' | '))}
   const W=raid?RAID_W:M.w||MON_W,H=raid?RAID_H:M.h||MON_H,X0=raid?0:M.x||MON_X,need=['arrive','idle','hurt','escape',...(raid?[]:['stun']),...(M.boss||raid?[]:['attack'])];
   for(const m of need)if(!M.moves[m])no('no move '+m);
   if(M.boss||raid){const h=Object.entries(M.hits||{});if(h.length<2)no('a boss needs two attacks or more in hits');for(const[m,k]of h)if(!M.moves[m])no('hits names '+m+', which is not a move');else if(!(k>5&&k<len(M.moves[m])))no(m+' lands at '+k+' but lasts '+len(M.moves[m]))}

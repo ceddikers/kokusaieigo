@@ -43,31 +43,40 @@ const PracticeCore=(()=>{
     {kinds:['eraser','chalk','satchel','slipper','broom','globe','recorder','milk','alarm','stapler'],bosses:['piano','reader','model','onisensei','board']},
     {kinds:['duck','umbrella','geta','manju','kappa','tanuki','vending','towel','egg','pingpong'],bosses:['boiler','salamander','tanukiboss','train','okami']},
     {kinds:['ginger','jack','present','robot','snowglobe','flamingo','shortcake','stocking','rocker','biplane'],bosses:['claw','teddy','candyhouse','santabot','musicbox']},
-    {kinds:['fallstar','icebat','cloudsheep','ufo','hamster','scopebird','windkid','golem','moth','yukinko'],bosses:['moonfisher','yukionna','hourglass','starwolf','winter']}];
-  const ROAD=[1,4,5,6,7,2,3]; // the area each New Winter begins in
+    {kinds:['fallstar','icebat','cloudsheep','ufo','hamster','scopebird','windkid','golem','moth','yukinko'],bosses:['moonfisher','yukionna','hourglass','starwolf','winter']},
+    {kinds:['flytrap','wateringcan','cactusboxer','gnome','appleworm','ladybird','daikon','molegardener','beeswarm','dandelion'],bosses:['scarecrow','melonsumo','mantis','sunflower','bonsai']},
+    {kinds:['takoboat','goldfishbag','candyapple','wataame','maskrack','kakigori','yoyo','pinwheel','sparkler','popcorn'],bosses:['drumcentipede','fireworktoad','goldfishking','karakuri','nebuta']},
+    {kinds:['chilli','onigirininja','toaster','kettlegoose','tempura','whiskjelly','gyoza','natto','peppermill','mittens'],bosses:['ricecooker','lobsterchef','ramen','fridge','oventortoise']},
+    {kinds:['minecart','geodillo','lampflame','drillbeetle','pickpecker','crystalspider','lavasnail','foolsgold','stoneshark','shroomhat'],bosses:['rockworm','rubyscorpion','onelegsmith','crystalstag','mountainheart']},
+    {kinds:['origamifrog','inkcat','stampsenior','fanfly','karutaguard','paperplanes','brushsquirrel','scrolldog','cupphones','popupbook'],bosses:['kamishibai','koinobori','screentiger','grandbrush','inkdragon']}];
+  const ROAD=[1,4,5,6,7,8,9,10,11,12,2,3]; // the area each New Winter begins in
   // which area a stage is in (1, 2...), counting only the areas whose monsters are all there
-  const areaOf=(stage,have=()=>true,winters=0)=>{const ok=AREAS.map((a,i)=>i+1).filter(i=>i===1||[...AREAS[i-1].kinds,...AREAS[i-1].bosses].every(have)),from=Math.max(0,ok.indexOf(ROAD[winters%ROAD.length]));return ok[(from+Math.floor((stage-1)/AREA_LEN))%ok.length]};
+  const areaOf=(stage,have=()=>true,winters=0)=>{const from1=ROAD[winters%ROAD.length]-1,right=(from1+Math.floor((stage-1)/AREA_LEN))%AREAS.length+1;if([...AREAS[right-1].kinds,...AREAS[right-1].bosses].every(have))return right; // the others may still be loading
+    const ok=AREAS.map((a,i)=>i+1).filter(i=>i===1||[...AREAS[i-1].kinds,...AREAS[i-1].bosses].every(have)),from=Math.max(0,ok.indexOf(ROAD[winters%ROAD.length]));return ok[(from+Math.floor((stage-1)/AREA_LEN))%ok.length]};
   // who comes out at this stage: the area's boss every 10th stage, otherwise one of its six (the first three only, until its first boss)
   function foe(stage,kills,t,have,winters=0){const A=AREAS[areaOf(stage,have,winters)-1],at=(stage-1)%AREA_LEN+1;
     if(stage%BOSS_EVERY===0)return A.bosses[(at/BOSS_EVERY-1)%A.bosses.length];return A.kinds[(stage*3+kills*2+t)%(at>BOSS_EVERY?A.kinds.length:3)]} // wait: steps between its attacks, 20 a second
   // visitors from the later areas, so everyone meets them: two monsters a day, and one boss a day, which comes once the student has
-  // VISIT_RIGHT right answers that day. It can be lost without going back a stage. 20 days show all 40 monsters and all 20 bosses.
-  const VISIT_RIGHT=15,VISIT_ICE=1,VISIT_SHARE=1/3,LATER=AREAS.slice(3),turnBy=(list,i)=>list[i%4][Math.floor(i/4)%list[0].length];
-  function visitors(date){const d=((Math.round((Date.parse(date+'T00:00:00Z')-Date.parse('2026-12-22T00:00:00Z'))/864e5)%20)+20)%20,k=LATER.map(a=>a.kinds);
-    return{kinds:[turnBy(k,d*2),turnBy(k,d*2+1)],boss:turnBy(LATER.map(a=>a.bosses),d)}}
-  const visitDue=(s,date)=>s.visit!==date&&!!s.pday&&s.pday.d===date&&s.pday.n>=VISIT_RIGHT&&!bossStage(s),visitHp=n=>Math.round(monsterHp(n)*6);
+  // VISIT_RIGHT right answers that day. It can be lost without going back a stage. 20 days show all 40 monsters and all 20 bosses of areas 4 to 7.
+  // Areas 8 to 12 (from 12/24) send three monsters more a day, and a second boss after VISIT_MORE right answers: 25 days show all of those.
+  const VISIT_RIGHT=15,VISIT_MORE=40,VISIT_ICE=1,VISIT_SHARE=.45,LATER=AREAS.slice(3,7),NEWEST=AREAS.slice(7),turnBy=(list,i)=>list[i%list.length][Math.floor(i/list.length)%list[0].length];
+  function visitors(date){const since=(from,n)=>((Math.round((Date.parse(date+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/864e5)%n)+n)%n,d=since('2026-12-22',20),e=since('2026-12-24',50),k=LATER.map(a=>a.kinds),m=NEWEST.map(a=>a.kinds);
+    return{kinds:[turnBy(k,d*2),turnBy(k,d*2+1),...[0,1,2].map(i=>turnBy(m,(e*3+i)%50))],boss:turnBy(LATER.map(a=>a.bosses),d),boss2:turnBy(NEWEST.map(a=>a.bosses),e%25)}}
+  // which visit is due: '2026-12-24' for the day's first boss, '2026-12-24b' for the second (s.visit and winter.got keep it), or ''
+  const visitDue=(s,date)=>{const n=s.pday&&s.pday.d===date&&!bossStage(s)?s.pday.n:0;return n<VISIT_RIGHT||s.visit===date+'b'?'':s.visit!==date?date:n>=VISIT_MORE?date+'b':''},visitHp=n=>Math.round(monsterHp(n)*6);
   function visitWon(s,kind,keep=1,day=''){const gold=Math.max(1,Math.round(goldFor(s)*bossGold*(petHas(s,'bossGold')||1)*keep));s.gold+=gold;s.beat[kind]=(s.beat[kind]||0)+1;earnIce(s,'v'+day,VISIT_ICE);questAdd(s,'monsters');return{gold,ice:VISIT_ICE}}
   const bossHp=n=>Math.round(monsterHp(n)*(7+n/10)) /* a boss has the health of 8 of its stage's monsters at stage 10, 12 at 50, 16 at 90 */,bossHit=n=>Math.round(21*Math.pow(1.083,n)),bossGold=10; // fitted with tools/boss-balance.js
   // golden words and the crystal shop's Winter strength make every hit stronger
   // ---- pets (12/23): the pet that is out helps in the fight. Only one works at a time. The cheaper ones give a plain bonus, more the more
-  // they cost; the nine dearest each do something of their own. What they say in the shop is petDoes in js/i18n.js.
+  // they cost; the fourteen dearest each do something of their own. What they say in the shop is petDoes in js/i18n.js.
   // s.pet is the pet the student has out: it comes from their look (wearPet, set by the page) and is never saved with the practice.
   const PETS_DO=(()=>{const o={};for(const[v,l]of[
       [.05,{atk:'panda foxkit',gold:'hamster seal tanuki otter cupcakepup',xp:'mochi chick owl axolotl',luck:'bunny cat daruma clione',boss:'snowy'}],
       [.10,{atk:'hedgehog dragon',gold:'redpanda',xp:'shibapup phoenix capybara',luck:'batpet ghostpet',boss:'babytrike'}],
       [.15,{atk:'minirobo kyubi tinytrain',gold:'luckycat isleturtle',xp:'slimecube parrot cloudsheep',luck:'fawn unicorn',boss:'babyyeti'}]])
       for(const k in l)for(const p of l[k].split(' '))o[p]={[k]:v};
-    return Object.assign(o,{baku:{soft:.8},tigercub:{bolt:10},ballelephant:{streak:2},robocat:{skill:1},starwhale:{star:1},jellyfishpet:{heal:1.5},sunlion:{crit:.3},moonrabbit:{bossGold:2},blacktortoise:{atk:.25,shell:1}})})();
+    return Object.assign(o,{baku:{soft:.8},tigercub:{bolt:10},ballelephant:{streak:2},robocat:{skill:1},starwhale:{star:1},jellyfishpet:{heal:1.5},sunlion:{crit:.3},moonrabbit:{bossGold:2},blacktortoise:{atk:.25,shell:1},
+      bumblebee:{gold:.15,xp:.15},skygoldfish:{atk:.15,luck:.15},chefmouse:{tough:.8},gemmole:{nugget:4},papercrane:{atk:.2,boss:.2}})})();
   const wearPet=(s,k)=>{Object.defineProperty(s,'pet',{value:k,writable:true,enumerable:false,configurable:true});return s},petHas=(s,what)=>(s.pet&&Object.hasOwn(PETS_DO,s.pet)&&PETS_DO[s.pet][what])||0;
   const BOLT=10,STAR=30,CRIT=2; // what the Thunder tiger cub's lightning and the Star whale's sword are worth, in right answers; and a critical hit
   const healOf=s=>.04*(petHas(s,'heal')||1),critical=(s,r)=>r<petHas(s,'crit')?CRIT:1; // healOf: the share of the health a right answer gives back
@@ -75,7 +84,7 @@ const PracticeCore=(()=>{
   const attack=s=>Math.round((5+(s.level-1)*.8)*Math.pow(1.14,s.up.atk)*(1+GOLDEN_GAIN*golden(s))*(1+perk(s,'atk'))*(1+petHas(s,'atk'))*10)/10;
   const maxHp=s=>100+(s.level-1)*3;
   // a monster's hit takes a share of your health, so health needs no upgrade; a boss hits harder
-  const MON_SHARE=.08,BOSS_SHARE=.2,hitBy=(s,boss,miss)=>Math.round(maxHp(s)*(boss?BOSS_SHARE:MON_SHARE)*(miss&&petHas(s,'soft')||1)); // miss: it strikes because of a wrong answer
+  const MON_SHARE=.08,BOSS_SHARE=.2,hitBy=(s,boss,miss)=>Math.round(maxHp(s)*(boss?BOSS_SHARE:MON_SHARE)*(miss&&petHas(s,'soft')||1)*(petHas(s,'tough')||1)); // miss: it strikes because of a wrong answer
   // attack speed: steps (1/20 s) between free hits, from 28 down to 10 at the top level
   const SPD_MAX=20,swing=s=>Math.round(28-.9*Math.min(s.up.spd||0,SPD_MAX));
   const goldFor=s=>Math.ceil(monsterGold(s.stage)*(1+.15*s.up.gold)*(1+perk(s,'gold')+petHas(s,'gold'))*(s.double>0?2:1));
@@ -178,7 +187,7 @@ const PracticeCore=(()=>{
   function raidDay(s,day){const l=Array.from({length:RAID.day},(_,i)=>day+'abcdef'[i]),open=l.find(k=>s.boss.log[k]&&s.boss.log[k][2]>0);return{open:open||null,secs:open?s.boss.log[open][2]:RAID.secs,left:l.filter(k=>!s.boss.log[k]).length,next:l.find(k=>!s.boss.log[k])||null}}
   function raidBegin(s,day){const d=raidDay(s,day),k=d.open||d.next;if(k&&!s.boss.log[k])s.boss.log[k]=[0,0,RAID.secs];return k} // the fight to go on with, or a new one; null when both are done
   // its attacks. rage (below half its health): they come sooner. What the n-th attack of a fight is:
-  const raidAttack=n=>RAID.order[n%RAID.order.length],raidWait=(left,hp)=>left<hp/2?RAID.rage:RAID.every,raidSlam=s=>Math.round(maxHp(s)*RAID.slam*(petHas(s,'soft')||1)); // the Dream-eating baku softens its blows a little: a miss costs no health there
+  const raidAttack=n=>RAID.order[n%RAID.order.length],raidWait=(left,hp)=>left<hp/2?RAID.rage:RAID.every,raidSlam=s=>Math.round(maxHp(s)*RAID.slam*(petHas(s,'soft')||petHas(s,'tough')||1)); // the Dream-eating baku softens its blows a little: a miss costs no health there
   // the class as this device knows it. C: what the Sheet sent, {sum, who:{number:[[damage to each boss],[fights at each boss],all fights]}};
   // my: this student's own fights, which may be ahead of the Sheet
   function raidClass(C,me,my){
@@ -224,8 +233,9 @@ const PracticeCore=(()=>{
   // a monster ran off: gold, and the next stage after every 5, as long as a word was answered right in this one
   // keep: the share of the gold kept (an easier clock in the settings pays a little less; the game does not say so)
   const CLOCK_PAY={on:1,slow:.85,off:.7};
+  const NUGGET=10,nugget=s=>petHas(s,'nugget')&&(Object.values(s.beat).reduce((n,k)=>n+(+k||0),0)+1)%NUGGET===0?petHas(s,'nugget'):1; // the Gem mole digs up more gold under every 10th monster
   function won(s,kind,boss,keep=1){
-    const g=Math.max(1,Math.round(goldFor(s)*(boss?bossGold*(petHas(s,'bossGold')||1):1)*keep));s.gold+=g;if(s.double>0)s.double--;questAdd(s,'monsters');s.beat[kind]=(s.beat[kind]||0)+1;let up=false;
+    const g=Math.max(1,Math.round(goldFor(s)*(boss?bossGold*(petHas(s,'bossGold')||1):nugget(s))*keep));s.gold+=g;if(s.double>0)s.double--;questAdd(s,'monsters');s.beat[kind]=(s.beat[kind]||0)+1;let up=false;
     if(s.grind)return{gold:g,up}; // training: the stage stays until the student asks for the boss
     s.kills=Math.min(s.kills+1,perStage(s));if((boss||s.kills>=perStage(s))&&s.fed){s.kills=0;s.fed=false;s.stage++;s.top=Math.max(s.top,s.stage);up=true}return{gold:g,up};
   }
@@ -325,6 +335,6 @@ const PracticeCore=(()=>{
   const questPay=(s,k)=>Math.round(monsterGold(s.stage)*(k==='chest'?CHEST:QUESTS[k].pay));
   // big numbers in few letters, never more than there is: 9999, 12.3k, 148k, 1.2m, then b (thousand million), t, q and s
   const short=n=>{if(n<1e4)return String(Math.round(n));let i=0;while(n>=1e3&&i<6){n/=1e3;i++}return(n<100?Math.floor(n*10+1e-6)/10:Math.floor(n))+' kmbtqs'[i]};
-  const api={PETS_DO,wearPet,petHas,BOLT,STAR,RAID_BOLT,RAID_STAR,even,healOf,critical,skillNeed,raidWord,raidSkill,EVO,evoLevel,evoShown,evoPrice,buyEvo,showEvo,evoCode,GIFT,giftAt,give,short,GOLD_DAYS,GOLDEN_GAIN,dayOf,checks,isGolden,golden,checkDay,checkDue,allMastered,pickOld,WINTER_FROM,iceFor,nextIce,PERKS,perkLv,perk,perkFull,perkCost,buyPerk,newWinter,skillAt,perStage,bossLife,lucky,ROAD,VISIT_RIGHT,VISIT_ICE,VISIT_SHARE,visitors,visitDue,visitHp,visitWon,RAID,PRIZE,raidHp,raidFrom,raidAt,raidSplit,raidPower,raidCrew,raidBig,raidPay,raidSum,raidAdd,raidDay,raidBegin,raidAttack,raidWait,raidSlam,raidClass,raidChart,raidShare,raidDue,raidTake,FINAL,raidFinal,raidFinish,questFix,DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,STAR_AT,stars,rights,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
+  const api={PETS_DO,wearPet,petHas,BOLT,STAR,RAID_BOLT,RAID_STAR,even,healOf,critical,skillNeed,raidWord,raidSkill,EVO,evoLevel,evoShown,evoPrice,buyEvo,showEvo,evoCode,GIFT,giftAt,give,short,GOLD_DAYS,GOLDEN_GAIN,dayOf,checks,isGolden,golden,checkDay,checkDue,allMastered,pickOld,WINTER_FROM,iceFor,nextIce,PERKS,perkLv,perk,perkFull,perkCost,buyPerk,newWinter,skillAt,perStage,bossLife,lucky,ROAD,VISIT_RIGHT,VISIT_MORE,VISIT_ICE,VISIT_SHARE,visitors,visitDue,visitHp,visitWon,RAID,PRIZE,raidHp,raidFrom,raidAt,raidSplit,raidPower,raidCrew,raidBig,raidPay,raidSum,raidAdd,raidDay,raidBegin,raidAttack,raidWait,raidSlam,raidClass,raidChart,raidShare,raidDue,raidTake,FINAL,raidFinal,raidFinish,questFix,DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,STAR_AT,stars,rights,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
 })();
 if(typeof module!=='undefined')module.exports=PracticeCore;

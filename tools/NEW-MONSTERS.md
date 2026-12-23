@@ -116,3 +116,8 @@ boss**, so its face, its glowing weak point and everything that matters must be 
    Does the wind-up read? Does anything pop, slide or get cut off? Fix it and look again. Expect two to four rounds each. The first version is never good enough.
 2. `node tools/check-art.js KEY` must say `ok` with no problems.
 3. Run slow commands side by side, at most three at once. Other people are drawing at the same time on this computer.
+
+**Tall screens.** On a computer or a sideways tablet the picture is up to three times as tall as the scene. With an open sky the game carries the top
+colour up and nothing is needed. A scene with a roof, a wall, trees or anything else that touches the top row needs `LANDS_UP[N]=({p,rand,W,H,G,land})=>{}` in
+the same land.js: same places as the scene, y=-1 is the row just above it, y=-H the top; every column starts filled with the top row's colour. H is
+anything from 1 to 224, so draw from y=-1 upwards. Look at it with `node tools/tall.js OUT.png N KEY`: nothing may look cut where the two meet.

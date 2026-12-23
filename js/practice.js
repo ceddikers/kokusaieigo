@@ -30,10 +30,10 @@ const Practice=(()=>{
   // ---- the fight, 20 steps a second
   const say=(what,move)=>P.ev.push([P.t,what,move]),later=(d,fn)=>P.due.push([P.t+d,fn]);
   function spawn(){
-    // visitors from the later areas: today's two monsters among the others, and today's boss once a day (PracticeCore.visitors)
-    const day=P.s.quest&&P.s.quest.day,V=day?R.visitors(day):null,visit=!!V&&have(V.boss)&&R.visitDue(P.s,day),boss=visit||bossNow(),two=V&&!boss?V.kinds.filter(have):[];
-    const kind=visit?V.boss:two.length&&Math.random()<R.VISIT_SHARE?two[Math.floor(Math.random()*two.length)]:R.foe(P.s.grind&&R.bossStage(P.s)?P.s.stage-1:P.s.stage,P.s.kills,Math.floor(P.t/7),have,P.s.winter.n);P.ev=P.ev.filter(e=>e[1]!=='mon');
-    const hp=visit?R.visitHp(P.s.stage):boss?R.bossLife(P.s):R.monsterHp(P.s.stage);P.kind=kind;P.mon={kind,boss,visit:visit&&day,hp,max:hp,hold:0,charge:0,turn:0,from:P.t+(still?0:timeOf(kind).arrive)};
+    // visitors from the later areas: today's monsters among the others, and today's two bosses once a day each (PracticeCore.visitors)
+    const day=P.s.quest&&P.s.quest.day,V=day?R.visitors(day):null,due=V?R.visitDue(P.s,day):'',guest=due&&(due===day?V.boss:V.boss2),visit=!!guest&&have(guest),boss=visit||bossNow(),two=V&&!boss?V.kinds.filter(have):[];
+    const kind=visit?guest:two.length&&Math.random()<R.VISIT_SHARE?two[Math.floor(Math.random()*two.length)]:R.foe(P.s.grind&&R.bossStage(P.s)?P.s.stage-1:P.s.stage,P.s.kills,Math.floor(P.t/7),have,P.s.winter.n);P.ev=P.ev.filter(e=>e[1]!=='mon');
+    const hp=visit?R.visitHp(P.s.stage):boss?R.bossLife(P.s):R.monsterHp(P.s.stage);P.kind=kind;P.mon={kind,boss,visit:visit&&due,hp,max:hp,hold:0,charge:0,turn:0,from:P.t+(still?0:timeOf(kind).arrive)};
     if(boss){Sound.play('boss');P.life=R.maxHp(P.s);P.owed=false;P.news.push([visit?'visitHere':'bossHere',{x:named(kind)}])}say('mon','arrive');
   }
   function swap(){P.wipe++;P.mon=null;P.owed=P.missed=false;P.petHit=null;P.queue=[];P.due=[];P.free=P.t+10;P.scene=P.busy=0;P.spawnAt=P.t+(still?1:16);later(still?0:8,()=>{P.ev=[];P.nums=[]})}
@@ -264,9 +264,18 @@ const Practice=(()=>{
       if(H!==tall){tall=H;canvas.height=H;img=pen.createImageData(ST_W,H);px=new Uint32Array(img.data.buffer)}
       mark.style.bottom=(ST_H-ST_G-6)/(H>ST_H?H:ST_H*cut)*100+'%';mark.style.height=58/(H>ST_H?H:ST_H*cut)*100+'%';
     }
+    // above a roof there is no sky: the scene's own upper part (LANDS_UP), drawn once for each height. A boss who brings his own sky still has it to the top
+    let upFor='',upPx=null;
+    function above(g,top){
+      const a=area(),up=LANDS_UP[a];if(!up)return false;const id=a+'/'+top;
+      if(id!==upFor){upFor=id;const land=Array.from({length:ST_H},()=>Array(ST_W).fill('#000000'));LANDS[a]({g:land,p:(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(c&&land[y]&&x>=0&&x<ST_W)land[y][x]=c},rand:fxRand,W:ST_W,H:ST_H,G:ST_G});
+        const rows=Array.from({length:top},()=>land[0].slice());up({p:(x,y,c)=>{x=Math.round(x);y=Math.round(y)+top;if(c&&rows[y]&&x>=0&&x<ST_W)rows[y][x]=c},rand:fxRand,W:ST_W,H:top,G:ST_G,land});
+        upPx={px:Uint32Array.from(rows.flat(),num),row:land[0]}}
+      let same=0;for(let x=0;x<ST_W;x++)if(g[0][x]===upPx.row[x])same++;if(same<ST_W*.3)return false;px.set(upPx.px,0);return true;
+    }
     // the sky above the scene: its top colour carried up, with stars on a night sky and snow falling through
     function sky(g,t){
-      const top=ST_H<tall?tall-ST_H:0;if(!top)return 0;const n={};let c=g[0][0];for(const v of g[0])if((n[v]=(n[v]||0)+1)>n[c])c=v;
+      const top=ST_H<tall?tall-ST_H:0;if(!top)return 0;if(above(g,top))return top;const n={};let c=g[0][0];for(const v of g[0])if((n[v]=(n[v]||0)+1)>n[c])c=v;
       const k=num(c),dark=(k&255)+(k>>8&255)+(k>>16&255)<330;px.fill(k,0,top*ST_W);
       const dot=(x,y,col)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&x<ST_W&&y>=0&&y<top)px[y*ST_W+x]=num(col)};
       if(dark)for(let i=0;i<Math.round(top*ST_W/260);i++)dot(fxRand(i,40)*ST_W,fxRand(i,41)*top,(i+Math.floor(t/18))%7?(i%3?'#6f8fd0':'#b9cdf0'):'#ffffff');

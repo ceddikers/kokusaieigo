@@ -8,6 +8,9 @@ const fxRand=(i,s=0)=>{let h=Math.imul(i+1,374761393)^Math.imul(s+7,668265263);h
 
 // the scenery of later areas: LANDS[area]=({g,p,rand,W,H,G})=>{} fills g (rows of colours) with the pen p. See js/area4/land.js
 const LANDS={};
+// what goes on above it when the picture is taller than the scene (a computer, a sideways tablet): LANDS_UP[area]=({p,rand,W,H,G,land})=>{}.
+// Same places as the scene: y=-1 is the row just above it, y=-H the top. Without one, the top colour is carried up as a sky
+const LANDS_UP={};
 const Stage=(()=>{
   const blank=()=>Array.from({length:ST_H},()=>Array(ST_W).fill(null));
   const pen=g=>(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(c&&x>=0&&y>=0&&x<ST_W&&y<ST_H)g[y][x]=c};
@@ -264,4 +267,4 @@ const Stage=(()=>{
   }
   return{frame,SKILLS,total,goldTime,tools:{...tools,crack}};
 })();
-if(typeof module!=='undefined')module.exports=Object.assign(globalThis,{fxRand,FX_C,LANDS}),module.exports={Stage,LANDS,ST_W,ST_H,ST_G};
+if(typeof module!=='undefined')module.exports=Object.assign(globalThis,{fxRand,FX_C,LANDS,LANDS_UP}),module.exports={Stage,LANDS,LANDS_UP,ST_W,ST_H,ST_G};

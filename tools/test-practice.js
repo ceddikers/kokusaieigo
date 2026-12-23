@@ -22,8 +22,10 @@ ok('a big move gets likelier with every right answer, then starts again',()=>{co
 ok('small passives go off as often as they should',()=>{const s=P.fresh();assert.equal(P.passRoll(s,true,true,0),null);s.pass={echo:1,thunder:1,fire:1,dragon:3};const c={};for(let i=0;i<1e5;i++){const k=P.passRoll(s,false,false,r());c[k]=(c[k]||0)+1}assert(Math.abs(c.echo/1e5-.075)<.005);assert(Math.abs(c.thunder/1e5-.023)<.003);assert(!c.fire&&!c.dragon);assert.equal(P.passRoll(s,true,true,.99),'fire')});
 ok('losing to a boss means training until the button is pressed',()=>{const s=P.fresh(),A=()=>P.answer(s,{n:500,k:'je'},true,1,1);s.stage=10;assert(P.bossStage(s));P.knocked(s,true);assert.equal(s.stage,9);assert(s.grind);const gold=s.gold;for(let i=0;i<30;i++){A();P.won(s,'fox')}assert.equal(s.stage,9);assert(s.gold>gold);P.knocked(s);assert.equal(s.stage,9);const t=P.load(JSON.parse(JSON.stringify(s)));assert(t.grind);assert(P.retry(t));assert(!P.retry(t));assert.equal(t.stage,10);assert(!t.grind);assert(!P.won(t,'king',true).up);assert.equal(t.stage,10);P.answer(t,{n:500,k:'je'},true,1,1);assert(P.won(t,'king',true).up);assert.equal(t.stage,11);P.knocked(t);assert.equal(t.stage,11);t.stage=15;P.knocked(t);assert.equal(t.stage,14);assert.equal(P.load({stage:9}).grind,false)});
 ok('areas: 50 stages each, then round again; an area whose monsters are missing is skipped',()=>{
-  assert.deepEqual([1,50,51,100,101,150,151,201,301,350,351].map(n=>P.areaOf(n)),[1,1,2,2,3,3,4,5,7,7,1]);const early=k=>P.AREAS.slice(0,3).some(a=>a.kinds.includes(k)||a.bosses.includes(k));assert.deepEqual([1,51,101,151,201].map(n=>P.areaOf(n,early)),[1,2,3,1,2]);assert.deepEqual([0,1,2,3,4,5,6,7].map(w=>P.areaOf(1,undefined,w)),[1,4,5,6,7,2,3,1]);assert.deepEqual([1,51,301].map(n=>P.areaOf(n,undefined,1)),[4,5,3]);assert.equal(P.areaOf(1,early,1),1);const A2=new Set([...P.AREAS[1].kinds,...P.AREAS[1].bosses]);assert.deepEqual([1,51,101,151].map(n=>P.areaOf(n,k=>early(k)&&!A2.has(k))),[1,3,1,3]);
-  assert.deepEqual([10,20,50,60,100,110,150,160,350,360].map(n=>P.foe(n,0,0)),['king','yeti','dragon','rabbit','phoenix','walrus','whale','piano','winter','king']);assert.equal(P.foe(10,0,0,undefined,1),'piano');
+  assert.deepEqual([1,50,51,100,101,150,151,201,301,350,351,551,600,601].map(n=>P.areaOf(n)),[1,1,2,2,3,3,4,5,7,7,8,12,12,1]);const early=k=>P.AREAS.slice(0,3).some(a=>a.kinds.includes(k)||a.bosses.includes(k));assert.deepEqual([1,51,101,151,201].map(n=>P.areaOf(n,early)),[1,2,3,1,2]);assert.deepEqual([0,1,2,3,4,5,6,7,8,9,10,11,12].map(w=>P.areaOf(1,undefined,w)),[1,4,5,6,7,8,9,10,11,12,2,3,1]);assert.deepEqual([1,51,301,451].map(n=>P.areaOf(n,undefined,1)),[4,5,10,1]);assert.equal(P.areaOf(1,early,1),1);const A2=new Set([...P.AREAS[1].kinds,...P.AREAS[1].bosses]);assert.deepEqual([1,51,101,151].map(n=>P.areaOf(n,k=>early(k)&&!A2.has(k))),[1,3,3,3]);
+  // a student's own area is used as soon as it is there, even when others are still loading
+  const A12=[...P.AREAS[11].kinds,...P.AREAS[11].bosses];assert.equal(P.areaOf(60,k=>early(k)||A12.includes(k),8),12);
+  assert.deepEqual([10,20,50,60,100,110,150,160,350,360,600,610].map(n=>P.foe(n,0,0)),['king','yeti','dragon','rabbit','phoenix','walrus','whale','piano','winter','scarecrow','inkdragon','king']);assert.equal(P.foe(10,0,0,undefined,1),'piano');
   for(const[st,a]of[[51,1],[59,1],[61,1],[99,1],[11,0],[3,0],[101,2],[111,2]]){const seen=new Set();for(let k=0;k<5;k++)for(let t=0;t<9;t++)seen.add(P.foe(st,k,t));const kinds=P.AREAS[a].kinds;assert([...seen].every(x=>kinds.includes(x)));assert.equal(seen.size,(st-1)%50<10?3:6)}});
 ok('the daily quiz pays into practice once a day: more for a high score, more for days in a row',()=>{
   const s=P.fresh();s.stage=20;const g=P.monsterGold(20),a=P.quizReward(s,'2026-12-25',7,15,1);assert.equal(a.gold,g*7);assert.equal(s.gold,g*7);assert.equal(a.each,g);assert.equal(s.double,0);
@@ -35,21 +37,25 @@ ok('the daily quiz pays into practice once a day: more for a high score, more fo
 ok('pets help in the fight: every pet in the shop does something, dearer ones more, and it is never saved with the practice',()=>{
   const{UNLOCKS}=require('../js/unlocks.js'),pets=UNLOCKS.filter(u=>u.part==='pet'),size=k=>pets.find(u=>u.key===k).by[1];assert.deepEqual(Object.keys(P.PETS_DO).sort(),pets.map(u=>u.key).sort());
   const plain=Object.entries(P.PETS_DO).filter(([,d])=>Object.keys(d).length===1&&'atk gold xp luck boss'.split(' ').includes(Object.keys(d)[0]));for(const[k,d]of plain)for(const[k2,d2]of plain)if(Object.values(d)[0]<Object.values(d2)[0])assert(size(k)<size(k2),k+' '+k2);
-  const least=Math.min(...'baku tigercub ballelephant robocat starwhale jellyfishpet sunlion moonrabbit blacktortoise'.split(' ').map(size));assert(plain.every(([k])=>size(k)<least));
+  const least=Math.min(...'baku tigercub ballelephant robocat starwhale jellyfishpet sunlion moonrabbit blacktortoise bumblebee skygoldfish chefmouse gemmole papercrane'.split(' ').map(size));assert(plain.every(([k])=>size(k)<least));
   const mk=(pet,o={})=>P.wearPet(P.load({level:20,stage:20,up:{atk:10,word:4},...o}),pet),no=mk('none');
   assert.equal(P.attack(mk(undefined)),P.attack(no));assert.equal(P.attack(mk('constructor')),P.attack(no));assert(Math.abs(P.attack(mk('minirobo'))/P.attack(no)-1.15)<.01);assert(Math.abs(P.attack(mk('blacktortoise'))/P.attack(no)-1.25)<.01);
   const j=JSON.parse(JSON.stringify(mk('sunlion')));assert(!('pet'in j));assert.deepEqual(P.load(j),P.load(JSON.parse(JSON.stringify(no))));
   assert(P.bossLife(mk('babyyeti'))<P.bossLife(no));assert(Math.abs(P.lucky(mk('fawn'))-1.15)<1e-9);assert.equal(P.hitBy(mk('baku'),true),P.hitBy(no,true));assert.equal(P.hitBy(mk('baku'),true,true),Math.round(P.maxHp(no)*.2*.8));
   assert.equal(P.mult(10,mk('ballelephant')),3);assert.equal(P.mult(30,mk('ballelephant')),3);assert.equal(P.mult(10,no),2);assert.equal(P.critical(mk('sunlion'),.29),2);assert.equal(P.critical(mk('sunlion'),.31),1);assert.equal(P.critical(no,0),1);
   const c=mk('robocat');for(let i=0;i<5;i++)P.answer(c,{n:500,k:'je'},true,1,1);assert(P.ready(c,'frost'));const c2=mk('none');for(let i=0;i<5;i++)P.answer(c2,{n:500,k:'je'},true,1,1);assert(!P.ready(c2,'frost'));
-  const g=p=>P.won(mk(p),'king',true).gold,m=p=>P.won(mk(p),'fox',false).gold;assert.equal(g('moonrabbit'),2*g('none'));assert.equal(m('moonrabbit'),m('none'));assert(m('luckycat')>m('none'));
+  const g=p=>P.won(mk(p),'king',true).gold,m=p=>P.won(mk(p),'fox',false).gold;assert.equal(g('moonrabbit'),2*g('none'));assert.equal(m('moonrabbit'),m('none'));
+  // the five of areas 8 to 12
+  assert(Math.abs(P.attack(mk('papercrane'))/P.attack(no)-1.2)<.01);assert(P.bossLife(mk('papercrane'))<P.bossLife(no));assert(P.goldFor(mk('bumblebee'))>P.goldFor(no));assert(Math.abs(P.lucky(mk('skygoldfish'))-1.15)<1e-9);assert.equal(P.hitBy(mk('chefmouse'),true),Math.round(P.maxHp(no)*.2*.8));assert.equal(P.hitBy(mk('chefmouse'),false),Math.round(P.maxHp(no)*.08*.8));
+  {const d=mk('gemmole'),l=Array.from({length:20},()=>{d.stage=20;d.kills=0;return P.won(d,'fox',false).gold});assert(l.every((x,i)=>i%10===9?Math.abs(x/l[0]-4)<.05:x===l[0]),l.join())}
+ assert(m('luckycat')>m('none'));
   // the class boss: made even, so no pet is worth more than a few per cent of a hit
   const hit=s=>P.raidWord(s,20)*P.raidPower(s);for(const k in P.PETS_DO)for(const q of[0,5,10,20])assert(P.raidWord(mk(k),q)*P.raidPower(mk(k))/(P.raidWord(no,q)*P.raidPower(no))<1.2,k);assert(hit(mk('blacktortoise'))/hit(no)<1.07);assert.equal(P.raidSkill(no,'frost'),1)});
 ok('the shop sells a piece once, at a locked price that is the same at every stage',()=>{
   assert.deepEqual([10,30,50,100,500].map(n=>P.shopPrice(n)),[60,430,1100,3800,69000]);
   for(const st of[1,20,95]){const v=P.fresh();v.stage=st;v.gold=1e6;assert.equal(P.buyWear(v,'outfit:idol',50),1100)}
   // some worlds open only after a number of New Winters: no buying before, however much gold there is; owned things stay
-  {const{UNLOCKS,WORLDS,needWinter}=require('../js/unlocks.js');assert.deepEqual(WORLDS.filter(w=>w.winter).map(w=>[w.key,w.winter]),[['dream',1],['circus',1],['cyber',5],['ryugu',5],['moon',10],['guard',10]]);
+  {const{UNLOCKS,WORLDS,needWinter}=require('../js/unlocks.js');assert.deepEqual(WORLDS.filter(w=>w.winter).map(w=>[w.key,w.winter]),[['dream',1],['circus',1],['garden',2],['matsuri',3],['kitchen',4],['cyber',5],['ryugu',5],['mine',7],['ink',8],['moon',10],['guard',10]]);
     assert.equal(needWinter('cyber',4),5);assert.equal(needWinter('cyber',5),0);assert.equal(needWinter('cafe',0),0);assert.equal(needWinter(undefined,0),0);
     const v=P.fresh();v.gold=1e8;v.winter.n=4;assert.equal(P.buyWear(v,'hat:holohalo',820,5),0);assert.equal(v.gold,1e8);v.winter.n=5;assert.ok(P.buyWear(v,'hat:holohalo',820,5)>0)}
   const s=P.fresh();s.stage=20;s.gold=400;assert.equal(P.buyWear(s,'hat:santa',30),0);assert.deepEqual(s.own,[]);
@@ -129,9 +135,17 @@ ok('two devices never lose snow crystals or powers, nor count one twice',()=>{
   // practice days are the most of either
   const w=base(),v=base();w.stage=40;w.pdays=6;v.pdays=9;P.newWinter(w,T0);both(w,v,m=>{assert.equal(m.pdays,9);assert.equal(m.winter.n,1);assert.equal(m.winter.ice,P.iceFor(40));assert.equal(m.stage,1)});
   const many=P.fresh();for(let i=0;i<400;i++)P.visitWon(many,'piano',1,'d'+i);assert.equal(many.winter.ice,400);assert(Object.keys(many.winter.got).length<=200);same(P.merge(many,JSON.parse(JSON.stringify(many))),{ice:400,made:400})});
+ok('visitors from areas 8 to 12: 25 days show all 50 monsters and 25 bosses; the second boss comes after 40 right answers, and each pays its crystal once',()=>{
+  const kinds=new Set(),bosses=new Set(),on=d=>P.visitors(new Date(Date.parse('2026-12-24T00:00:00Z')+d*DAY).toISOString().slice(0,10));
+  for(let d=0;d<25;d++){const v=on(d);assert.equal(new Set(v.kinds).size,5);v.kinds.slice(2).forEach(k=>kinds.add(k));bosses.add(v.boss2)}
+  const L=P.AREAS.slice(7);assert.equal(L.length,5);assert(L.every(a=>a.kinds.length===10&&a.bosses.length===5&&a.kinds.every(k=>kinds.has(k))&&a.bosses.every(k=>bosses.has(k))));assert.equal(kinds.size,50);assert.equal(bosses.size,25);
+  const all=P.AREAS.flatMap(a=>[...a.kinds,...a.bosses]);assert.equal(new Set(all).size,all.length,'no key twice');
+  const s=P.fresh(),day='2026-12-24';s.pday={d:day,n:40};assert.equal(P.visitDue(s,day),day);s.visit=day;assert.equal(P.visitDue(s,day),day+'b');s.pday.n=39;assert.equal(P.visitDue(s,day),'');s.pday.n=60;
+  P.visitWon(s,'piano',1,day);P.visitWon(s,'bonsai',1,day+'b');P.visitWon(s,'bonsai',1,day+'b');assert.equal(s.winter.ice,2);s.visit=day+'b';assert.equal(P.visitDue(s,day),'');
+  const other=P.load(JSON.parse(JSON.stringify(s)));other.visit=day;assert.equal(P.merge(s,other).visit,day+'b');assert.equal(P.merge(other,s).visit,day+'b');s.pday={d:'2026-12-25',n:15};assert.equal(P.visitDue(s,'2026-12-25'),'2026-12-25')});
 ok('visitors: 20 days show all 40 new monsters and all 20 new bosses; the boss comes once a day after 15 right answers',()=>{
-  const kinds=new Set(),bosses=new Set();for(let d=0;d<20;d++){const v=P.visitors(new Date(Date.parse('2026-12-22T00:00:00Z')+d*DAY).toISOString().slice(0,10));v.kinds.forEach(k=>kinds.add(k));bosses.add(v.boss)}
-  assert.equal(kinds.size,40);assert.equal(bosses.size,20);const L=P.AREAS.slice(3);assert(L.every(a=>a.kinds.length===10&&a.bosses.length===5&&a.kinds.every(k=>kinds.has(k))&&a.bosses.every(k=>bosses.has(k))));
+  const kinds=new Set(),bosses=new Set();for(let d=0;d<20;d++){const v=P.visitors(new Date(Date.parse('2026-12-22T00:00:00Z')+d*DAY).toISOString().slice(0,10));v.kinds.slice(0,2).forEach(k=>kinds.add(k));bosses.add(v.boss)}
+  assert.equal(kinds.size,40);assert.equal(bosses.size,20);const L=P.AREAS.slice(3,7);assert(L.every(a=>a.kinds.length===10&&a.bosses.length===5&&a.kinds.every(k=>kinds.has(k))&&a.bosses.every(k=>bosses.has(k))));
   const s=P.fresh(),day='2026-12-24';P.questDay(s,day,'1101',true);for(let i=0;i<14;i++)P.answer(s,{n:401,k:'ej'},true,1,T0);assert(!P.visitDue(s,day));P.answer(s,{n:401,k:'ej'},true,1,T0);assert(P.visitDue(s,day));
   s.stage=10;assert(!P.visitDue(s,day));s.stage=5;const w=P.visitWon(s,'piano');assert(w.gold>0);assert.equal(s.stage,5);assert.equal(s.winter.ice,1);assert.equal(s.beat.piano,1);s.visit=day;assert(!P.visitDue(s,day))});
 ok('class boss: 10 million health, then twice as much each time; damage runs over into the next one',()=>{
@@ -178,11 +192,11 @@ ok('a quest for word stars becomes another one when no stars are left to earn',(
   const s=know(P.fresh(),words);s.quest={day:'d',list:[['quiz',1,1],['stars',2,0],['right',3,0]],chest:0};assert(P.questFix(s,words));assert(!s.quest.list.some(x=>x[0]==='stars'));assert.equal(new Set(s.quest.list.map(x=>x[0])).size,3);assert(!P.questFix(s,words));
   const t=P.fresh();t.quest={day:'d',list:[['stars',0,0]],chest:0};assert(!P.questFix(t,words))});
 ok('big numbers are short and never more than there is',()=>{assert.deepEqual([0,9999,12345,98765,148855,999999,1234567,817026e6,1e15].map(P.short),['0','9999','12.3k','98.7k','148k','999k','1.2m','817b','1q'])});
-ok('every monster of areas 4 to 7 and every class boss is drawn, named in both languages, and loaded by js/later.js',()=>{
+ok('every monster of areas 4 to 12 and every class boss is drawn, named in both languages, and loaded by js/later.js',()=>{
   for(const f of['hero-art','monster-art','more-monsters','boss-art','bosses','fight-art','raid-stage'])Object.assign(globalThis,require('../js/'+f+'.js'));
   const later=new Function('document','addEventListener','setTimeout',fs.readFileSync(path.join(__dirname,'../js/later.js'),'utf8')+';return LATER')({readyState:'complete'},()=>{},()=>{}),text=new Function(fs.readFileSync(path.join(__dirname,'../js/i18n.js'),'utf8')+';return TEXT')(),missing=[],names=new Set();
   const look=(dir,k,list)=>{const f=dir+'/'+k;if(!later.includes(f))missing.push(f+' not loaded');if(!fs.existsSync(path.join(__dirname,'../js/'+f+'.js')))return void missing.push(f+' not drawn');require('../js/'+f+'.js');if(!list)return;
     const M=list()[k],m=M&&M.moves,name=text['mon_'+k];if(!m||!['arrive','idle','hurt','escape'].every(x=>m[x]&&m[x].length))missing.push(f+' moves');if(!name||!name[0]||!name[1])missing.push(f+' name');else if(names.has(name[0]))missing.push(f+' name twice');else names.add(name[0])};
   P.AREAS.slice(3).forEach((a,i)=>{look('area'+(i+4),'land');for(const k of a.kinds.concat(a.bosses))look('area'+(i+4),k,()=>MONSTERS)});for(const k of P.RAID.bosses)look('raid',k,()=>RAIDS);
-  assert.deepEqual(missing,[]);assert.equal(names.size,65)});
+  assert.deepEqual(missing,[]);assert.equal(names.size,140)});
 console.log(n+' practice checks passed');for(const[m,g]of[[20,.8],[10,.6]]){const l=play(20,m,g);console.log(`${m} minutes a day, ${g*100}% right:`);[0,2,6,13,19].forEach(i=>console.log('  '+l[i]))}

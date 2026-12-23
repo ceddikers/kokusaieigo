@@ -685,3 +685,25 @@ Why: the top first-years had 160,000 to 700,000 gold saved and little left to bu
 - Balance: `run(save,{pet})` in tools/dps.js. In practice the dear ones give about 14 to 25% more damage, or 5 to 25 points more boss wins.
 - A new pet needs a line in `PETS_DO`; tools/test-practice.js says so if it is missing.
 - Also fixed: in the class boss the Snow fort's "Blocked!" threw an error and never showed (`banner` had no colours).
+
+## Areas 8 to 12 and five more shop worlds (published 2026-12-23)
+The user asked for the next five areas with all-new enemies, bosses and shop items. Who everybody is: tools/AREAS-8-12.md.
+- **Areas** (js/area8 to js/area12, 10 enemies and 5 bosses each): the glass garden, the winter night festival, the giant's kitchen, the ember mine,
+  the world of paper and ink. Stages 351 to 600, then area 1 again. `AREAS` and `ROAD` in js/practice-core.js: each New Winter starts one area further on
+  (1, 4, 5 ... 12, 2, 3). An area that is not fully loaded is skipped (`have` in practice.js).
+- **Visitors**: few students climb to stage 351, so the new monsters also come by themselves: three more each day (all 50 in 25 days, counted from
+  2026-12-24), and a second visiting boss after 40 right answers that day, worth one more ice crystal. `visitDue` gives the date, or the date and "b"
+  for the second one; `save.visit` keeps the last one met.
+- **Shop worlds** (`WORLDS`, `HOME_WORLDS`; art in js/wear, js/pets and js/room, set-KEY.js): glass garden (New Winter 2), festival night (3), giant's
+  kitchen (4), ember mine (7), paper and ink (8). Six pieces to wear and nine room things each.
+- **Pets**: bumblebee gold and EXP 15%, sky goldfish attack and luck 15%, chef mouse takes 20% less damage, gem mole four times the gold from every
+  tenth monster, paper crane attack and boss damage 20%.
+- **Tall screens**: scenery with a roof goes on above the scene with `LANDS_UP[N]` in its land.js; see it with `node tools/tall.js OUT.png N KEY`.
+- Needs nothing in the Sheet.
+- **Loading**: the area a student is in loads first (js/later.js), and `areaOf` uses it as soon as it is there, even while the others still load.
+- js/draw-help.js finds the files of areas with two digits too; before, the first monster of area 10 would have switched the drawing helper off.
+- Speed next to the monsters already live (best of 4 rounds, 12/23): enemies 1.6 ms against 1.4, bosses 3.6 against 4.0. check-art.js reports "slow to draw"
+  wrongly when the computer is busy.
+- Nothing in the kitchen looks like a real army: the rice cooker is band blue with a rice ball on his cap and a smile on his flag.
+- Not run, because Playwright is not installed here: audit.js, check-still.js, check-still-fight.js, check-home.js, check-words.js.
+- Effects on clothes stay small: the magma and ink wings glow quietly and let only a drop or two fall.
