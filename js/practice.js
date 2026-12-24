@@ -22,6 +22,8 @@ const Practice=(()=>{
   }
   // older words and golden words: only once every word practice asks now is mastered (after the last quiz, always). See PracticeCore
   const canOld=()=>!P.focus&&(P.always||(P.older.length>0||P.whole)&&R.allMastered(P.s,P.pool)),oldOn=()=>!!P.s.old&&canOld();
+  // until then their button shows how far there is to go: words mastered out of the words practice asks now. A tap explains it again (TOURS.golden)
+  const locked=()=>!P.focus&&!P.raid&&!canOld()&&(P.older.length>0||P.whole),known=()=>P.pool.filter(w=>R.stars(P.s,w.n)>=3).length;
   const save=()=>Store.set('prac.'+P.num,P.s);
   const progress=()=>({quizzes:P.quizzes==null?P.s.pdays||0:P.quizzes,words:R.mastered(P.s),stage:Math.max(P.s.top,P.s.stage),beat:P.s.beat});
   // runs a change and announces any gear it earned
@@ -128,7 +130,7 @@ const Practice=(()=>{
     // practising only the words got wrong: a label that says so, and goes back to all the words when tapped
     const focus=P.focus&&all?button('focus',[el('span','',t('focusN',{n:P.focus})),el('b','','✕')],all):null;if(focus){focus.setAttribute('aria-label',t('focusN',{n:P.focus})+'. '+t('allWords'));focus.title=t('allWords')}
     // older words on or off. It shows only once every word of now is mastered; the first press goes through Mochi's warning
-    const oldChip=raid||P.focus?null:button('focus old',[icon('star'),el('span','')],()=>{if(!s.old&&ui.older&&ui.older())return;s.old=s.old?0:1;save();Sound.play('tick');P.news.push([P.whole?s.old?'goldOn':'goldOff':s.old?'oldOn':'oldOff',{}]);side()});if(oldChip)oldChip.hidden=true;
+    const oldChip=raid||P.focus?null:button('focus old',[icon('star'),el('span','')],()=>{if(!canOld()){if(ui.golden)ui.golden();return}if(!s.old&&ui.older&&ui.older())return;s.old=s.old?0:1;save();Sound.play('tick');P.news.push([P.whole?s.old?'goldOn':'goldOff':s.old?'oldOn':'oldOff',{}]);side()});if(oldChip)oldChip.hidden=true;
     // a long name shrinks to the room between the stage number and the edge
     let namedAs='';const wide=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()};
     function fitName(){const k=[foeName.textContent,stage.textContent,innerWidth,innerHeight].join();if(k===namedAs||!foeName.textContent)return;foeName.style.fontSize='';const w=wide(foeName).width,h=foeName.parentNode.getBoundingClientRect();if(!w)return;namedAs=k;const room=h.right-Math.max(h.left-12,wide(stage).right+6);if(w>room)foeName.style.fontSize=Math.max(.6,Math.floor(room/w*100)/100)+'em'}
@@ -182,7 +184,7 @@ const Practice=(()=>{
         b.setAttribute('aria-label',t(l?'lvUp':'learn')+': '+A.name[lang]+', '+t('price',{n:short(c)}));put(lv,l?t('level',{n:l}):'');put(now,gain(A,l))}}
       put(purse.lastChild,short(s.gold)+(s.double>0?' ×2':''));put(level,t('level',{n:s.level}));size(xp.fill,s.xp/R.need(s.level));
       const c=R.bigTotal(s);luck.hidden=!c;if(c!==odd){put(luck.lastChild,odds(c));luck.setAttribute('aria-label',t('bigMoves')+' '+odds(c));if(odd&&c>odd&&!still){luck.classList.remove('up');void luck.offsetWidth;luck.classList.add('up')}odd=c}
-      const boss=bossNow();put(stage,t('stage',{n:s.stage})+'\n'+(s.grind?t('training'):boss?t('boss'):s.kills+'/'+R.perStage(s)));again.hidden=!s.grind;if(oldChip){oldChip.hidden=!canOld();oldChip.classList.toggle('on',!!s.old);put(oldChip.lastChild,t(P.whole?s.old?'goldIsOn':'goldIsOff':s.old?'oldIsOn':'oldIsOff'))}arena.classList.toggle('boss',!raid&&boss);
+      const boss=bossNow();put(stage,t('stage',{n:s.stage})+'\n'+(s.grind?t('training'):boss?t('boss'):s.kills+'/'+R.perStage(s)));again.hidden=!s.grind;if(oldChip){const lock=locked();oldChip.hidden=!lock&&!canOld();oldChip.classList.toggle('on',!lock&&!!s.old);put(oldChip.lastChild,lock?t('goldLock',{n:known(),m:P.pool.length}):t(P.whole?s.old?'goldIsOn':'goldIsOff':s.old?'oldIsOn':'oldIsOff'))}arena.classList.toggle('boss',!raid&&boss);
       put(streak,P.streak>1?t('streak',{n:P.streak})+' ×'+R.mult(P.streak,raid?null:s).toFixed(1):'');streak.classList.toggle('on',P.streak>1);
     }
 
@@ -309,5 +311,5 @@ const Practice=(()=>{
     paint();
     return el('div','practice'+(keys.firstChild?' keyed':''),arena,ask,skills,shop,keys,shelf,box,opener,button('exit',t('exit'),leave));
   }
-  return{open,view,digits,reset(){P=null},peek:()=>P,canOld:()=>!!P&&canOld()};
+  return{open,view,digits,reset(){P=null},peek:()=>P,canOld:()=>!!P&&canOld(),locked:()=>!!P&&locked()};
 })();

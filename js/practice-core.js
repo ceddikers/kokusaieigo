@@ -83,13 +83,19 @@ const PracticeCore=(()=>{
   const BOLT=10,STAR=30,CRIT=2; // what the Thunder tiger cub's lightning and the Star whale's sword are worth, in right answers; and a critical hit
   const healOf=s=>.04*(petHas(s,'heal')||1),critical=(s,r)=>r<petHas(s,'crit')?CRIT:1; // healOf: the share of the health a right answer gives back
   const skillNeed=(s,k)=>SKILLS[k].need-petHas(s,'skill');
-  const attack=s=>Math.round((5+(s.level-1)*.8)*Math.pow(1.14,s.up.atk)*(1+GOLDEN_GAIN*golden(s))*(1+perk(s,'atk'))*(1+petHas(s,'atk'))*10)/10;
+  // ---- what the class castle gives (12/24): each step makes everybody in the class a little stronger in practice, also who gave nothing. A step says
+  // what a bonus grows to, not what is added. s.castle, the step, is set by the page (wearCastle) and never saved, like the pet. In the class boss raid
+  // it is 0, so that a rich castle never decides who wins. All ten: about 1.5 stages further (15 to 19% more damage), a little more with the gold and EXP.
+  const CASTLE_DO=[[],[['gold',.03]],[['xp',.05]],[['atk',.03]],[['gold',.06]],[['atk',.06]],[['gold',.10]],[['boss',.05]],[['atk',.10]],[['luck',.10]],[['atk',.15],['gold',.15],['boss',.10]]];
+  const castleNew=n=>CASTLE_DO[n]||[],castleGives=n=>Object.fromEntries(CASTLE_DO.slice(0,Math.max(0,n)+1).flat());
+  const wearCastle=(s,n)=>{Object.defineProperty(s,'castle',{value:n>0?Math.min(CASTLE_DO.length-1,Math.floor(n)):0,writable:true,enumerable:false,configurable:true});return s},castleHas=(s,k)=>s.castle>0&&castleGives(s.castle)[k]||0;
+  const attack=s=>Math.round((5+(s.level-1)*.8)*Math.pow(1.14,s.up.atk)*(1+GOLDEN_GAIN*golden(s))*(1+perk(s,'atk'))*(1+petHas(s,'atk'))*(1+castleHas(s,'atk'))*10)/10;
   const maxHp=s=>100+(s.level-1)*3;
   // a monster's hit takes a share of your health, so health needs no upgrade; a boss hits harder
   const MON_SHARE=.08,BOSS_SHARE=.2,hitBy=(s,boss,miss)=>Math.round(maxHp(s)*(boss?BOSS_SHARE:MON_SHARE)*(miss&&petHas(s,'soft')||1)*(petHas(s,'tough')||1)); // miss: it strikes because of a wrong answer
   // attack speed: steps (1/20 s) between free hits, from 28 down to 10 at the top level
   const SPD_MAX=20,swing=s=>Math.round(28-.9*Math.min(s.up.spd||0,SPD_MAX));
-  const goldFor=s=>Math.ceil(monsterGold(s.stage)*(1+.15*s.up.gold)*(1+perk(s,'gold')+petHas(s,'gold'))*(s.double>0?2:1));
+  const goldFor=s=>Math.ceil(monsterGold(s.stage)*(1+.15*s.up.gold)*(1+perk(s,'gold')+petHas(s,'gold'))*(1+castleHas(s,'gold'))*(s.double>0?2:1));
   const PRICE={atk:[20,1.34],spd:[30,1.4],gold:[30,1.42],word:[40,1.4]}; // each upgrade: first price, and how much more each level costs
   const cost=(s,k)=>k==='spd'&&s.up.spd>=SPD_MAX?Infinity:Math.round(PRICE[k][0]*Math.pow(PRICE[k][1],s.up[k]||0));
   const mult=(streak,s)=>1+Math.min(streak*(s&&petHas(s,'streak')||1),20)*.1; // the Balancing elephant's grows twice as fast
@@ -105,7 +111,7 @@ const PracticeCore=(()=>{
   const passCost=(s,k)=>Math.round(PS[k].price*Math.pow(PS[k].grow,s.pass[k]||0));
   function buyPass(s,k){const c=passCost(s,k);if(!(s.gold>=c))return false;s.gold-=c;s.pass[k]=(s.pass[k]||0)+1;questAdd(s,'buy');return true}
   // a big move has a small chance on every hit. Each right answer raises it (s.heat counts them) until the move goes off, then it starts again.
-  const bigOwned=s=>Object.keys(PS).filter(k=>PS[k].big&&s.pass[k]),lucky=s=>(1+perk(s,'luck'))*(1+petHas(s,'luck')),bigChance=(s,k)=>(PS[k].base+PS[k].step*(s.heat[k]||0))*lucky(s),bigTotal=s=>bigOwned(s).reduce((a,k)=>a+bigChance(s,k),0);
+  const bigOwned=s=>Object.keys(PS).filter(k=>PS[k].big&&s.pass[k]),lucky=s=>(1+perk(s,'luck'))*(1+petHas(s,'luck'))*(1+castleHas(s,'luck')),bigChance=(s,k)=>(PS[k].base+PS[k].step*(s.heat[k]||0))*lucky(s),bigTotal=s=>bigOwned(s).reduce((a,k)=>a+bigChance(s,k),0);
   function bigRoll(s,r){for(const k of bigOwned(s)){r-=bigChance(s,k);if(r<0){s.heat[k]=0;return k}}return null}
   // what one hit sets off, or null. word = a right answer, fifth = the 5th in a row (the fireworks), r = random 0-1
   function passRoll(s,word,fifth,r){if(fifth&&s.pass.fire)return'fire';for(const k in PS){const l=s.pass[k];if(!l||!PS[k].chance)continue;r-=PS[k].chance(l)*(word?BOOST:1)*lucky(s);if(r<0)return k}return null}
@@ -161,7 +167,7 @@ const PracticeCore=(()=>{
   function buyPerk(s,k){const c=perkCost(s,k);if(!(s.winter.ice>=c))return false;s.winter.ice-=c;s.winter.perk[k]=perkLv(s,k)+1;return true}
   function newWinter(s,at){const ice=iceFor(s.stage);if(!ice)return 0;const f=fresh();s.top=Math.max(s.top,s.stage);for(const k of RESET)s[k]=f[k];
     s.winter.n++;earnIce(s,'w'+s.winter.n,ice);s.at=at;return ice}
-  const skillAt=(s,k)=>perkLv(s,'skills')?1:SKILLS[k].level,perStage=s=>PER_STAGE-perk(s,'quick'),bossLife=s=>Math.round(bossHp(s.stage)/(1+perk(s,'boss')+petHas(s,'boss')));
+  const skillAt=(s,k)=>perkLv(s,'skills')?1:SKILLS[k].level,perStage=s=>PER_STAGE-perk(s,'quick'),bossLife=s=>Math.round(bossHp(s.stage)/(1+perk(s,'boss')+petHas(s,'boss'))/(1+castleHas(s,'boss')));
 
   // ---- the class boss: one giant boss for each class. Everybody's damage comes off the same health, and each one that falls is followed by
   // one with twice as much, without end (last: only so that counting always stops; no class can get there). The Sheet adds the damage up (sheet/Code.gs, raidLog); which boss it is and how much is left follow from the total.
@@ -226,7 +232,7 @@ const PracticeCore=(()=>{
     const out={levels:0,skills:[]},had=stars(s,q.n);learn(s,q.n,ok,at);if(q.check){out.check=check(s,q.n,ok,at);if(ok)s.gold+=out.gold=Math.round(monsterGold(s.stage)*(out.check>=GOLD_DAYS.length?10:2))}s.asked=(s.asked||0)+1;
     questAdd(s,'answer');if(stars(s,q.n)>had)questAdd(s,'stars');questAdd(s,'streak',streak,true);
     if(!ok)return out;questAdd(s,'right');practiceDay(s);
-    s.right++;s.guard=Math.min(99,s.guard+1);for(const k of bigOwned(s))s.heat[k]=(s.heat[k]||0)+1;s.fed=true;s.best=Math.max(s.best,streak);s.xp=Math.round((s.xp+(q.k==='type'?2:1)*(1+perk(s,'xp')+petHas(s,'xp')))*10)/10;
+    s.right++;s.guard=Math.min(99,s.guard+1);for(const k of bigOwned(s))s.heat[k]=(s.heat[k]||0)+1;s.fed=true;s.best=Math.max(s.best,streak);s.xp=Math.round((s.xp+(q.k==='type'?2:1)*(1+perk(s,'xp')+petHas(s,'xp'))*(1+castleHas(s,'xp')))*10)/10;
     for(const k in SKILLS)if(s.level>=skillAt(s,k))s.charge[k]=Math.min(skillNeed(s,k),s.charge[k]+1);
     while(s.xp>=need(s.level)){s.xp-=need(s.level);s.level++;out.levels++;for(const k in SKILLS)if(skillAt(s,k)===s.level){out.skills.push(k);s.charge[k]=skillNeed(s,k)}}
     return out;
@@ -277,7 +283,7 @@ const PracticeCore=(()=>{
   const evoCode=(s,look)=>EVO.parts.map(p=>{const l=evoShown(s,p+':'+look[p]);return l?p[0]+l:''}).join('');
 
   // ---- the class treasure: a class puts gold together for something that grows in the village square (js/treasure.js). s.gift: all this student
-  // has ever given. The Sheet adds a class up (giftLog in sheet/Code.gs). It gives nothing for the fights, and every class builds for itself.
+  // has ever given. The Sheet adds a class up (giftLog in sheet/Code.gs). What each step gives the class: CASTLE_DO. Every class builds for itself.
   // The gold a monster drops grows with every stage, so from step 5 on each step costs several times the one before: in the simulation two very keen
   // students finish it near the end of the vacation, and a class of 20-minute players gets to about step 6.
   const GIFT={steps:[1e4,5e4,15e4,4e5,2e7,2e8,1e9,5e9,2e10,5e10]};
@@ -341,6 +347,6 @@ const PracticeCore=(()=>{
   const questPay=(s,k)=>Math.round(monsterGold(s.stage)*(k==='chest'?CHEST:QUESTS[k].pay));
   // big numbers in few letters, never more than there is: 9999, 12.3k, 148k, 1.2m, then b (thousand million), t, q and s
   const short=n=>{if(n<1e4)return String(Math.round(n));let i=0;while(n>=1e3&&i<6){n/=1e3;i++}return(n<100?Math.floor(n*10+1e-6)/10:Math.floor(n))+' kmbtqs'[i]};
-  const api={PETS_DO,wearPet,petHas,BOLT,STAR,RAID_BOLT,RAID_STAR,even,healOf,critical,skillNeed,raidWord,raidSkill,EVO,evoLevel,evoShown,evoPrice,buyEvo,showEvo,evoCode,GIFT,giftAt,giftAmounts,give,short,GOLD_DAYS,GOLDEN_GAIN,dayOf,checks,isGolden,golden,checkDay,checkDue,allMastered,pickOld,WINTER_FROM,iceFor,nextIce,PERKS,perkLv,perk,perkFull,perkCost,buyPerk,newWinter,skillAt,perStage,bossLife,lucky,ROAD,VISIT_RIGHT,VISIT_MORE,VISIT_ICE,VISIT_SHARE,visitors,visitDue,visitHp,visitWon,RAID,PRIZE,raidHp,raidFrom,raidAt,raidSplit,raidPower,raidCrew,raidBig,raidPay,raidSum,raidAdd,raidDay,raidBegin,raidAttack,raidWait,raidSlam,raidClass,raidChart,raidShare,raidDue,raidTake,FINAL,raidFinal,raidFinish,questFix,DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,STAR_AT,stars,rights,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
+  const api={PETS_DO,wearPet,petHas,CASTLE_DO,castleNew,castleGives,wearCastle,castleHas,BOLT,STAR,RAID_BOLT,RAID_STAR,even,healOf,critical,skillNeed,raidWord,raidSkill,EVO,evoLevel,evoShown,evoPrice,buyEvo,showEvo,evoCode,GIFT,giftAt,giftAmounts,give,short,GOLD_DAYS,GOLDEN_GAIN,dayOf,checks,isGolden,golden,checkDay,checkDue,allMastered,pickOld,WINTER_FROM,iceFor,nextIce,PERKS,perkLv,perk,perkFull,perkCost,buyPerk,newWinter,skillAt,perStage,bossLife,lucky,ROAD,VISIT_RIGHT,VISIT_MORE,VISIT_ICE,VISIT_SHARE,visitors,visitDue,visitHp,visitWon,RAID,PRIZE,raidHp,raidFrom,raidAt,raidSplit,raidPower,raidCrew,raidBig,raidPay,raidSum,raidAdd,raidDay,raidBegin,raidAttack,raidWait,raidSlam,raidClass,raidChart,raidShare,raidDue,raidTake,FINAL,raidFinal,raidFinish,questFix,DAY_RIGHT,QUESTS,CHEST,questDay,questAdd,questPay,PRICE,hitBy,MON_SHARE,BOSS_SHARE,SPD_MAX,swing,CLOCK_PAY,QUIZ_PAY,quizPay,quizReward,shopPrice,buyWear,AREA_LEN,AREAS,areaOf,foe,merge,HELP,helpCost,helpFull,buyHelp,seconds,frozen,guarded,useGuard,BOSS_EVERY,BOSS_WAIT,bossStage,bossHp,bossHit,bossGold,retry,BOOST,passCost,buyPass,bigOwned,bigChance,bigTotal,bigRoll,passRoll,PER_STAGE,SKILLS,TIME,fresh,load,monsterHp,monsterGold,monsterHit,attack,maxHp,goldFor,cost,mult,need,answerX,wordHit,plainHit,frostHit,blizzardHit,FORT,buy,STAR_AT,stars,rights,mastered,learn,answer,ready,won,knocked,clash,meaning,brief,wrong,pick,question};return api;
 })();
 if(typeof module!=='undefined')module.exports=PracticeCore;

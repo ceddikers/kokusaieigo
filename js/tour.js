@@ -189,9 +189,10 @@ const TOURS={
   castle:[
     {beside:2,at:'.castle .cs-scene',say:['This is your class’s castle! Everyone in your class builds it together. It grows in 10 steps, and you can see it in the village too.','これはきみのクラスの城！クラスのみんなでいっしょに作るよ。10段階で大きくなって、村からも見えるよ。']},
     {at:'.castle .cs-bar',say:['This bar shows how close the next step is. Gold from everyone in your class fills it.','次の段階まであとどのくらいか、ここでわかるよ。クラスみんなのゴールドでたまっていくよ。']},
+    {at:'.castle .cs-gives',say:['Each step makes everyone in your class stronger in Practice, even if you gave no gold. Tap here to see what all 10 steps give.','お城が大きくなるたびに、れんしゅうでクラス全員が強くなるよ。ゴールドをおくっていなくてもだいじょうぶ。ここをタップすると、10段階のボーナスが全部見られるよ。']},
     {at:'.castle .cs-who',say:['Tap here to see who in your class has given gold, and how much. The most is at the top.','ここをタップすると、クラスのだれがどのくらいゴールドをおくったか、多い順に見られるよ。']},
     {when:()=>!document.querySelector('.castle.full'),at:'.castle .cs-amounts',say:['To help, choose how much gold to give, then tap the button below. A little is fine, and you don’t have to give.','手伝うときは、おくるゴールドをえらんで、下のボタンをタップ。少しでもだいじょうぶ。おくらなくてもいいよ。']},
-    {when:()=>!document.querySelector('.castle.full'),at:'.castle .cs-give',say:['Be careful: gold you give does not come back! The castle does not help in fights. It is something for your class to be proud of.','気をつけてね。おくったゴールドはもどらないよ！城はバトルの助けにはならないけど、クラスみんなのじまんになるよ。']},
+    {when:()=>!document.querySelector('.castle.full'),at:'.castle .cs-give',say:['Be careful: gold you give does not come back! But the castle stays, and so do its bonuses for your class.','気をつけてね。おくったゴールドはもどらないよ！でも、お城とクラスのボーナスはずっとのこるよ。']},
   ],
   // the first practice fight, then the passives list (the tour opens it, and closes it again at the end)
   practice:[
@@ -244,6 +245,10 @@ TOURS.practice.enter=s=>{const sh=document.querySelector('.practice .shelf');if(
     ...TOURS.practice.slice(1)];
   TOURS.practice2.enter=TOURS.practice.enter;
 }
+// golden words while they are still locked. all: practice asks every word (second-years), so there is no next quiz to speak of
+TOURS.golden=all=>[
+  {at:'.practice .arena',say:['Have you heard about golden words? Each golden word gives attack +1%, for good.','「金の単語」って知ってる？金の単語1つにつき、攻撃がずっと+1%になるよ。']},
+  {at:'.practice .focus.old',later:1,say:all?['First, master all of your words. This shows how many you have mastered so far. Get them all, and golden words open!','まずは、きみの単語を全部覚えよう。ここに、今までに覚えた数が出るよ。全部覚えたら、金の単語が始まる！']:['First, master every word for the next quiz. This shows how many you have mastered so far. Get them all, and golden words open!','まずは、次のクイズの単語を全部覚えよう。ここに、今までに覚えた数が出るよ。全部覚えたら、金の単語が始まる！']}];
 // every word practice asks now is mastered: older words can be turned on, and mastered words can turn golden. kind: 'now' (a first-year
 // during the quiz days), 'after' (the quizzes are over: practice asks every word already) or 'second'. fn(yes): what the student chose
 TOURS.older=(kind,fn)=>{

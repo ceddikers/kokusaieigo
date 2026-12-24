@@ -69,8 +69,12 @@
   // older words: the first time every word of now is mastered, Mochi explains them, says they are not on the daily quizzes, and asks.
   // Returns true when the tour has started; after that the button in the fight turns them on and off
   function olderTour(){
-    const P=Practice.peek(),seen=Store.get(tk(num))||{};if(!P||P.raid||P.num!==num||last!==practice||seen.older||teacher()||Tour.active()||!Practice.canOld())return false;
+    const P=Practice.peek(),seen=Store.get(tk(num))||{};if(!P||P.raid||P.num!==num||last!==practice||teacher()||Tour.active())return false;
+    if(Practice.locked()&&!seen.golden)return goldenTour();
+    if(seen.older||!Practice.canOld())return false;
     Store.set(tk(num),{...seen,older:1});Tour.run(TOURS.older(second()?'second':P.whole?'after':'now',yes=>{const v=Practice.peek();if(!v||v.num!==num)return;v.s.old=yes?1:0;Store.set('prac.'+num,v.s);if(yes)v.news.push([v.whole?'goldOn':'oldOn',{}])}),{...tourLang(num),ask:false});return true}
+  // golden words while they are still locked: what they are, and that every word of now has to be mastered first. Once, and when their button is tapped
+  function goldenTour(){if(teacher()||Tour.active())return false;Store.set(tk(num),{...(Store.get(tk(num))||{}),golden:1});Tour.run(TOURS.golden(second()||Practice.peek().whole),{...tourLang(num),ask:false});return true}
   // the square's tour: once, the first time a student walks into a room (the square has no header, so no ? there)
   function squareTour(n){
     const seen=Store.get(tk(n))||{};if(seen.square||teacher())return;
@@ -438,7 +442,11 @@
   // only: a list of word numbers to practise instead of the next quiz's words (the words a student got wrong)
   // raid: the class boss instead of monsters
   const practise=(only,raid)=>{const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return show(home);const[a,b]=rangeOf(num,date),mine=Array.isArray(only)&&only.length?new Set(only):null;
-    Practice.open(num,myLook(),second()?null:progress().quizzes,mine?WORDS.filter(w=>mine.has(w.n)):WORDS.filter(w=>w.n>=a&&w.n<=b),mine?mine.size:0,{older:second()?[]:WORDS.filter(w=>w.n>=C.RANGES[0][0]&&w.n<a),whole:second()||a===C.RANGES[0][0]&&b===C.RANGES[C.RANGES.length-1][1],always:!second()&&a===C.RANGES[0][0]&&b===C.RANGES[C.RANGES.length-1][1],raid:raid===true&&raidOpen(),cls:raidClass()});questFor(Practice.peek().s,date);show(practice)};
+    Practice.open(num,myLook(),second()?null:progress().quizzes,mine?WORDS.filter(w=>mine.has(w.n)):WORDS.filter(w=>w.n>=a&&w.n<=b),mine?mine.size:0,{older:second()?[]:WORDS.filter(w=>w.n>=C.RANGES[0][0]&&w.n<a),whole:second()||a===C.RANGES[0][0]&&b===C.RANGES[C.RANGES.length-1][1],always:!second()&&a===C.RANGES[0][0]&&b===C.RANGES[C.RANGES.length-1][1],raid:raid===true&&raidOpen(),cls:raidClass()});questFor(Practice.peek().s,date);
+    // the class castle's bonus: on in practice, never in the raid. A new step is announced once
+    const me=num,castled=()=>{const v=Practice.peek();if(!v||v.num!==me||num!==me)return;const q=!v.raid&&isPupil()&&Castle.state(me,v.s,me.slice(0,2)),n=q?q.n:0,told=Store.get('castleTold.'+me)||0;PracticeCore.wearCastle(v.s,n);
+      if(n>told){Store.set('castleTold.'+me,n);const l=told?PracticeCore.castleNew(n):Object.entries(PracticeCore.castleGives(n));v.news.push(l.length>3?['castleHelpsAll',{n:l.length}]:['castleHelps',{x:[0,1].map(L=>Castle.says(l,L))}])}};castled();
+    Castle.get(me,6e5).then(r=>r&&castled());show(practice)};
   // ---- the village square: meeting others live through Firebase (js/live.js). Its files load the first time it is opened.
   // Only the nickname, look, mastered words and stage go out, never the student number. Gold is practice gold; nickname and room
   // are kept in the practice save (sq), so they follow the student to other devices.
@@ -480,7 +488,7 @@
       done:r=>{Square.open(box,{me:me(),people:[],lang,room:r,home:room,live:Live.cloud(at()+ROOMS[r].key),words:pool,castle:{now:()=>castleSeen,open:done=>castleOpen(()=>{seeCastle();done()},hill())},leave:rooms});seeCastle();Castle.get(n).then(seeCastle);squareTour(n)}});
     document.body.append(box);root.hidden=true;pick();
   }
-  const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home),all:()=>practise(),older:olderTour,guide:()=>tour(false),timeLeft,sync:keep=>sync(keep),wear:(part,key)=>keepLook({...myLook(),[part]:key}),teacher:!isPupil()});
+  const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home),all:()=>practise(),older:olderTour,golden:goldenTour,guide:()=>tour(false),timeLeft,sync:keep=>sync(keep),wear:(part,key)=>keepLook({...myLook(),[part]:key}),teacher:!isPupil()});
   // the words met in practice: the last 50, the most missed and the mastered ones, in pages that fit the screen
   function book(tab='recent'){
     const s=PracticeCore.load(Store.get('prac.'+num)),all=new Map();

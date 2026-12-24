@@ -1,6 +1,7 @@
 'use strict';
 // The class castle: a class puts gold together and its castle grows on the hill above the village (js/castle-art.js draws it, PracticeCore.GIFT has
-// the steps, the Sheet adds the gifts up: giftLog in sheet/Code.gs). It helps nobody in the fights: it is something to be proud of together.
+// the steps, the Sheet adds the gifts up: giftLog in sheet/Code.gs). Each step gives the whole class a small bonus in practice
+// (PracticeCore.CASTLE_DO), and it is something to be proud of together.
 // Until the Sheet's script knows it (version 25) there is no castle anywhere in the game.
 const Castle=(()=>{
   const R=PracticeCore,still=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -23,6 +24,9 @@ const Castle=(()=>{
   // year: '1' or '2' for that year's classes only (a teacher in one year's village, or in the student view); without it a teacher sees all six
   const classes=(num,year)=>{const d=kept(num);return d&&!off?Object.keys(d.castle).filter(c=>maySee(num,c)&&(!year||c[0]===String(year))).sort():[]},named=c=>c[0]+'-'+c[1];
   const state=(num,s,cls)=>{const sum=sumOf(num,s,cls);return sum===null||off?null:{sum,...R.giftAt(sum)}};
+
+  // bonuses in words: 'Attack +6%, Gold from monsters +10%'. l: [[which, how much]...], L: the language
+  const says=(l,L)=>l.map(([k,v])=>TEXT['cgs_'+k][L].replace('{n}',Math.round(v*100))).join(L?'、':', ');
 
   const pics=new Map(),painted=rows=>{const v=document.createElement('canvas'),g=v.getContext('2d');v.width=rows[0].length;v.height=rows.length;const im=g.createImageData(v.width,v.height),px=new Uint32Array(im.data.buffer);
     rows.forEach((r,y)=>r.forEach((h,x)=>{if(h)px[y*v.width+x]=h.pop?colourNumber(h[0])&0xffffff|Math.round(h[1]*255)<<24:colourNumber(h)}));g.putImageData(im,0,0);return v};
@@ -52,31 +56,36 @@ const Castle=(()=>{
   // the screen. ui: {el,button,t,lang,num,cls,year: see classes,load,put,sync,done,help: the ? button, if there is one}. It lies over the shop or the village square
   function open(ui){
     const{el,button,t,num,load,put,sync,done}=ui,my=ui.cls,can=pupil(num)&&String(num).slice(0,2)===my;let cls=my,amount=0,timer=0,fresh=0,tick=0,flash=-99,coins=[],bits=[],w=0,h=0,S=2;
-    const canvas=el('canvas','cs-view'),g=canvas.getContext('2d'),tabs=el('div','cs-tabs'),name=el('b','cs-name'),gold=el('span','cs-sum'),fill=el('i',''),line=el('p','cs-line'),amounts=el('div','cs-amounts'),note=el('p','cs-note'),go=button('main cs-give','',give),purse=el('b',''),whoGo=button('plain cs-who',[icon('trophy'),el('span','',t('castleWho'))],list);canvas.setAttribute('aria-hidden','true');
+    const canvas=el('canvas','cs-view'),g=canvas.getContext('2d'),tabs=el('div','cs-tabs'),name=el('b','cs-name'),gold=el('span','cs-sum'),fill=el('i',''),line=el('p','cs-line'),amounts=el('div','cs-amounts'),note=el('p','cs-note'),go=button('main cs-give','',give),purse=el('b',''),whoGo=button('plain cs-who',[icon('trophy'),el('span','',t('castleWho'))],()=>over(t('castleWhoIn',{c:named(cls)}),'',whoGo,rows)),bonus=button('cs-gives','',()=>over(t('castleGives'),t('castleGivesNote'),bonus,steps));canvas.setAttribute('aria-hidden','true');
     const close=()=>{clearInterval(timer);clearInterval(fresh);removeEventListener('keydown',esc);host.remove();done()},esc=e=>{if(e.key==='Escape'&&!e.defaultPrevented)sheet?shut():close()};
-    let sheet=null;const shut=()=>{sheet.remove();sheet=null;whoGo.focus({preventScroll:true})};
+    let sheet=null,refill=null,from=null;const shut=()=>{sheet.remove();sheet=refill=null;from.focus({preventScroll:true})};
     const host=el('div','castle-host',el('div','castle',el('div','cs-head',el('h1','',t('castle')),el('span','coins',icon('gold'),purse),ui.help||'',button('plain small-btn',t('shopBack'),close)),el('div','cs-scene',canvas,tabs,whoGo),
-      el('div','cs-panel',el('div','cs-row',name,gold),el('div','bar cs-bar',fill),line,amounts,note,go)));host.setAttribute('role','dialog');host.setAttribute('aria-label',t('castle'));
-    const fmt=n=>n.toLocaleString();
-    // the list of who gave how much, over the castle. The same amount is the same place
-    function list(){if(sheet)return;const ok=button('main',t('castleClose'),shut);
-      sheet=el('div','cs-over',el('section','card cs-list',el('h2','',t('castleWhoIn',{c:named(cls)})),el('ol','ranks'),ok));sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label',t('castleWho'));
-      sheet.addEventListener('click',e=>{if(e.target===sheet)shut()});host.append(sheet);rows();ok.focus({preventScroll:true})}
+      el('div','cs-panel',el('div','cs-row',name,gold),el('div','bar cs-bar',fill),line,bonus,amounts,note,go)));host.setAttribute('role','dialog');host.setAttribute('aria-label',t('castle'));
+    const fmt=n=>n.toLocaleString(),brief=n=>n<1e8?fmt(n):R.short(n); // brief: from 100 million on, the whole number needs a second line, which would push the panel about
+    // a list over the castle. by: the button that opened it, put: what fills it
+    function over(title,words,by,put){if(sheet)return;from=by;refill=put;const ok=button('main',t('castleClose'),shut);
+      sheet=el('div','cs-over',el('section','card cs-list',el('h2','',title),words?el('p','soft',words):'',el('ol','ranks'),ok));sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label',title);
+      sheet.addEventListener('click',e=>{if(e.target===sheet)shut()});host.append(sheet);put();ok.focus({preventScroll:true})}
+    // what each of the ten steps gives
+    function steps(){const n=(state(num,load(),cls)||{n:0}).n;sheet.querySelector('.ranks').replaceChildren(...R.CASTLE_DO.slice(1).map((l,i)=>el('li','cs-step'+(i<n?' got':i===n?' next':''),el('span','place',i+1),el('div','cs-stepw',el('b','',t('castle_'+(i+1))),el('span','',says(l,ui.lang))),i<n?icon('star'):i===n?el('small','',t('castleNextUp')):'')))}
+    // who gave how much. The same amount is the same place
     function rows(){const l=givers(num,load(),cls)||[],ol=sheet.querySelector('.ranks'),at=ol.scrollTop;let p=0;
       ol.replaceChildren(...(l.length?l.map((x,i)=>{if(!i||l[i-1][1]!==x[1])p=i+1;return el('li',String(x[0])===String(num)?'me':'',el('span','place p'+p,p),el('b','who',x[0]),el('span','words',icon('gold'),fmt(x[1])))}):[el('li','empty',t('castleNobody'))]));ol.scrollTop=at}
     function show(){
       const s=load(),A=state(num,s,cls)||{sum:0,...R.giftAt(0)};purse.textContent=s.gold<1e9?fmt(s.gold):R.short(s.gold);
       tabs.replaceChildren(...classes(num,ui.year).map(c=>{const q=state(num,s,c),b=button('cs-tab c'+c[1]+(c===cls?' on':''),[el('b','',named(c)),el('small','',t('castleLv',{n:q.n}))],()=>{cls=c;Sound.play('tick');show()});b.setAttribute('aria-pressed',c===cls);if(c===my)b.classList.add('ours');return b}));
-      name.textContent=t('castle_'+A.n);gold.replaceChildren(icon('gold'),fmt(A.sum));fill.style.width=Math.round(100*A.part)+'%';
-      line.textContent=A.to?t('castleNext',{x:t('castle_'+(A.n+1)),n:fmt(A.left)}):t('castleFull');
+      name.textContent=t('castle_'+A.n);gold.replaceChildren(icon('gold'),brief(A.sum));fill.style.width=Math.round(100*A.part)+'%';
+      line.textContent=A.to?t('castleNext',{x:t('castle_'+(A.n+1)),n:brief(A.left)}):t('castleFull');
+      // five fixed places, so nothing moves from class to class; an arrow shows what the next step changes
+      const now=R.castleGives(A.n),soon=Object.fromEntries(R.castleNew(A.n+1)),pc=v=>Math.round(v*100)+'%';bonus.replaceChildren(el('span','cs-bonus',el('b','',t('castleGives')),el('i','',t('castleGivesAll'))),...['atk','gold','xp','boss','luck'].map(k=>el('span','cs-cell'+(now[k]?' has':'')+(soon[k]?' soon':''),el('small','',t('cg_'+k)),el('b','',now[k]?'+'+pc(now[k]):'–'),el('i','',soon[k]?'→ '+pc(soon[k]):''))));bonus.setAttribute('aria-label',t('castleGives')+': '+(says(Object.entries(now),ui.lang)||'–'));
       amounts.replaceChildren(...R.giftAmounts(s.gold).map(n=>{const b=button('cs-amount'+(n===amount?' on':''),n<1e6?fmt(n):R.short(n),()=>{amount=n;Sound.play('tick');show()});b.disabled=!can||cls!==my||!A.to||s.gold<n;b.setAttribute('aria-pressed',n===amount);return b}));
       host.firstChild.classList.toggle('full',!A.to);if(!A.to)amount=0;const ok=can&&cls===my&&amount&&s.gold>=amount;go.disabled=!ok;go.replaceChildren(icon('gold'),el('span','',amount&&can&&cls===my?t('castleGive',{n:fmt(amount)}):t(A.to?'castlePick':'castleDone')));
-      const d=kept(num),people=d?d.castle[cls][1]:0;note.textContent=!can?t('castleStaff'):cls!==my?t('castleOther',{c:named(my)}):s.gift?t('castleMine',{n:fmt(s.gift)}):people?t('castlePeople',{n:people}):t('castleFirst');
-      whoGo.style.visibility=givers(num,s,cls)?'':'hidden';if(sheet)rows();paint()}
+      const d=kept(num),people=d?d.castle[cls][1]:0;note.textContent=!can?t('castleStaff'):cls!==my?t('castleOther',{c:named(my)}):s.gift?t('castleMine',{n:brief(s.gift)}):people?t('castlePeople',{n:people}):t('castleFirst');
+      whoGo.style.visibility=givers(num,s,cls)?'':'hidden';if(refill)refill();paint()}
     function give(){
       const s=load(),before=state(num,s,my);if(!put(v=>R.give(v,amount)))return Sound.play('wrong');const after=state(num,load(),my);Sound.play('buy');
       if(!still)for(let i=0;i<8+Math.log10(amount)*7;i++)coins.push({x:rnd(tick+i,1),d:i*.6,at:tick});
-      if(after&&before&&after.n>before.n){const at=still?0:900;setTimeout(()=>{if(!host.isConnected)return;Sound.play('win');flash=tick;const b=el('div','cs-grew',el('b','',t('castleGrew')),el('span','',t('castle_'+after.n)));host.querySelector('.cs-scene').append(b);setTimeout(()=>b.remove(),3200);if(!still)for(let i=0;i<90;i++)bits.push({x:rnd(i,tick),v:.5+rnd(i,2),c:['#ffd43f','#f0476a','#63d8ff','#ffffff','#9adf95'][i%5],at:tick})},at);shown=before.n;setTimeout(()=>{shown=null},at)}
+      if(after&&before&&after.n>before.n){const at=still?0:900;setTimeout(()=>{if(!host.isConnected)return;Sound.play('win');flash=tick;const b=el('div','cs-grew',el('b','',t('castleGrew')),el('span','',t('castle_'+after.n)),el('small','',t('castleGrewGives',{x:says(R.castleNew(after.n),ui.lang)})));host.querySelector('.cs-scene').append(b);setTimeout(()=>b.remove(),3200);if(!still)for(let i=0;i<90;i++)bits.push({x:rnd(i,tick),v:.5+rnd(i,2),c:['#ffd43f','#f0476a','#63d8ff','#ffffff','#9adf95'][i%5],at:tick})},at);shown=before.n;setTimeout(()=>{shown=null},at)}
       if(load().gold<amount)amount=0;show();sync(true,true)}
     let shown=null; // while the coins are still flying the castle stays as it was
     function paint(){
@@ -101,5 +110,5 @@ const Castle=(()=>{
     if(!still)timer=setInterval(()=>{if(!host.isConnected)return clearInterval(timer);if(document.hidden)return;tick++;paint()},66);
     // classmates' gifts: asked for when it opens, then once a minute while it is open and on the screen
     const ask=()=>get(num,5e3).then(n=>{if(n&&host.isConnected)show()});ask();fresh=setInterval(()=>{if(!host.isConnected)return clearInterval(fresh);if(!document.hidden)ask()},60e3);return host}
-  return{get,state,classes,open,pic,lights,named};
+  return{get,state,classes,open,pic,lights,named,says};
 })();

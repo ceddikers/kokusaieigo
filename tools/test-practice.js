@@ -202,4 +202,13 @@ ok('every monster of areas 4 to 12 and every class boss is drawn, named in both 
     const M=list()[k],m=M&&M.moves,name=text['mon_'+k];if(!m||!['arrive','idle','hurt','escape'].every(x=>m[x]&&m[x].length))missing.push(f+' moves');if(!name||!name[0]||!name[1])missing.push(f+' name');else if(names.has(name[0]))missing.push(f+' name twice');else names.add(name[0])};
   P.AREAS.slice(3).forEach((a,i)=>{look('area'+(i+4),'land');for(const k of a.kinds.concat(a.bosses))look('area'+(i+4),k,()=>MONSTERS)});for(const k of P.RAID.bosses)look('raid',k,()=>RAIDS);
   assert.deepEqual(missing,[]);assert.equal(names.size,140)});
+ok('the class castle helps the whole class in practice: never less with a new step, never saved, and nothing for an empty hill',()=>{
+  const mk=k=>P.wearCastle(P.load({level:20,stage:20,up:{atk:10,gold:5,word:4},pass:{bigstar:1}}),k),no=mk(0),bare=P.load({level:20,stage:20,up:{atk:10,gold:5,word:4},pass:{bigstar:1}}),near=(a,b)=>assert(Math.abs(a-b)<.012,a+' is not '+b);
+  assert.equal(P.CASTLE_DO.length,P.GIFT.steps.length+1);assert.deepEqual(P.castleGives(0),{});assert.equal(P.attack(no),P.attack(bare));assert.equal(P.goldFor(no),P.goldFor(bare));assert.equal(P.bossLife(no),P.bossLife(bare));assert.equal(P.lucky(no),P.lucky(bare));
+  for(let k=1;k<=10;k++){const a=P.castleGives(k-1),b=P.castleGives(k);assert.notDeepEqual(a,b);for(const x in a)assert(b[x]>=a[x],'step '+k+' takes '+x+' away');for(const x in b)assert(b[x]>0&&b[x]<=.15)}
+  assert.deepEqual(P.castleGives(4),{gold:.06,xp:.05,atk:.03});assert.deepEqual(P.castleGives(10),{gold:.15,xp:.05,atk:.15,boss:.10,luck:.10});assert.deepEqual(P.castleGives(99),P.castleGives(10));
+  const all=mk(10);near(P.attack(all)/P.attack(no),1.15);near(P.goldFor(all)/P.goldFor(no),1.15);near(P.bossLife(no)/P.bossLife(all),1.10);near(P.lucky(all)/P.lucky(no),1.10);
+  const xp=k=>{const s=mk(k);for(let i=0;i<20;i++)P.answer(s,{n:401,k:'type'},true,0,T0);return s.xp+s.level*1e4};assert(xp(10)>xp(0));
+  assert.equal(JSON.stringify(all),JSON.stringify(no));assert(!('castle' in JSON.parse(JSON.stringify(all)))); // the save, the Sheet and a second device never see it
+  const words=require('fs').readFileSync(require('path').join(__dirname,'../js/i18n.js'),'utf8');for(const k of new Set(P.CASTLE_DO.flat().map(x=>x[0])))for(const t of['cg_','cgs_'])assert(words.includes(t+k+":["),t+k)});
 console.log(n+' practice checks passed');for(const[m,g]of[[20,.8],[10,.6]]){const l=play(20,m,g);console.log(`${m} minutes a day, ${g*100}% right:`);[0,2,6,13,19].forEach(i=>console.log('  '+l[i]))}
