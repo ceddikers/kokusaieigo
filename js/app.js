@@ -395,7 +395,7 @@
     const toEvolve=()=>show(evolve),toCastle=()=>castleOpen(()=>{if(last===home&&root.querySelector('.home'))draw()}),hasCastle=()=>!!Castle.state(num,myPrac(),raidClass()),castle0=hasCastle();
     if(!castle0)Castle.get(num).then(()=>{if(num===n0&&last===home&&!Tour.active()&&root.querySelector('.home')&&hasCastle())draw()});
     const more2=(ic,text,fn)=>{const b=shut(tile(ic,text,fn));b.classList.add('hometile');return b};
-    return el('div','home',spot('WINTER',me,onlineChip(),mailChip(),questChip,shut(button('sqgo shopgo',[icon('bag'),el('span','',t('shop')),fresh('sawshop.')].filter(Boolean),()=>show(shop))),shut(button('sqgo',[icon('home'),el('span','',t('squareGo')),fresh('sawroom.')].filter(Boolean),square))),badge(),
+    return el('div','home',spot('WINTER',me,el('div','chips',el('div','chiptop',onlineChip(),mailChip()),questChip),el('div','goes',shut(button('sqgo shopgo',[icon('bag'),el('span','',t('shop')),fresh('sawshop.')].filter(Boolean),()=>show(shop))),shut(button('sqgo',[icon('home'),el('span','',t('squareGo')),fresh('sawroom.')].filter(Boolean),square)))),badge(),
       el('div','menu',note,teacher()?button('mini teach',t('teachTools'),()=>show(teach)):locked&&msg==='about'?el('p','tag lock',t('quizFirst')):msg!=='about'&&el('p','tag',t(msg,{s:q&&q.score,r:pr})),go,el('div','raidrow'+(late?' two':''),!raidOpen()||!boss?raidWaits():shut(raidButton(boss)),late),
         el('div','tiles',soon||seen,
           mark(shut(tile('trophy',t('tileRanks'),()=>{Board.open(()=>{if(root.querySelector('.board'))draw()},num);show(board)})),'ranks'),

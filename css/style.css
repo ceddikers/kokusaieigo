@@ -359,8 +359,13 @@ main>*{min-height:0;min-width:0}
 .teach .card .main small{display:block;font-size:.78rem;font-weight:700;opacity:.9;margin-top:.15rem}
 
 .spot .mailbtn{position:absolute;top:.5rem;right:.5rem;z-index:3;display:flex;align-items:center;gap:.35rem;padding:.3rem .65rem .45rem}.mailbtn .icon{width:1.4rem;height:1.4rem}
-.home .spot .mailbtn{right:auto;left:.5rem;top:3.2rem} /* under the playing count, away from Shop and Square, which grow up the right side on small screens */
-@media (max-width:600px) and (max-height:760px){.home .spot .online .w2{display:none}.home .spot .online~.mailbtn,.home .spot:has(.online) .mailbtn{top:.5rem;left:4.2rem}.home:has(.raidrow) .spot .online,.home:has(.raidrow) .spot .mailbtn{top:.2rem}} /* a short phone: only the number playing, and the bell beside it, so neither meets the quests button */
+/* the home picture's left side: who is playing, the bell, and the quests at the bottom. The column measures the picture itself, which can get very low on a phone, so the three never meet */
+.home .chips{position:absolute;z-index:3;inset:-.25rem 45% -.25rem .5rem;container-type:size;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;pointer-events:none}.home .chips button{pointer-events:auto}
+.home .chiptop{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem;margin-top:.75rem}.home .chips .questbtn{margin-bottom:.85rem}.home .chips .mini{position:relative;inset:auto}
+.home .chips .online[hidden]{display:flex!important;visibility:hidden} /* keeps its place, so the bell does not move when the count arrives */
+@container (max-height:10.5rem){.home .chiptop{flex-direction:row;gap:.2rem;margin-top:.45rem}.home .chips .online{min-width:3.5rem}.home .chips .online .w2{display:none}} /* low: only the number playing, and the bell beside it */
+@container (max-height:7.2rem){.home .chiptop,.home .chips .questbtn{margin-block:0}.home .chips .mini{height:min(2.75rem,calc((100cqh - .3rem)/2));min-height:0;padding-block:0 .2rem}} /* lower still: two rows share what there is */
+@supports not (container-type:size){@media (max-width:600px) and (max-height:760px){.home .chiptop{flex-direction:row;gap:.2rem;margin-top:0}.home .chips .questbtn{margin-bottom:0}.home .chips .online .w2{display:none}.home .chips .mini{min-height:2.2rem;padding-block:0 .2rem}}} /* old iPads and iPhones */
 .mailbtn .count{min-width:1.35rem;padding:0 .35rem;border-radius:1rem;background:var(--red);font-size:.9rem;line-height:1.35rem;text-align:center}
 .mailbtn.new .icon{animation:ring 2.4s ease-in-out infinite;transform-origin:50% 10%}
 @keyframes ring{0%,62%,100%{rotate:0deg}68%{rotate:-14deg}76%{rotate:12deg}84%{rotate:-7deg}92%{rotate:4deg}}
@@ -426,6 +431,9 @@ main>*{min-height:0;min-width:0}
 
 /* ---- the shop: the creator's layout, with prices, a purse and a buy button */
 .spot .shopgo{bottom:3.6rem;background:#ff8fb6}
+/* Shop and Square on the home picture: a low picture gives each half of its height, so Shop stays off the name card above */
+.home .goes{position:absolute;z-index:3;inset:-.25rem 0 -.25rem 55%;container-type:size;pointer-events:none}.home .goes button{pointer-events:auto}.home .goes .sqgo{bottom:.85rem}.home .goes .shopgo{bottom:3.85rem}
+@container (max-height:6.9rem){.home .goes .sqgo{bottom:0;height:min(2.4rem,calc((100cqh - .35rem)/2));padding-block:0 .1rem}.home .goes .shopgo{bottom:auto;top:0}.home .goes .newtag{top:-.35rem;right:auto;left:-1rem;font-size:.6rem;padding:.16rem .34rem .2rem}}
 .wear-shop .shop-gold{position:absolute;left:.5rem;top:.5rem;z-index:3;display:flex;align-items:center;gap:.3rem;padding:.2rem .6rem;background:rgba(10,15,44,.8);font-weight:800;font-size:1.05rem;color:var(--gold,#ffd23f)}
 .wear-shop .shop-gold .icon{width:1.2rem;height:1.2rem}
 .wear-shop .tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
