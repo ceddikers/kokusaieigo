@@ -132,9 +132,10 @@ const Raid=(()=>{
 
     // ---- the fight. Its rules are the ones tools/dps.js plays (raid), so a change here belongs there too
     let on=false,key='',left=0,madAt=0,queue=[],free=0,auto=0,moves=0,ice=false,down=0,mute=0,fort=0,nextHit=0,nth=0,coming=null,stat=null;
-    const log=()=>s.boss.log[key]||(s.boss.log[key]=[0,0,X.secs]),day=()=>s.quest&&s.quest.day,rest=()=>P.phase==='wrong';
+    const log=()=>s.boss.log[key]||(s.boss.log[key]=[0,0,X.secs]),day=ui.today,rest=()=>P.phase==='wrong';
     function begin(){
       if(on)return;if(raidOver()&&!teacher)return camp(); // a fight that has begun may be finished after the end, but no other starts
+      if(s.quest&&s.quest.day!==day())return ui.raidAgain(); // the camp stayed open past midnight: in again as on any new day (a first-year's quiz comes first, then new words and quests)
       if(teacher&&!R.raidBegin(s,day()))for(const k in s.boss.log)if(k.startsWith(day()))delete s.boss.log[k]; // a teacher may fight as often as they like: it is not counted
       key=R.raidBegin(s,day());if(!key)return camp();
       on=true;left=log()[2]*20;P.life=R.maxHp(s);P.streak=0;P.timed=false;P.fifth=false;queue=[];free=auto=T+20;moves=mute=down=0;ice=false;fort=0;nth=0;petHit=null;starred=shelled=false;nextHit=X.every;coming=null;stat={dmg:0,right:0,best:0,down:0};save();Sound.play('go');plate.classList.remove('on');hello();mode();ui.next();ui.banner(t('raidGo'),HOT,true);if(ui.guide)setTimeout(()=>{if(on)ui.guide()},80)}
@@ -230,7 +231,7 @@ const Raid=(()=>{
     function words(){
       const a=R.raidAt(shown),hp=falling?0:a.left,of=falling?R.raidHp(boss.n):a.hp,rage=on&&!falling&&hp<of/2;if(!rage)madAt=0;else if(!madAt)madAt=T;put(name,t('raidBoss',{n:boss.n+1})+': '+named(boss.kind)[lang]);put(which,t('classN',{n:cls[0]+'-'+cls[1]}));put(rest_,Math.ceil(hp).toLocaleString()+' / '+of.toLocaleString());size(fill,hp/of);flag(bar,'rage',rage);flag(box_,'acting',boss.B&&!!ev&&!calm()); // while it does something great, the chart makes room
 
-      const gone=raidOver();if(gone!==ended){ended=whole=gone;if(gone)gifts=false;flag(ends,'over',gone);flag(box_,'ended',gone);camp()}if(!on){put(ends.lastChild,gone?t('raidOver'):t('raidEnds',{t:ui.timeLeft(RAID_ENDS-Date.now())}));return}put(time.lastChild,clock(Math.ceil(left/20)));flag(time,'low',left<600);const max=R.maxHp(s);size(lifeFill,P.life/max);put(lifeText,Math.max(0,Math.ceil(P.life))+' / '+max);
+      const gone=raidOver();if(gone!==ended){ended=whole=gone;if(gone)gifts=false;flag(ends,'over',gone);flag(box_,'ended',gone);camp()}if(!on){put(ends.lastChild,gone?t('raidOver'):t('raidEnds',{t:ui.timeLeft(RAID_ENDS-Date.now())}));if(day()!==campDay){campDay=day();camp()}if(nextIn)put(nextIn,t('raidNext',{t:ui.timeLeft(midnight()-Date.now())}));return}put(time.lastChild,clock(Math.ceil(left/20)));flag(time,'low',left<600);const max=R.maxHp(s);size(lifeFill,P.life/max);put(lifeText,Math.max(0,Math.ceil(P.life))+' / '+max);
       const w=down?['down',t('raidIs_down',{n:Math.ceil((down-T)/20)}),(down-T)/X.down]:ice?['ice',t('raidIs_ice'),1]:coming?['warn',t('raidWarn_'+coming.k),nextHit/X.warn]:T<mute?['mute',t('raidIs_mute',{n:Math.ceil((mute-T)/20)}),(mute-T)/X.mute]:rage&&T<madAt+60?['warn',t('raidRage'),1]:['',' ',0];
       const c='rsay '+w[0];if(say.className!==c)say.className=c;put(say.lastChild,w[1]);size(say.firstChild,w[2]);flag(box_,'down',!!down);flag(here,'off',!!w[0]);
       for(const{k,b,f}of skills){const open=s.level>=R.skillAt(s,k),go=can(k);if(b.hidden===open)b.hidden=!open;if(b.disabled===go)b.disabled=!go;flag(b,'full',go);flag(b,'shut',T<mute||ice||down);size(f,s.charge[k]/R.skillNeed(s,k))}
@@ -245,6 +246,8 @@ const Raid=(()=>{
     // ---- the camp: the damage chart of one boss (at_: which; the newest unless the arrows chose another) or of the whole raid (whole), the prize, and
     // the button. After the end it opens on the whole raid: the class's result
     const lastDay=()=>day()>=new Date(RAID_ENDS-1+9*36e5).toISOString().slice(0,10);
+    // the fights of a day are new at midnight, on this device's own clock like everything else that is new each day
+    const midnight=()=>new Date().setHours(24,0,0,0);let nextIn=null,campDay='';
     let at_=null,chest=null,drawn=-1,touched=0;const side=el('section','card rcamp'),heads={};side.addEventListener('pointerdown',()=>{touched=Date.now()});
     // classmates are fighting while this student looks at the camp: its numbers follow, but never under a finger or a key that is choosing a button
     const follow=()=>{if(!on&&!chest&&!gifts&&Date.now()-touched>800&&total()!==drawn&&!side.querySelector(':focus-visible'))camp()};
@@ -262,19 +265,20 @@ const Raid=(()=>{
     const face=n=>{if(!heads[n]){const c=heads[n]=el('canvas','hero head');c.setAttribute('aria-hidden','true');heroPaint(c,cleanLook(n===me?P.look:looks[n]),{},'head')}return heads[n]};
     const line=(r,top)=>{const b=el('i','rfill');b.style.width=Math.max(1.5,100*r.dmg/top)+'%';const e=el('li','dmgrow'+(r.num===me?' me':'')+(r.place===1?' first':''),b,el('span','place',r.place),face(r.num),el('b','who',r.num===me?t('you'):r.num),el('span','rfights',r.fights?t('raidTimes',{n:r.fights}):''),el('span','rdmg',r.dmg<1e7?r.dmg.toLocaleString():R.short(r.dmg)),el('small','',r.part<.01?'<1%':Math.round(r.part*100)+'%'));return e};
     function camp(){
-      if(on||over)return;if(chest)return;const C=liveNow();if(!C)return;drawn=C.sum;const now=R.raidAt(C.sum).n,n=at_===null?now:Math.max(0,Math.min(now,at_)),beaten=n<now,over_=raidOver(),kind=X.bosses[n%X.bosses.length],l=whole?R.raidChart(C):R.raidChart(C,n),top=l.length?l[0].dmg:1,b=R.raidAt(C.sum),old=side.querySelector('.rlist'),at=whole?'all':String(n),was=old&&side.dataset.n===at?old.scrollTop:0;side.dataset.n=at;
+      if(on||over)return;if(chest)return;const C=liveNow();if(!C)return;drawn=C.sum;campDay=day();nextIn=null;const now=R.raidAt(C.sum).n,n=at_===null?now:Math.max(0,Math.min(now,at_)),beaten=n<now,over_=raidOver(),kind=X.bosses[n%X.bosses.length],l=whole?R.raidChart(C):R.raidChart(C,n),top=l.length?l[0].dmg:1,b=R.raidAt(C.sum),old=side.querySelector('.rlist'),at=whole?'all':String(n),was=old&&side.dataset.n===at?old.scrollTop:0;side.dataset.n=at;
       const now_=gifts?2:whole?1:0,tab=(k,v)=>{const x=button('tab'+(now_===v?' on':''),t(k),()=>{if(now_===v)return;gifts=v===2;if(!gifts)whole=v===1;Sound.play('tick');camp()});x.setAttribute('aria-pressed',now_===v);return x},tabs=el('div','tabs three',tab('raidOne',0),tab('raidAll',1),tab('raidGifts',2));
       const go=(d,x)=>{const k=button('plain',x,()=>{at_=n+d;Sound.play('tick');camp()});k.disabled=n+d<0||n+d>now;k.setAttribute('aria-label',t(d<0?'raidEarlier':'raidLater'));return k};
       const list=el('ol','ranks rlist',...l.map(r=>line(r,top))),gauge=el('i','');gauge.style.width=(beaten?100:100*b.left/b.hp)+'%';if(!l.length)list.append(el('li','empty',t(over_?'raidNoDmg':'raidNobody')));
       const D=R.raidDay(s,day()),has=[...dues(P.num,s),...finals(P.num,s)],[part,wear]=prizeOf(kind),who=beaten&&l[0]?l[0].num:null,doll=el('canvas','hero rdoll');heroPaint(doll,cleanLook({...(who&&who!==me?looks[who]:P.look),pet:'none',[part]:wear}),{},'gear');heroTrim(doll);doll.setAttribute('aria-hidden','true');
-      const main=has.length&&!teacher?button('main rgold',[icon('bag'),el('span','',t('raidOpen'))],take):over_&&!teacher?Object.assign(button('main','',()=>{}),{disabled:true,textContent:t('raidOver')}):D.open||D.left||teacher?button('main rfight',[icon('atk'),el('span','',D.open?t('raidGoOn',{t:clock(D.secs)}):teacher?t('raidFree'):t('raidFight',{n:D.left}))],begin):Object.assign(button('main','',()=>{}),{disabled:true,textContent:t(lastDay()?'raidLast':'raidNone')});
+      const main=has.length&&!teacher?button('main rgold',[icon('bag'),el('span','',t('raidOpen'))],take):over_&&!teacher?Object.assign(button('main','',()=>{}),{disabled:true,textContent:t('raidOver')}):D.open||D.left||teacher?button('main rfight',[icon('atk'),el('span','',D.open?t('raidGoOn',{t:clock(D.secs)}):teacher?t('raidFree'):t('raidFight'))],begin):lastDay()?Object.assign(button('main','',()=>{}),{disabled:true,textContent:t('raidLast')}):Object.assign(button('main rnext',[icon('clock'),nextIn=el('span','',t('raidNext',{t:ui.timeLeft(midnight()-Date.now())}))],()=>{}),{disabled:true});
+      const foot=over_||teacher?[main]:[el('p','rcount',t('raidLeft',{n:D.left,m:X.day})),main]; // how many fights are left today, over the button (not under the prizes, which need the room)
       const lead=over_&&Date.now()<COUNTED?null:leader(cls,C.sum);
       if(gifts)side.replaceChildren(tabs,prizes(),main);
       else if(whole)side.replaceChildren(tabs,el('div','rnav one',el('div','',el('h2','',t('raidCount',{n:now})),el('small','',t('raidSum',{n:C.sum.toLocaleString()})))),list,
-        el('div','rprize',el('span','rdoll ricon',icon('trophy')),el('div','',el('b','',lead?t(!over_?'raidLead':lead===cls&&!teacher?'raidWeWon':'raidWon',{c:t('classN',{n:lead[0]+'-'+lead[1]})}):t(over_?'raidCounting':'raidWho')),el('small','',t('raidReward')))),main);
+        el('div','rprize',el('span','rdoll ricon',icon('trophy')),el('div','',el('b','',lead?t(!over_?'raidLead':lead===cls&&!teacher?'raidWeWon':'raidWon',{c:t('classN',{n:lead[0]+'-'+lead[1]})}):t(over_?'raidCounting':'raidWho')),el('small','',t('raidReward')))),...foot);
       else side.replaceChildren(tabs,el('div','rnav',go(-1,'‹'),el('div','',bossTitle(t('raidBoss',{n:n+1})+': '+named(kind)[lang]),el('div','bar foe'+(beaten?' beaten':''),gauge,el('span','rleft',beaten?t('raidBeaten'):Math.ceil(b.left).toLocaleString()+' / '+b.hp.toLocaleString()))),go(1,'›')),
         list,
-        el('div','rprize',doll,el('div','',el('b','',who?t(who===me?'raidWonYou':'raidWonBy',{n:who,x:prizeName(kind)[lang]}):over_?t('raidStood'):t('raidMost',{x:prizeName(kind)[lang]})),el('small','',t(over_&&!beaten?'raidStood2':'raidGold')))),main);
+        el('div','rprize',doll,el('div','',el('b','',who?t(who===me?'raidWonYou':'raidWonBy',{n:who,x:prizeName(kind)[lang]}):over_?t('raidStood'):t('raidMost',{x:prizeName(kind)[lang]})),el('small','',t(over_&&!beaten?'raidStood2':'raidGold')))),...foot);
       if(was)list.scrollTop=was;
     }
     // the chest: everything owed for the bosses that have fallen, one after another

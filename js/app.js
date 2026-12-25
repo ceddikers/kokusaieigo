@@ -488,7 +488,7 @@
       done:r=>{Square.open(box,{me:me(),people:[],lang,room:r,home:room,live:Live.cloud(at()+ROOMS[r].key),words:pool,castle:{now:()=>castleSeen,open:done=>castleOpen(()=>{seeCastle();done()},hill())},leave:rooms});seeCastle();Castle.get(n).then(seeCastle);squareTour(n)}});
     document.body.append(box);root.hidden=true;pick();
   }
-  const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home),all:()=>practise(),older:olderTour,golden:goldenTour,guide:()=>tour(false),timeLeft,sync:keep=>sync(keep),wear:(part,key)=>keepLook({...myLook(),[part]:key}),teacher:!isPupil()});
+  const practice=()=>Practice.view({el,button,t,lang,meanings,pop,leave:()=>show(home),all:()=>practise(),older:olderTour,golden:goldenTour,guide:()=>tour(false),timeLeft,today:()=>now().date,raidAgain:()=>practise(null,true),sync:keep=>sync(keep),wear:(part,key)=>keepLook({...myLook(),[part]:key}),teacher:!isPupil()});
   // the words met in practice: the last 50, the most missed and the mastered ones, in pages that fit the screen
   function book(tab='recent'){
     const s=PracticeCore.load(Store.get('prac.'+num)),all=new Map();
