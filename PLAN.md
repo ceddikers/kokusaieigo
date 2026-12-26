@@ -730,3 +730,12 @@ The user: "overall, make visuals look better". The characters, monsters and late
 - **Icons are 16 by 16** and every button has its own: answers, book, evolve, castle and calendar are new. A few rare ones are still 12 by 12.
 - **The slash** has snowflakes and a thin second line on each edge, and the big hero stands on a slab of ice (`Scene.dais`, the same place and height as `.big-hero`).
 - **Windows** go from lighter to darker and have a stud in each corner (tools/make-frames.js; a colour can be a list there).
+
+## 12/26: mythic pieces
+
+- **72 pieces** in a part of the shop of their own, behind the **Mythic** button (`MYTHIC` in js/unlocks.js): 12 outfits, 11 hats, 9 faces, 12 back pieces, 12 weapons, 16 pets. From 4 million gold to a billion, sold one by one; the same colour of light means they go well together.
+- **Drawn live** with a special move each (hats and faces have four pictures instead). Tools and how to add one: js/wear/myth.js; one group in each js/wear/myth-KEY.js, pets in js/pets/myth-KEY.js (the eight cute ones in myth-cute.js). Each piece is one drawing in two sizes, full and small.
+- **All our own designs.** The four heroes (tiger-fist master, shadow ninja, comet hero, paper-charm master) are in the manner of anime, but copy nobody.
+- **Light** (second pass): with a mythic piece on, `S.rich` in js/wear/legends.js lets glowing dots light the solid ones beside them, puts a rim of light on the wearer and throws a shadow on what is behind. Older prizes keep their look. Each outfit has its own mark on the ground (`M.ground`), and each group its own shape for the ring of its special move (`M.shape`).
+- **Pets** each have their own mix of powers (`PETS_DO`, `PET_TEXT`).
+- Look at them: `node tools/myth/show.js OUT.png set:voidarmor` (or OUT.mp4 for a film, or any pieces with commas between). Checks: tools/shop-sheet.js, tools/test-pets.js, tools/wardrobe/check.js, and `ONLY=mythic node tools/check-labels.js phone,wide`.

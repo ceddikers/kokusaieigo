@@ -4,7 +4,9 @@
 // picture: LegendArt.live. Everywhere else (fights, the square, heads, the shop's pictures) it is an ordinary back piece, smaller, so that
 // nothing is cut off: WARDROBE.backs, at the end of legend-fox.js and legend-cranes.js.
 // A piece is {secs, back(S), front(S)}; S is the stage: its tools, S.t (seconds), S.T (seconds into the special animation, or -1) and the pose S.P.
-const LEGENDS={}; // key: {secs: how long the special animation is, make(snug): a new piece, snug for the small version}
+// The mythic pieces (js/wear/myth.js) are drawn live, too, and not only on the back: part says where one belongs (back, outfit, weapon or pet).
+// A weapon has draw(S,H), with H the hand that holds it, and may have front(S,H); a pet has draw(S,x,y,move,k).
+const LEGENDS={}; // key: {part, secs: how long the special animation is, make(snug): a new piece, snug for the small version}
 const LegendArt=(()=>{
   const PI=Math.PI,rad=PI/180,W=150,H=104,OX=61,OY=55; // OX, OY: where the character's own corner (0,0) is on the stage
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,k)=>a+(b-a)*k,ease=k=>{k=clamp(k);return k*k*(3-2*k)},out=k=>1-Math.pow(1-clamp(k),3),back=k=>{k=clamp(k);const c=1.9;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2)};
@@ -27,7 +29,7 @@ const LegendArt=(()=>{
     // the biggest shape is a tail of about 60x60: for each of its pixels the nearest piece of the line
     const near=new Float32Array(N),at=new Float32Array(N),across=new Float32Array(N),shine=new Float32Array(N);
     const S={t:0,T:-1,P:null,lamps:[],flash:0,col,
-      begin(t,T,P){col.fill(null);light.fill(0);soft.fill(0);S.t=t;S.T=T;S.P=P;S.bx=P.body[0];S.by=P.body[1];S.lag=clamp(P.cape||0,-4,7);S.lamps.length=0;S.flash=0;return S},
+      begin(t,T,P){col.fill(null);light.fill(0);soft.fill(0);S.t=t;S.T=T;S.P=P;S.bx=P.body[0];S.by=P.body[1];S.lag=clamp(P.cape||0,-4,7);S.lamps.length=0;S.flash=0;S.rich=false;return S},
       // pixels [x,y,colour,light]. sep darkens the edge of what it covers. light: this pixel also glows by that much. bare: gets no outline
       part(px,{sep=1,bare=0,under=0,shade=dark,cast=null}={}){
         id++;const own=[];for(const q of px){const X=Math.round(q[0])+OX,Y=Math.round(q[1])+OY,k=Y*W+X;if(!(X>0&&Y>0&&X<W-1&&Y<H-1&&q[2])||under&&col[k])continue;if(mark[k]!==id){mark[k]=id;own.push(k)}val[k]=q}
@@ -48,12 +50,16 @@ const LegendArt=(()=>{
       air(px,o){S.part(px,{sep:0,bare:1,...o})}, // light: no edge, no outline
       // everything drawn so far as pixels, for the small version: heroPixels adds its own outline
       pixels(){const o=[];for(let k=0;k<N;k++)if(col[k])o.push([k%W-OX,Math.floor(k/W)-OY,col[k]]);return o},
+      // the same with its outline, in colours: for a fight
+      lined(){const o=[];for(let k=W;k<N-W;k++){let c=col[k];if(!c)for(const d of[W,-1,1,-W])if(col[k+d]&&!soft[k+d]){c=dark(col[k+d]);break}if(c)o.push([k%W-OX,Math.floor(k/W)-OY,c])}return o},
       // the finished picture as colour numbers: outline, a hard shadow like the other characters', and the light in the air
       paint(px){const flash=S.flash,num=flash?c=>colourNumber(hex(rgb(c).map(v=>mix(v,255,flash)))):colourNumber,SHADE=0xbf35130c;px.fill(0);
         for(let k=W;k<N-W;k++)if(col[k])px[k]=num(col[k]);else for(const d of[W,-1,1,-W])if(col[k+d]&&!soft[k+d]){px[k]=num(dark(col[k+d]));break}
         for(let k=N-W-2;k>W;k--)if(!px[k+W+1]&&px[k]>>>24===255&&!(col[k]&&soft[k]))px[k+W+1]=SHADE;
         if(lit)aura.fill(0);lit=false;const add=(k,c,a)=>{const j=k*4;aura[j]+=c[0]*a;aura[j+1]+=c[1]*a;aura[j+2]+=c[2]*a;aura[j+3]+=a;lit=true};
         for(let k=W*5;k<N-W*5;k++)if(light[k]>.25){const c=rgb(col[k]),x=k%W;if(x<5||x>W-6)continue;for(const[d,a]of HALO)if(!col[k+d])add(k+d,c,a*light[k])}
+        if(S.rich){near.fill(0);const on=[];for(let k=W*5;k<N-W*5;k++)if(light[k]>.45){const x=k%W;if(x<5||x>W-6)continue;const l=light[k]*1.15;for(const[d,a]of HALO){const n=k+d;if(!col[n]||light[n]>.2||soft[n])continue;if(!near[n]){on.push(n);across[n]=0}near[n]+=a*l;if(a*l>across[n]){across[n]=a*l;at[n]=k}}}
+          for(const n of on){const s=near[n],a=s>.62?.4:s>.34?.26:s>.16?.13:0;if(!a)continue;const c=rgb(col[at[n]]),v=px[n],lum=Math.min(1,.1+((v&255)+(v>>>8&255)+(v>>>16&255))/330),m=i=>{const o=v>>>i*8&255;return Math.round(o+(255-o)*c[i]/255*a*lum)};px[n]=(255<<24|m(2)<<16|m(1)<<8|m(0))>>>0}}
         for(const[x,y,r,c,a]of S.lamps)for(let Y=Math.max(0,Math.ceil(y-r));Y<Math.min(H,y+r);Y++)for(let X=Math.max(0,Math.ceil(x-r));X<Math.min(W,x+r);X++){const k=Y*W+X;if(col[k])continue;const d=Math.hypot(X-x,Y-y)/r,e=Math.min(1,X/10,(W-1-X)/10,Y/10,(H-1-Y)/10);if(d<1)add(k,c,(1-d)*(1-d)*a*e)}
         if(lit)for(let k=0;k<N;k++){const j=k*4,s=aura[j+3];if(s<.02)continue;const v=px[k],b=v>>>24;if(b===255)continue;const a=Math.min(.8,s),z=b/255*(1-a),o=a+z,m=i=>Math.round((aura[j+i]/s*a+(v>>>i*8&255)*z)/o);px[k]=(Math.round(o*255)<<24|m(2)<<16|m(1)<<8|m(0))>>>0}},
     };return S}
@@ -62,24 +68,61 @@ const LegendArt=(()=>{
   // The picture must fill its box exactly (objectFit, maxWidth): a screen's own rule for these (.creator .big-hero) would squash the character
   const BOX=[-5,-16,54,58]; // the part of the stage that is the character's ordinary picture (HERO_CROP.full)
   let S=null,image=null,pix=null; // one stage for all: each picture is finished before the next begins
-  function live(key){
-    const L=LEGENDS[key],piece=L.make(false),bodies=new Map();let began=-1e9,wore='',shape='';
-    return{key,special(){began=performance.now()/1000},busy:()=>performance.now()/1000-began<L.secs,
-      draw(canvas,look,pose,pet){const t=performance.now()/1000,T=t-began<L.secs?t-began:-1,P={...HERO_REST,...pose},pad=pet?PET_PAD:0,w=BOX[2]+pad,h=BOX[3],own=JSON.stringify(look),g=canvas.getContext('2d');
-        if(!S){S=stage();image=new ImageData(W,H);pix=new Uint32Array(image.data.buffer)}
+  const PARTS=['back','outfit','weapon','pet'],partOf=k=>LEGENDS[k].part||'back',worn=look=>PARTS.filter(p=>Object.hasOwn(LEGENDS,look[p])&&partOf(look[p])===p);
+  // the character without what is drawn live: under is all of it, over what lies in front of a live weapon (the near arm; nearly everything while the blade is behind)
+  function person(look,pose,live){const cut=live.includes('weapon')?{}:null,l=live.includes('back')?{...look,back:'none'}:look,q=heroPixels(l,cut||live.includes('outfit')?{...pose,live:1,cut}:pose),under=[],over=[];
+    q.forEach((r,y)=>r.forEach((c,x)=>{if(!c)return;const p=[x-HERO_X,y-HERO_Y,c];under.push(p);if(cut&&cut.all&&cut.all[y][x]&&cut.all[y][x]!==cut.under[y][x])over.push(p)}));return{under,over}}
+  const holds=P=>{const a=P.blade*rad;return{hand:[P.hand[0]+P.body[0],P.hand[1]+P.body[1]],ux:Math.cos(a),uy:Math.sin(a),a:P.blade,P}};
+  // mythic pieces only: the light behind a character runs along its upper left edge, in the colour of the strongest lamp so far
+  const shadow=keep(c=>hex(rgb(c).map((v,i)=>v*[.6,.56,.68][i]))),tints={};
+  const rimmed=(S,px)=>{let best=null;for(const l of S.lamps)if(!best||l[4]*l[2]>best[4]*best[2])best=l;if(!best)return px;
+    const has=new Set(px.map(q=>q[1]*512+q[0])),key=best[3].join(),tint=tints[key]||(tints[key]=keep(c=>{const a=rgb(c);return hex(a.map((v,i)=>v+(Math.max(v,best[3][i])-v)*.62))}));
+    return px.map(q=>has.has(q[1]*512+q[0]-1)&&has.has((q[1]-1)*512+q[0])?q:[q[0],q[1],tint(q[2]),q[3]])};
+  // one picture of a character with live pieces. on: {part:{piece,T}}, body: from person()
+  function show(S,on,body,P,pet){const it=(p,f,...a)=>{const q=on[p];if(q&&q.piece[f]){S.T=q.T;q.piece[f](S,...a)}},H=on.weapon&&!P.bare&&!P.item?holds(P):null;
+    const rich=S.rich=Object.keys(on).some(p=>LEGENDS[on[p].key]&&LEGENDS[on[p].key].wide);
+    it('back','back');it('outfit','back');S.part(rich?rimmed(S,body.under):body.under,rich?{cast:shadow}:undefined);if(H){it('weapon','draw',H);S.part(body.over)}it('outfit','front');it('back','front');if(H)it('weapon','front',H);if(on.pet&&pet)it('pet','draw',pet.x,pet.y,pet.move,pet.k)}
+  // draws a character with live pieces at the time t. T: how far into the special animation, for each part (or one number for all; -1: at rest).
+  // px: where the finished picture goes, or null to let the pieces only live on
+  function player(){const on={},bodies=new Map();let wore='';
+    return{on,draw(px,look,pose,t,T,pet){const P={...HERO_REST,...pose},own=JSON.stringify(look),W0=worn(look);if(!S)S=stage();
+      for(const p of PARTS){if(!W0.includes(p)){delete on[p];continue}if(!on[p]||on[p].key!==look[p])on[p]={key:look[p],piece:LEGENDS[look[p]].make(false)};const q=typeof T==='function'?T(p,on[p].key):T;on[p].T=q<LEGENDS[on[p].key].secs?q:-1}
+      if(wore!==own){wore=own;bodies.clear()}let body=bodies.get(pose);if(!body){body=person(look,pose,W0);if(bodies.size>60)bodies.clear();bodies.set(pose,body)}
+      S.begin(t,-1,P);show(S,on,body,P,pet&&{x:-14,y:PET_FOOT-HERO_Y,...pet});
+      if(pet&&!on.pet){const q=petPixels(look.pet,pet.move,pet.k),top=PET_FOOT-(PET_H-1)-HERO_Y,o=[];q.forEach((r,y)=>r.forEach((c,x)=>{if(c)o.push([BOX[0]-PET_PAD+x,top+y,c])}));S.part(o)}
+      if(px)S.paint(px)}}}
+  function live(){
+    const me=player(),began={};let shape='',due=null;const now=()=>performance.now()/1000,time=(p,key,t=now())=>t-(began[p+key]||-1e9);
+    return{key:'live',busy:()=>PARTS.some(p=>me.on[p]&&time(p,me.on[p].key)<LEGENDS[me.on[p].key].secs),
+      special(only){due=only||PARTS}, // from the next picture on
+      draw(canvas,look,pose,pet){const t=now(),pad=pet?PET_PAD:0,w=BOX[2]+pad,h=BOX[3],g=canvas.getContext('2d');
+        if(due)for(const p of worn(look))if(due.includes(p))began[p+look[p]]=t;due=null;
+        if(!image){image=new ImageData(W,H);pix=new Uint32Array(image.data.buffer)}
         if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
         if(shape!==pad+'!'){shape=pad+'!';const s=canvas.style;s.aspectRatio=w+'/'+h;s.scale=W/w+' '+H/h;s.transformOrigin=100*(OX+BOX[0]-pad)/(W-w)+'% '+100*(OY+BOX[1])/(H-h)+'%';s.filter='none';s.objectFit='fill';s.maxWidth='none'}
-        if(wore!==own){wore=own;bodies.clear()}let body=bodies.get(pose);if(!body){body=[];heroPixels({...look,back:'none'},pose).forEach((r,y)=>r.forEach((c,x)=>{if(c)body.push([x-HERO_X,y-HERO_Y,c])}));if(bodies.size>60)bodies.clear();bodies.set(pose,body)}
-        S.begin(t,T,P);piece.back(S);S.part(body);piece.front(S);
-        if(pet){const q=petPixels(look.pet,pet.move,pet.k),top=PET_FOOT-(PET_H-1)-HERO_Y,o=[];q.forEach((r,y)=>r.forEach((c,x)=>{if(c)o.push([BOX[0]-pad+x,top+y,c])}));S.part(o)}
-        S.paint(pix);g.putImageData(image,0,0)},
+        me.draw(pix,look,pose,t,(p,key)=>time(p,key,t),pet);g.putImageData(image,0,0)},
       // back to an ordinary picture
       free(canvas){for(const k of['aspectRatio','scale','transformOrigin','filter','objectFit','maxWidth'])canvas.style[k]=''}}}
 
+  // ---- in a fight: mythic pieces in their full size, reaching out of the character's ordinary picture. Gives pixels [x,y,colour] counted from the character's
+  // corner, or null for a look without any. Pieces keep moving from picture to picture; a slow device draws every second or third one only
+  let arena=null;const cast_={},kept_={key:'',at:-1,px:null,cost:0,skip:0};
+  const wide=look=>worn(look).some(p=>LEGENDS[look[p]].wide);
+  function scene(look,pose,tick,pet,slash){
+    const key=JSON.stringify(look)+(pose.blade||'')+(pose.body||'')+(pose.hand||'')+(pet?pet.move:'');if(kept_.key===key&&kept_.skip>0&&tick>=kept_.at&&tick-kept_.at<4){kept_.skip--;return kept_.px}
+    const from=typeof performance!=='undefined'?performance.now():0,P={...HERO_REST,...pose},W0=worn(look),on={};arena=arena||stage();
+    for(const p of W0){const k=look[p];if(!cast_[p]||cast_[p].key!==k)cast_[p]={key:k,piece:LEGENDS[k].make(!LEGENDS[k].wide)};on[p]={piece:cast_[p].piece,T:-1}}
+    const body=person(look,{...pose,slash:null},W0);arena.begin(tick/20,-1,P);show(arena,on,body,P,pet);
+    if(P.slash)sweep(arena,P,(HERO_ARMS[look.weapon]||{}).sweep,!!on.weapon);
+    const px=arena.lined(),ms=(typeof performance!=='undefined'?performance.now():0)-from;kept_.cost+=(ms-kept_.cost)*.2;kept_.skip=kept_.cost>26?2:kept_.cost>13?1:0;kept_.key=key;kept_.at=tick;kept_.px=px;return px}
+  // the sweep of the blade: as in heroPixels, and far bigger for a mythic weapon. Only where nothing else is
+  function sweep(S,P,colours,big){const{from,to,r,w}=P.slash,z=big?1.55:1,R=r*z,cx=16+P.body[0],cy=22+P.body[1],c=colours||['#ffffff','#fff0a8','#ffc861'];
+    S.part(S.scan(cx-R-1,cy-R-1,cx+R+1,cy+R+1,(x,y)=>{const d=Math.hypot(x-cx,y-cy),t=(Math.atan2(y-cy,x-cx)/rad-from)/(to-from);if(t<0||t>1)return null;const k=R-d,th=w*z*Math.sin(PI*Math.pow(t,1.6));if(th<=1.4||k<0||k>=th)return null;return typeof c==='function'?c(k/th,t,x+HERO_X,y+HERO_Y):c[k<th*.3?0:k<th*.65?1:2]}),{sep:0,bare:1,under:1})}
   // ---- the small version, inside the character's picture. With P.clock (seconds: a fight) it moves by itself; else each pose has its own moment
   let small=null;const snugs={};
-  function snug(key,K){const P=K.P,on=P.clock!=null,t=on?P.clock:7+Math.abs(Math.round((P.cape||0)*3+K.by*2+K.bx+P.near[0]+P.far[1]*2+P.hand[1]))%16*.25,q=snugs[key]||(snugs[key]={});
-    small=small||stage();const piece=on?q.live||(q.live=LEGENDS[key].make(true)):q.still||(q.still=LEGENDS[key].make(true));small.begin(t,-1,P);small.posed=!on;piece.back(small);piece.front(small);K.part(small.pixels(),1)}
-  return{PI,rad,clamp,mix,ease,out,back,span,hash,noise,rgb,hex,dark,inside,curve,turn,stage,live,snug,W,H,OX,OY};
+  function small_(key,K,f){const P=K.P,on=P.clock!=null,t=on?P.clock:7+Math.abs(Math.round((P.cape||0)*3+K.by*2+K.bx+P.near[0]+P.far[1]*2+P.hand[1]))%16*.25,q=snugs[key]||(snugs[key]={});
+    small=small||stage();const piece=on?q.live||(q.live=LEGENDS[key].make(true)):q.still||(q.still=LEGENDS[key].make(true));small.begin(t,-1,P);small.posed=!on;f(piece,small);K.part(small.pixels(),1)}
+  const snug=(key,K)=>small_(key,K,(q,S)=>{q.back(S);if(q.front)q.front(S)}),snugArm=(key,K)=>small_(key,K,(q,S)=>q.draw(S,holds(S.P)));
+  return{PI,rad,clamp,mix,ease,out,back,span,hash,noise,rgb,hex,dark,inside,curve,turn,stage,player,live,worn,wide,scene,snug,snugArm,W,H,OX,OY};
 })();
 if(typeof module!=='undefined')Object.assign(globalThis,{LEGENDS,LegendArt});

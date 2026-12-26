@@ -252,6 +252,31 @@ const WORLDS=[
   {key:'guard',winter:10,name:['Four guardians','四神'],wear:[['outfit','guardianarmor',['Guardian armour','四神のよろい'],2900],['hat','vermilionhelm',['Vermilion bird helm','朱雀のかぶと'],2400],['face','tigermarks',['White tiger marks','白虎の紋'],1600],['back','azuredragon',['Azure dragon','青龍'],3200],['weapon','guardianblade',['Blade of four winds','四神の大剣'],2800],['pet','blacktortoise',['Black tortoise','玄武'],2500]]},
 ];
 for(const w of WORLDS)for(const[part,key,name,n]of w.wear)UNLOCKS.push({part,key,name,by:['gold',n],...(n>=320?{rare:1}:{}),fresh:1,world:w.key});
+// The mythic pieces (12/26): the great goals of the shop, from a few million gold up to a billion. They are sold one by one, behind a button of their own.
+// Drawn live, with a special move each: js/wear/myth.js, js/wear/myth-KEY.js, js/pets/myth-KEY.js. A line: the colour of the light (its frame in the shop), then part, key, name, size
+const MYTHIC=[
+  ['#ff9a3c',['outfit','voidarmor',['Void armour','虚空のよろい'],49000],['hat','voidcrown',['Shattered star crown','砕けた星の冠'],36000],['face','voideyes',['Eclipse eyes','日食のひとみ'],27000],['back','blackhole',['Black hole','ブラックホール'],103000],['weapon','horizonblade',['Event horizon','事象の地平線'],70000],['pet','voidcat',['Galaxy panther','銀河の黒ヒョウ'],64000]],
+  ['#3ce6a0',['outfit','reaperarmor',['Soul cloak','魂の番人の衣'],40000],['hat','reapercrown',['Soulfire crown','魂火のかんむり'],28000],['face','reapermask',['Bone mask','骨の仮面'],21000],['back','bonewings',['Bone dragon wings','骨竜の翼'],57000],['weapon','soulscythe',['Soul scythe','魂の大がま'],50000],['pet','bonepup',['Baby bone dragon','骨竜の子'],44000]],
+  ['#5ff0dc',['outfit','eonarmor',['Clockwork armour','時計じかけのよろい'],32000],['hat','eoncrown',['Crown of hours','時のかんむり'],22000],['face','eoneye',['Clock eye','時計のひとみ'],16000],['back','skyclock',['Great sky clock','天空の大時計'],44000],['weapon','hourhand',['Hand of time','時の針の剣'],37000],['pet','clockowl',['Clockwork owl','からくりフクロウ'],34000]],
+  ['#a87bff',['outfit','bladearmor',['Sword king','剣王のよろい'],25000],['hat','bladehelm',['Winged helm','翼のかぶと'],17000],['face','bladescar',['Storm mark','紫電の紋'],13000],['back','bladering',['Ring of swords','めぐる剣の輪'],33000],['weapon','bladeking',['King\'s sword','王の折れた大剣'],30000],['pet','gryphcub',['Storm griffin cub','嵐のグリフォンの子'],27000]],
+  ['#ff4d6a',['outfit','duskarmor',['Twilight robes','昼と夜の衣'],20000],['hat','duskhalo',['Halo and horn','光輪と角'],14000],['face','duskeyes',['Twilight eyes','金と紅のひとみ'],11000],['back','duskwings',['Twilight wings','光と闇の翼'],25000],['weapon','duskblade',['Dusk blade','たそがれの剣'],23000],['pet','twinpuffs',['Angel and imp','天使と小悪魔'],21000]],
+  ['#c9a6ff',['outfit','prismarmor',['Opal armour','オパールのよろい'],16000],['hat','prismcrown',['Crystal crown','虹水晶のかんむり'],11000],['face','prismgems',['Face jewels','フェイスジュエル'],8400],['back','prismwheel',['Crystal wheel','虹水晶の光輪'],19000],['weapon','prismblade',['Prism sword','プリズムの剣'],17000],['pet','prismfoal',['Rainbow pegasus','虹のペガサス'],16000]],
+  ['#a8ff3c',['outfit','mechaarmor',['Mech armour','メカアーマー'],12000],['hat','mechahelm',['Mech helmet','メカヘルム'],8800],['face','mechavisor',['Battle visor','バトルバイザー'],6500],['back','mechawings',['Jet wings','ジェットウイング'],15000],['weapon','railblade',['Cannon sword','ビーム砲の剣'],14000],['pet','mechawolf',['Mech wolf','メカウルフ'],12500]],
+  ['#ff4040',['outfit','lilyarmor',['Crimson armour','紅の武者よろい'],9200],['hat','lilycrown',['Golden war crest','黄金の前立て'],6500],['face','lilymask',['Oni half mask','鬼の面頬'],4800],['back','lilybloom',['Giant spider lilies','大輪の彼岸花'],11000],['weapon','lilyblade',['Crimson katana','紅の刀'],10000],['pet','lilyoni',['Little oni','ちび鬼'],8800]],
+  ['#5ab8ff',['outfit','fightergi',['Tiger master\'s gi','虎拳の道着'],15000],['hat','spirithair',['Tiger mane','虎のたてがみ'],12500],['back','tigerspirit',['Tiger spirit','虎の闘気'],29000],['weapon','spiritorb',['Tiger orb','虎の気弾'],24000]],
+  ['#ffd75a',['outfit','shadowgarb',['Shadow garb','影忍の装束'],13500],['face','shadowmask',['Shadow mask','影の覆面'],7500],['back','crowmoon',['Crow moon','カラスの月'],23000],['weapon','starshuriken',['Giant shuriken','巨大手裏剣'],19500]],
+  ['#ff8ac8',['outfit','cometcoat',['Comet coat','ほうき星のコート'],18000],['hat','cometbow',['Comet bow','ほうき星のリボン'],10000],['back','ribbonwings',['Ribbon wings','リボンの翼'],21000],['weapon','cometwand',['Comet wand','ほうき星の杖'],20500]],
+  ['#e08cff',['outfit','charmrobe',['Charm robe','符術師の衣'],28000],['hat','charmcap',['Charm cap','符術師の冠'],15000],['back','paperguard',['Paper guardian','紙の守護神'],50000],['weapon','stormfan',['Storm fan','嵐の大扇'],41000]],
+  ['#ffb07a',['pet','teabear',['Teacup bear','ティーカップくま'],7000]],
+  ['#ffd76a',['pet','skycorgi',['Flying corgi','空飛ぶコーギー'],9600]],
+  ['#ff8ec4',['pet','parfaitcat',['Parfait kitten','パフェにゃんこ'],13000]],
+  ['#ffd25a',['pet','penguinprince',['Penguin prince','ペンギン王子'],17500]],
+  ['#7dffd6',['pet','ufohamster',['UFO hamster','UFOハムスター'],23500]],
+  ['#ff9ee0',['pet','cottonpaca',['Candy alpaca','わたあめアルパカ'],30500]],
+  ['#5fe6ff',['pet','mermeow',['Mermaid kitten','人魚ねこ'],39500]],
+  ['#ffe45c',['pet','wishstar',['Little wishing star','ねがい星'],55000]],
+];
+for(const[myth,...l]of MYTHIC)for(const[part,key,name,n]of l)UNLOCKS.push({part,key,name,by:['gold',n],rare:1,fresh:1,myth});
 const UNLOCK_TEXT={quizzes:['{n} quizzes','小テスト{n}回'],pdays:['{n} practice days','練習{n}日'],words:['Master {n} words','{n}語をマスター'],stage:['Stage {n}','ステージ{n}'],beat:['{n} ice foxes','アイスフォックス{n}匹'],gold:['Shop','ショップ'],raid:['Class boss: 1st place','クラスボス1位'],raidtop:['Raid: top {n} in class','レイド クラス{n}位以内'],raidteam:['Raid: best class','レイド優勝クラス']};
 // how many New Winters a world still asks for, or 0 when it is open. done: how many this student has done
 const needWinter=(world,done)=>{const w=WORLDS.find(w=>w.key===world);return w&&w.winter>(done||0)?w.winter:0};

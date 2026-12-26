@@ -90,7 +90,7 @@ const HERO_REST={body:[0,0],head:[0,0],cape:0,near:[0,0],far:[0,0],hand:[20,25],
 
 function heroPixels(look={},pose={}){
   const P={...HERO_REST,...pose},posed=h=>h&&h.pose?{...h,...h.pose(P)}:h, // a moving hat or face has its own picture for each pose
-    C=HERO_COLOURS,skin=C.skin[look.skin||0],ramp=WARDROBE.R,hair=C.hair[look.hair||'brown'],style=HERO_HAIR[look.style||'short'],W={...(HERO_OUTFITS[look.outfit||'adventurer']||HERO_EARNED[look.outfit]||WARDROBE.outfits[look.outfit])},hat=posed(HERO_HATS[look.hat]||WARDROBE.hats[look.hat]),back=HERO_BACKS[look.back],worn=WARDROBE.backs[look.back],faceItem=posed(WARDROBE.faces[look.face]),arm=P.item||look.weapon||'sword';
+    C=HERO_COLOURS,skin=C.skin[look.skin||0],ramp=WARDROBE.R,hair=(WARDROBE.hats[look.hat]||{}).hair||C.hair[look.hair||'brown'],style=HERO_HAIR[look.style||'short'],W={...(HERO_OUTFITS[look.outfit||'adventurer']||HERO_EARNED[look.outfit]||WARDROBE.outfits[look.outfit])},hat=posed(HERO_HATS[look.hat]||WARDROBE.hats[look.hat]),back=HERO_BACKS[look.back],worn=WARDROBE.backs[look.back],faceItem=posed(WARDROBE.faces[look.face]),arm=P.item||look.weapon||'sword';
   const tint=W.tint&&WARDROBE.tints[look.tint];if(Array.isArray(tint))for(const k of W.tint)W[k]=tint; // the student's clothes colour repaints a free outfit's main layers
   if(back&&back.cape)W.cape=back.cape;if(back&&back.map||worn)W.cape=null;if(hat)W.hood=null;const hood=W.hood;
   const dark=c=>'#'+[1,3,5].map((i,k)=>Math.round(parseInt(c.slice(i,i+2),16)*[.36,.3,.42][k]+[14,8,20][k]).toString(16).padStart(2,'0')).join('');
@@ -118,7 +118,8 @@ function heroPixels(look={},pose={}){
   const shoulder=[14+bx,22+by],hand=[P.hand[0]+bx,P.hand[1]+by];
   const elbow=[(shoulder[0]+hand[0])/2-1,(shoulder[1]+hand[1])/2+1.5]; // elbows bend back and down
   const a=P.blade*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a);
-  function sword(){by_=4;arms();by_=0}
+  // cut: a mythic weapon is drawn live, by js/wear/legends.js. It gets the picture as it is at this moment, and later the finished one
+  function sword(){if(P.cut){P.cut.under=g.map(r=>r.slice());P.cut.all=g;return}by_=4;arms();by_=0}
   function arms(){
     if(P.bare)return; // nobody carries a weapon in the village square
     if(arm==='mug'){part(P.mug||[['cCcccc...'],['wwwwwww..'],['wwwwwWooo'],['wRwRwW..o'],['wRRRwW..o'],['wwRwwWoo.'],['wwwwWW...'],['.oWWW....']].flatMap(([m],j)=>[...m].flatMap((c,i)=>c==='.'?[]:[[Math.round(hand[0])+i-1,Math.round(hand[1])+j-5,{c:'#6d4433',C:'#bf8a55',o:'#bcc5d8',R:C.red[2],w:'#ffffff',W:'#bcc5d8'}[c]]])),1);return}
@@ -148,6 +149,7 @@ function heroPixels(look={},pose={}){
   by_=3;if(back&&back.map)part(back.map.flatMap((row,j)=>[...row].flatMap((c,i)=>c==='.'?[]:[[-3+i+bx-Math.round(P.cape*.5*(1-i/15)),13+j+by,back.c[c]]])),1);
   if(worn)worn(K);else{by_=1;if(W.tail&&!back)WARDROBE.tail(K,W)}by_=back&&back.cape?3:1;
   if(W.cape)part(map(HERO_MAPS.cape,C[W.cape],4+bx,19+by,j=>-Math.round(P.cape*j/11)));
+  if(hat&&hat.rear){by_=2;const r=hat.rear;part(r.map.flatMap((row,j)=>[...row].flatMap((c,i)=>c==='.'?[]:[[7+hx+r.x+i,3+hy+r.y+j,r.c[c]]])),1)} // the part of a hat that stands behind the head
   by_=0;if(P.behind)sword();
   const fs=[19+bx,23+by],fh=[P.farHand[0]+bx,P.farHand[1]+by];part(limb(fs,fh,2.6,skin));by_=1;if(!W.cape)part(limb(fs,[fs[0]+(fh[0]-fs[0])*.6,fs[1]+(fh[1]-fs[1])*.6],3,ramp(W.topC)));
   const leg=(hip,foot,boot,x,y)=>{part(limb(hip,[foot[0],foot[1]],3.4,ramp(W.legs)),1);
@@ -218,5 +220,5 @@ const HERO_MOVES={
     [{hand:[24,22],blade:-55,cape:0},2]],
 };
 if(typeof module!=='undefined')Object.assign(globalThis,{HERO_COLOURS,HERO_WEAPONS,HERO_ARMS},require('./wardrobe.js'));
-if(typeof module!=='undefined')for(const f of['hats','backs','outfits','outfits2','outfits3','outfits-rare','hats2','backs2','weapons','basics','basics-outfits','outfits4','hats3','faces2','backs3','weapons2','outfits5','hats4','faces3','backs4','weapons3','raid-prizes','evolve','legends','legend-fox','legend-cranes','set-dream','set-circus','set-cyber','set-ryugu','set-moon','set-guard','set-garden','set-matsuri','set-kitchen','set-mine','set-ink'])try{require('./wear/'+f+'.js')}catch(e){if(!/^set-/.test(f))throw e;console.log('BROKEN FILE (yours?)','wear/'+f,e.message)} // the shop's pieces add themselves to WARDROBE
+if(typeof module!=='undefined')for(const f of['hats','backs','outfits','outfits2','outfits3','outfits-rare','hats2','backs2','weapons','basics','basics-outfits','outfits4','hats3','faces2','backs3','weapons2','outfits5','hats4','faces3','backs4','weapons3','raid-prizes','evolve','legends','legend-fox','legend-cranes','set-dream','set-circus','set-cyber','set-ryugu','set-moon','set-guard','set-garden','set-matsuri','set-kitchen','set-mine','set-ink','myth',...require('fs').readdirSync(__dirname+'/wear').filter(f=>/^myth-/.test(f)).map(f=>f.slice(0,-3))])try{require('./wear/'+f+'.js')}catch(e){if(!/^set-/.test(f))throw e;console.log('BROKEN FILE (yours?)','wear/'+f,e.message)} // the shop's pieces add themselves to WARDROBE
 if(typeof module!=='undefined')module.exports={HERO_REST,HERO_FACES,HERO_HATS,HERO_WEAPONS,HERO_ARMS,HERO_BACKS,HERO_EARNED,heroPixels,HERO_W,HERO_H,HERO_X,HERO_Y,HERO_MOVES,HERO_COLOURS,HERO_HAIR,HERO_OUTFITS};

@@ -1,7 +1,7 @@
 // node tools/shop-sheet.js OUT.png PART key1,key2,... [scale]   PART: outfit hat face back weapon pet
 // Draws shop pieces close up: one row for each, worn through the main poses (hats and faces: on every hairstyle too), or a pet's moves.
 // It also checks them: broken colours, touching the edge of the picture, covering the face, floating pets. PROBLEM lines must be fixed.
-const png=require('./png.js'),A=require('../js/hero-art.js');Object.assign(globalThis,require('../js/pets.js'));for(const f of['a','b','c','d','e','f','g','h','set-dream','set-circus','set-cyber','set-ryugu','set-moon','set-guard','set-garden','set-matsuri','set-kitchen','set-mine','set-ink'])try{require('../js/pets/'+f+'.js')}catch(e){console.log('BROKEN FILE (yours?)',f,e.message)}
+const png=require('./png.js'),A=require('../js/hero-art.js');Object.assign(globalThis,require('../js/pets.js'));for(const f of['a','b','c','d','e','f','g','h','set-dream','set-circus','set-cyber','set-ryugu','set-moon','set-guard','set-garden','set-matsuri','set-kitchen','set-mine','set-ink',...['void','eon','reaper','mecha','dusk','prism','lily','blade','cute'].map(k=>'myth-'+k)])try{require('../js/pets/'+f+'.js')}catch(e){console.log('BROKEN FILE (yours?)',f,e.message)}
 const[,,out,part,list,sc]=process.argv,keys=list.split(','),BG='#2a4580';let bad=0;const say=(...a)=>{bad++;console.log('PROBLEM',...a)};
 const hexOk=c=>c===null||/^#[0-9a-f]{6}$/.test(c),rows=[];
 const glue=cells=>{const h=Math.max(...cells.map(c=>c.length)),o=Array.from({length:h+2},()=>[]);for(const c of cells){const w=c[0].length;for(let y=0;y<h+2;y++)o[y].push(...(c[y]||Array(w).fill(null)),null,null)}return o};

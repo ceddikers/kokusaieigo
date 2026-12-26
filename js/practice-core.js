@@ -70,7 +70,7 @@ const PracticeCore=(()=>{
   const bossHp=n=>Math.round(monsterHp(n)*(7+n/10)) /* a boss has the health of 8 of its stage's monsters at stage 10, 12 at 50, 16 at 90 */,bossHit=n=>Math.round(21*Math.pow(1.083,n)),bossGold=10; // fitted with tools/boss-balance.js
   // golden words and the crystal shop's Winter strength make every hit stronger
   // ---- pets (12/23): the pet that is out helps in the fight. Only one works at a time. The cheaper ones give a plain bonus, more the more
-  // they cost; the fourteen dearest each do something of their own. What they say in the shop is petDoes in js/i18n.js.
+  // they cost; the thirty dearest each do something of their own. What they say in the shop is petDoes in js/i18n.js.
   // s.pet is the pet the student has out: it comes from their look (wearPet, set by the page) and is never saved with the practice.
   const PETS_DO=(()=>{const o={};for(const[v,l]of[
       [.05,{atk:'panda foxkit',gold:'hamster seal tanuki otter cupcakepup',xp:'mochi chick owl axolotl',luck:'bunny cat daruma clione',boss:'snowy'}],
@@ -78,7 +78,10 @@ const PracticeCore=(()=>{
       [.15,{atk:'minirobo kyubi tinytrain',gold:'luckycat isleturtle',xp:'slimecube parrot cloudsheep',luck:'fawn unicorn',boss:'babyyeti'}]])
       for(const k in l)for(const p of l[k].split(' '))o[p]={[k]:v};
     return Object.assign(o,{baku:{soft:.8},tigercub:{bolt:10},ballelephant:{streak:2},robocat:{skill:1},starwhale:{star:1},jellyfishpet:{heal:1.5},sunlion:{crit:.3},moonrabbit:{bossGold:2},blacktortoise:{atk:.25,shell:1},
-      bumblebee:{gold:.15,xp:.15},skygoldfish:{atk:.15,luck:.15},chefmouse:{tough:.8},gemmole:{nugget:4},papercrane:{atk:.2,boss:.2}})})();
+      bumblebee:{gold:.15,xp:.15},skygoldfish:{atk:.15,luck:.15},chefmouse:{tough:.8},gemmole:{nugget:4},papercrane:{atk:.2,boss:.2},
+      // the mythic pets (12/26): two of the things above at once
+      lilyoni:{atk:.2,crit:.15},mechawolf:{atk:.15,skill:1},prismfoal:{xp:.25,heal:1.5},twinpuffs:{atk:.2,gold:.2},gryphcub:{atk:.25,boss:.25},clockowl:{xp:.25,luck:.25},bonepup:{atk:.25,tough:.8},voidcat:{gold:.3,luck:.2},
+      teabear:{heal:1.5,soft:.8},skycorgi:{atk:.2,luck:.15},parfaitcat:{xp:.25,gold:.15},penguinprince:{boss:.25,crit:.15},ufohamster:{gold:.25,xp:.15},cottonpaca:{tough:.8,xp:.2},mermeow:{heal:1.5,atk:.25},wishstar:{luck:.3,atk:.2}})})();
   const wearPet=(s,k)=>{Object.defineProperty(s,'pet',{value:k,writable:true,enumerable:false,configurable:true});return s},petHas=(s,what)=>(s.pet&&Object.hasOwn(PETS_DO,s.pet)&&PETS_DO[s.pet][what])||0;
   const BOLT=10,STAR=30,CRIT=2; // what the Thunder tiger cub's lightning and the Star whale's sword are worth, in right answers; and a critical hit
   const healOf=s=>.04*(petHas(s,'heal')||1),critical=(s,r)=>r<petHas(s,'crit')?CRIT:1; // healOf: the share of the health a right answer gives back

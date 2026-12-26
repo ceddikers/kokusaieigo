@@ -58,9 +58,9 @@ function heroTrim(c){
 function heroCanvas(look,cls,first){
   const canvas=document.createElement('canvas');canvas.className='hero '+cls;canvas.setAttribute('aria-hidden','true');
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let move,i,timer,pose={},pk=0,pm='idle',petTimer=null,live=null,liveTimer=null,cost=5;const great=/big-hero/.test(cls),prize=()=>great&&LEGENDS[look.back]?look.back:null;
+  let move,i,timer,pose={},pk=0,pm='idle',petTimer=null,live=null,liveTimer=null,cost=5;const great=/big-hero/.test(cls),prize=()=>great&&LegendArt.worn(look).length?'live':null;
   const shown=()=>still?{}:look.evo?{...pose,fx:pk>>2}:pose; // an evolved piece shimmers by the pet's clock
-  const draw=()=>{const k=prize();if(live&&live.key!==k){live.free(canvas);live=null}if(!k)return heroPaint(canvas,look,shown(),'full',{move:pm,k:pk});if(!live)live=LegendArt.live(k);live.draw(canvas,look,shown(),hasPet(look)?{move:pm,k:pk}:null)};
+  const draw=()=>{const k=prize();if(live&&live.key!==k){live.free(canvas);live=null}if(!k)return heroPaint(canvas,look,shown(),'full',{move:pm,k:pk});if(!live)live=LegendArt.live();live.draw(canvas,look,shown(),hasPet(look)?{move:pm,k:pk}:null)};
   // while a great prize is worn the picture is drawn by its own clock: 30 times a second, 20 or 12 on a slow phone. It stops by itself once off the page
   const run=()=>{clearTimeout(liveTimer);liveTimer=null;const from=performance.now();draw();if(!live||still)return;cost+=(performance.now()-from-cost)*.1;liveTimer=setTimeout(()=>{liveTimer=null;if(canvas.isConnected)run()},Math.max(4,(cost>26?80:cost>13?50:33)-cost))};
   const paint=()=>{if(!live||!liveTimer||live.key!==prize())run()};
@@ -71,9 +71,9 @@ function heroCanvas(look,cls,first){
     let ticks;[pose,ticks]=HERO_MOVES[move][i++];paint();
     if(!still)timer=setTimeout(()=>{if(canvas.isConnected)step()},ticks*50); // stops by itself once off the page
   };
-  canvas.special=()=>{if(!live||still||live.busy())return false;live.special();return true};
+  canvas.special=parts=>{if(!live||still||!parts&&live.busy())return false;live.special(parts);return true}; // parts: only these, or all that is worn
   canvas.play=m=>{move=m;i=0;if(m==='victory'){pm='cheer';pk=0}step();if(m==='victory')canvas.special()};
-  canvas.wear=l=>{const was=look.back;look=l;if(still)run();else{i=Math.max(0,i-1);step();petTick()}if(look.back!==was)canvas.special()};
+  canvas.wear=l=>{const was=look;look=l;if(still)run();else{i=Math.max(0,i-1);step();petTick()}const fresh=['back','outfit','weapon','pet'].filter(p=>look[p]!==was[p]);if(fresh.length)canvas.special(fresh)};
   canvas.play(first||'idle');petTick();
   return canvas;
 }
