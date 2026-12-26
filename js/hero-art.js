@@ -96,13 +96,14 @@ function heroPixels(look={},pose={}){
   const dark=c=>'#'+[1,3,5].map((i,k)=>Math.round(parseInt(c.slice(i,i+2),16)*[.36,.3,.42][k]+[14,8,20][k]).toString(16).padStart(2,'0')).join('');
   const g=Array.from({length:HERO_H},()=>Array(HERO_W).fill(null));
   // evolved pieces (js/wear/evolve.js): own_ remembers whose each pixel is. by: 1 outfit, 2 hat, 3 back, 4 weapon, 0 the student
-  const evo=look.evo?EVOLVE.levels(look.evo):null,own_=evo?new Uint8Array(HERO_W*HERO_H):null;let by_=0;
+  // a mythic piece has its own way (js/wear/myth-awake.js): dye gives its awakened colours. tell: the big picture draws the trim itself and asks whose pixel is whose
+  const evo=look.evo?EVOLVE.levels(look.evo):null,own_=evo||P.tell?new Uint8Array(HERO_W*HERO_H):null,myth=evo&&typeof MythAwake!=='undefined'?MythAwake.levels(look):null,NAMES=['','outfit','hat','back','weapon','face'],dye=myth?NAMES.map(p=>myth[p]&&myth[p][0]>1?MythAwake.turn(look[p]):null):null;if(dye)dye[9]=dye[1];let by_=0;
   // puts one part down; sep first darkens the edge of whatever it covers, so parts read apart
   function part(px,sep){
     const own=new Map();for(const[x,y,c]of px){const X=x+HERO_X,Y=y+HERO_Y;if(X>0&&Y>0&&X<HERO_W-1&&Y<HERO_H-1)own.set(Y*HERO_W+X,c)}
     if(sep){const edge=new Set();for(const k of own.keys())for(const d of[-1,1,HERO_W,-HERO_W])if(!own.has(k+d))edge.add(k+d);
       for(const k of edge){const y=Math.floor(k/HERO_W),x=k%HERO_W;if(g[y][x])g[y][x]=dark(g[y][x])}}
-    for(const[k,c]of own){g[Math.floor(k/HERO_W)][k%HERO_W]=c;if(own_)own_[k]=by_}
+    const to=dye&&dye[by_];for(const[k,c]of own){g[Math.floor(k/HERO_W)][k%HERO_W]=to?to(c):c;if(own_)own_[k]=by_}
   }
   const map=(m,r,x,y,shear=()=>0)=>m.flatMap((row,j)=>[...row].flatMap((c,i)=>c==='.'?[]:[[x+i+shear(j),y+j,r[c-1]]]));
   // a limb from a to b, w pixels thick, lit from the upper left
@@ -121,7 +122,7 @@ function heroPixels(look={},pose={}){
   // cut: a mythic weapon is drawn live, by js/wear/legends.js. It gets the picture as it is at this moment, and later the finished one
   function sword(){if(P.cut){P.cut.under=g.map(r=>r.slice());P.cut.all=g;return}by_=4;arms();by_=0}
   function arms(){
-    if(P.bare)return; // nobody carries a weapon in the village square
+    if(P.bare&&!(P.carry&&typeof LEGENDS!=='undefined'&&LEGENDS[arm]&&LEGENDS[arm].wide))return; // nobody carries a weapon in the village square, but a mythic one is there to be seen (carry)
     if(arm==='mug'){part(P.mug||[['cCcccc...'],['wwwwwww..'],['wwwwwWooo'],['wRwRwW..o'],['wRRRwW..o'],['wwRwwWoo.'],['wwwwWW...'],['.oWWW....']].flatMap(([m],j)=>[...m].flatMap((c,i)=>c==='.'?[]:[[Math.round(hand[0])+i-1,Math.round(hand[1])+j-5,{c:'#6d4433',C:'#bf8a55',o:'#bcc5d8',R:C.red[2],w:'#ffffff',W:'#bcc5d8'}[c]]])),1);return}
     if(HERO_ARMS[arm]){HERO_ARMS[arm].draw({part,hand,ux,uy,C,P});return}
     if(arm!=='sword'){
@@ -168,7 +169,7 @@ function heroPixels(look={},pose={}){
   const F=HERO_FACES[P.face];
   part(map(HERO_MAPS.head,skin,10+hx,5+hy),1);if(!faceItem||!faceItem.hide){const[E,ex]=eyesFor(P.face,look.shape);part(map(E,[C.eyes[look.eyes||'brown'],...C.ink.slice(1)],17+hx+ex,12+hy))}
   part(map(F.mouth,skin,19+hx,15+hy));
-  if(faceItem)part(WARDROBE.put(faceItem.map,faceItem.c,17+hx+faceItem.x,12+hy+faceItem.y));
+  if(faceItem){by_=myth&&myth.face?5:0;part(WARDROBE.put(faceItem.map,faceItem.c,17+hx+faceItem.x,12+hy+faceItem.y));by_=0}
   part(map(style.front,hair,qx,qy).filter(q=>hood?WARDROBE.OPEN(K,q[0],q[1]):(!hat||hat.clip==null||q[1]>=3+hy+hat.clip)&&(!hat||!hat.trim||q[1]>=3+hy+hat.trim||q[0]>7+hx&&q[0]<23+hx)));
   if(hood){by_=1;WARDROBE.hood(K,W);by_=0}
   if(style.tie&&!hood)part([[0,0],[0,1],[1,0],[1,1]].map(([x,y])=>[7+hx+style.tie[0]+x,3+hy+style.tie[1]+y,C.red[1+y]]));
@@ -182,7 +183,9 @@ function heroPixels(look={},pose={}){
   // soft coloured outline
   const o=g.map(r=>r.slice());
   for(let y=1;y<HERO_H-1;y++)for(let x=1;x<HERO_W-1;x++)if(!g[y][x]){const n=g[y+1][x]||g[y][x-1]||g[y][x+1]||g[y-1][x];if(n)o[y][x]=dark(n)}
-  if(evo)EVOLVE.paint(o,g,own_,evo,t=>t===1?(look.outfit||'adventurer')+(look.tint||''):t===4?arm:t===2?look.hat:look.back,P.fx!=null?P.fx:WARDROBE.phase(P));
+  if(P.tell){P.tell.own=own_;P.tell.g=g}
+  if(evo){const l=P.tell&&myth?evo.map((n,t)=>myth[NAMES[t]]?0:n):evo;if(l.some(Boolean))EVOLVE.paint(o,g,own_,l,t=>t===1?(look.outfit||'adventurer')+(look.tint||''):t===4?arm:t===2?look.hat:t===5?look.face:look.back,P.fx!=null?P.fx:WARDROBE.phase(P),t=>myth&&myth[NAMES[t]]?myth[NAMES[t]][1].light:null)}
+  if(myth&&!P.tell)MythAwake.gatherSmall(o,myth,P); // the companions of the final form
   // a candy cane, an ice blade and a star sweep in their own colours
   const sweep=(HERO_ARMS[arm]||{}).sweep||{candy:['#ffffff','#ffc6cf','#e4604f'],ice:['#ffffff','#a6e8ff','#57c1f0'],star:['#ffffff','#d9c4ff','#b194e6']}[arm]||['#ffffff','#fff0a8','#ffc861'];
   // the sword's sweep: a crescent of flat colours, never over the character

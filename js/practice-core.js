@@ -276,12 +276,14 @@ const PracticeCore=(()=>{
 
 
   // ---- evolving a piece (js/wear/evolve.js): three steps for gold, each half, once and twice the piece's own price, and never less than least.
-  // A piece that was not bought (earned by studying, or free) counts as costing EVO.free. s.evo['hat:santa'] = [the level it has, the level it shows (0: none)].
-  const EVO={parts:['outfit','hat','back','weapon'],times:[.5,1,2],least:[5000,20000,60000],free:60000,max:3},two=g=>{const u=Math.pow(10,Math.max(0,Math.floor(Math.log10(g))-1));return Math.round(g/u)*u};
-  const evoLevel=(s,id)=>(s.evo[id]||[0])[0],evoShown=(s,id)=>{const e=s.evo[id];return e?Math.min(e[0],e[1]==null?e[0]:e[1]):0};
+  // Faces and pets only when they are mythic (great). A piece that was not bought (earned by studying, or free) counts as costing EVO.free. s.evo['hat:santa'] = [the level it has, the level it shows (0: none)].
+  const EVO={parts:['outfit','hat','back','weapon','face','pet'],mythic:['face','pet'],times:[.5,1,2],least:[5000,20000,60000],free:60000,max:3},two=g=>{const u=Math.pow(10,Math.max(0,Math.floor(Math.log10(g))-1));return Math.round(g/u)*u};
+  // faces and pets are kept as 'hat:pet:owl': a page from before 12/27, still open on another device, throws away every name that does not begin with
+  // outfit, hat, back or weapon, and would send the save to the Sheet without them
+  const evoKey=id=>/^(face|pet):/.test(id)?'hat:'+id:id,evoLevel=(s,id)=>(s.evo[evoKey(id)]||[0])[0],evoShown=(s,id)=>{const e=s.evo[evoKey(id)];return e?Math.min(e[0],e[1]==null?e[0]:e[1]):0};
   const evoPrice=(size,level)=>level<1||level>EVO.max?Infinity:Math.max(EVO.least[level-1],two((size?shopPrice(size):EVO.free)*EVO.times[level-1])); // the price of reaching this level from the one before
-  function buyEvo(s,id,size){const l=evoLevel(s,id)+1,c=evoPrice(size,l);if(l>EVO.max||!EVO.parts.includes(id.split(':')[0])||!(s.gold>=c))return 0;s.gold-=c;s.spent+=c;s.evo[id]=[l,l];return c}
-  function showEvo(s,id,level){if(evoLevel(s,id)<level)return false;if(s.evo[id])s.evo[id]=[s.evo[id][0],level];return true}
+  function buyEvo(s,id,size,great=false){const l=evoLevel(s,id)+1,c=evoPrice(size,l),p=id.split(':')[0];if(l>EVO.max||!EVO.parts.includes(p)||EVO.mythic.includes(p)&&!great||!(s.gold>=c))return 0;s.gold-=c;s.spent+=c;s.evo[evoKey(id)]=[l,l];return c}
+  function showEvo(s,id,level){if(evoLevel(s,id)<level)return false;const k=evoKey(id);if(s.evo[k])s.evo[k]=[s.evo[k][0],level];return true}
   // what a look carries for the pieces in it: 'o1b3', or nothing
   const evoCode=(s,look)=>EVO.parts.map(p=>{const l=evoShown(s,p+':'+look[p]);return l?p[0]+l:''}).join('');
 

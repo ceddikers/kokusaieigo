@@ -5,8 +5,8 @@
 // heroPixels (js/hero-art.js) says which pixel belongs to which piece: 1 to 4 as in TAG, 9 an outfit's near arm, 6 the hand, 0 the rest of the student.
 // Light and flames are painted into empty places only, never over the character. (Pets cannot evolve: they fill their picture to its edges.)
 const EVOLVE=(()=>{
-  const CODE={outfit:'o',hat:'h',back:'b',weapon:'w'},TAG=['','outfit','hat','back','weapon'];
-  const levels=evo=>{const l=[0,0,0,0,0];let on=0;for(const[,k,n]of String(evo||'').matchAll(/([ohbw])([1-3])/g)){l[' ohbw'.indexOf(k)]=+n;on=1}return on?l:null};
+  const CODE={outfit:'o',hat:'h',back:'b',weapon:'w',face:'f',pet:'p'},TAG=['','outfit','hat','back','weapon','face'];
+  const levels=evo=>{const l=[0,0,0,0,0,0];let on=0;for(const[,k,n]of String(evo||'').matchAll(/([ohbwf])([1-3])/g)){l[' ohbwf'.indexOf(k)]=+n;on=1}return on?l:null};
   const GOLD={hi:'#fff6c4',top:'#ffdc5a',side:'#f0ac28',low:'#b8701a',dark:'#54270f'};
   const rnd=(a,b,c=0)=>{let h=Math.imul(a+11,374761393)^Math.imul(b+7,668265263)^Math.imul(c+3,1274126177);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
   const hex=(h,s,l)=>{const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
@@ -21,13 +21,13 @@ const EVOLVE=(()=>{
     const cold=h>150&&h<290,r=[hex(lean(275,.22),.72,.36),hex(h,.86,.54),hex(lean(cold?195:52,.2),.95,.7),hex(lean(cold?190:54,.3),1,.88)];
     if(px.length)kept.set(key,r);if(kept.size>300)kept.clear();return r;
   }
-  // o: the finished picture with its outline, g: the same without it, T: whose pixel (0: nobody's), lv: the level of each piece, name(tag): its key, n: the moving picture
-  function paint(o,g,T,lv,name,n){
+  // o: the finished picture with its outline, g: the same without it, T: whose pixel (0: nobody's), lv: the level of each piece, name(tag): its key, n: the moving picture, glow(tag): the light of a mythic piece
+  function paint(o,g,T,lv,name,n,glow=()=>null){
     const H=o.length,W=o[0].length,own=Array.from({length:8},()=>[]),tagAt=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&g[y][x]?T[y*W+x]&7:0;
     for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]&&lv[T[y*W+x]])own[T[y*W+x]].push(g[y][x]);
     // sparks and motes that float by themselves (under 14 pixels) are not part of the shape: they keep their own look
     const seen=new Uint8Array(W*H);for(let i=0;i<W*H;i++)if(!seen[i]&&lv[T[i]]&&g[i/W|0][i%W]){const l=[i];seen[i]=1;for(let k=0;k<l.length;k++){const c=l[k],x=c%W,y=c/W|0;for(const[a,b]of[[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]]){const X=x+a,Y=y+b,q=Y*W+X;if(X>=0&&Y>=0&&X<W&&Y<H&&!seen[q]&&g[Y][X]){seen[q]=1;l.push(q)}}}if(l.length<14)for(const c of l)T[c]=7}
-    const ramp=lv.map((l,t)=>l>1&&own[t].length?light(TAG[t]+name(t),own[t]):null),ring=new Uint8Array(W*H),set=(x,y,c)=>{if(x>0&&y>0&&x<W-1&&y<H-1)o[y][x]=c};
+    const ramp=lv.map((l,t)=>l>1&&own[t].length?glow(t)||light(TAG[t]+name(t),own[t]):null),ring=new Uint8Array(W*H),set=(x,y,c)=>{if(x>0&&y>0&&x<W-1&&y<H-1)o[y][x]=c};
     const beat=n&3,DIRS=[[0,1],[-1,0],[1,0],[0,-1]];
     // the trim: the outline itself turns to gold, bright above and dark below
     // level 3: a light that runs along the edge, up and over, so the outline itself is alive and nothing big has to be drawn round it

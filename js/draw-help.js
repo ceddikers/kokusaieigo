@@ -11,8 +11,8 @@ const DrawHelp=(()=>{
   const files=()=>[...document.scripts].map(x=>x.src),need=/\/js\/(hero-art|wardrobe|wear\/[\w-]+|monster-art|more-monsters|boss-art|bosses|fight-art|draw-help|raid-stage)\.js/;
   // a new worker, or null where that does not work; then, and after lost(), the page draws for itself
   // (also when it says nothing for 10 seconds after it is asked for a monster)
-  function open(answer,lost){try{const w=new Worker('js/draw-worker.js'),post=w.postMessage.bind(w);let gone=false,wait=0;const stop=()=>{if(gone)return;gone=true;clearTimeout(wait);w.terminate();lost()};
-    w.postMessage=m=>{post(m);if(m.todo&&!gone){clearTimeout(wait);wait=setTimeout(stop,1e4)}};w.onmessage=({data:d})=>{clearTimeout(wait);if(d.bad)stop();else if(!gone)answer(d)};w.onerror=stop;w.postMessage({load:files().filter(x=>need.test(x))});return w}catch(e){return null}}
+  function open(answer,lost,files_=need){try{const w=new Worker('js/draw-worker.js'),post=w.postMessage.bind(w);let gone=false,wait=0;const stop=()=>{if(gone)return;gone=true;clearTimeout(wait);w.terminate();lost()};
+    w.postMessage=m=>{post(m);if(m.todo&&!gone){clearTimeout(wait);wait=setTimeout(stop,1e4)}};w.onmessage=({data:d})=>{clearTimeout(wait);if(d.bad)stop();else if(!gone)answer(d)};w.onerror=stop;w.postMessage({load:files().filter(x=>files_.test(x))});return w}catch(e){return null}}
   // the monsters of ordinary practice: one worker, made at the first fight. want(key,M,got): got(pose,rows) for every pose of the monster,
   // the first ones first. It returns the set of poses still to come (the page draws any other pose itself), or null without a worker.
   let hand,n=0,now=null;
@@ -21,5 +21,13 @@ const DrawHelp=(()=>{
     if(!hand)return null;if(now)now.waits.clear();const src=files().find(s=>s.endsWith('/'+key+'.js')&&/\/js\/area\d+\//.test(s))||null,moves=['arrive','idle',...Object.keys(M.moves).filter(m=>!/^(arrive|idle|escape)$/.test(m)),'escape'].filter(m=>M.moves[m]),todo=[],poses=new Map();
     for(const m of moves)M.moves[m].forEach(([p],i)=>{if(p&&typeof p==='object'){poses.set(m+i,p);todo.push([m,i])}});
     now={n:++n,poses,waits:new Set(poses.values()),got,W:M.w||MON_W,H:M.h||MON_H};hand.postMessage({key,src,n,todo});return now.waits}
-  return{open,want,files};
+  // the small pictures of students and pets in mythic pieces take many times longer than others: a worker of its own draws them, so a full village
+  // square never waits. small({look,pose} or {pet:[key,move,k,step]},got) gives true when they are on their way: got(picture) gets a cut picture, or null
+  // when there will be none. false: the page has to draw for itself. rest() lets the worker go (nobody in the square)
+  let artist,jobs=0,warm=false;const asked=new Map(),WEAR=/\/js\/(hero-art|wardrobe|wear\/[\w-]+|pets(\/[\w-]+)?|draw-help)\.js/,none=()=>{const l=[...asked.values()];asked.clear();for(const f of l)f(null)};
+  function small(job,got){
+    if(artist===undefined)artist=typeof Worker==='undefined'?null:open(d=>{warm=true;const f=asked.get(d.art);asked.delete(d.art);if(f)f(d)},()=>{artist=null;none()},WEAR);
+    if(!artist)return false;asked.set(++jobs,got);artist.postMessage({...job,art:jobs});return true}
+  const rest=()=>{if(artist){artist.terminate();artist=undefined}warm=false;none()},ready=()=>warm; // ready: it has sent its first picture
+  return{open,want,files,small,rest,ready};
 })();

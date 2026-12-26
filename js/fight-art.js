@@ -188,11 +188,14 @@ const Stage=(()=>{
   function frame(show,t,look={},mon='snowball'){
     const g=land(show.area||1).map(r=>r.slice()),p=pen(g),ev=show.events,M=MONSTERS[mon];
     const last=w=>{let b=null;for(const e of ev)if(e[1]===w&&e[0]<=t)b=e;return b};
+    // a mythic weapon in its final form has attacks of its own (js/wear/myth-blows.js), and evolved companions fly along
+    const blow=typeof MythBlows!=='undefined'?MythBlows.of(look):null,hits=e=>blow&&e[1]==='hero'&&(e[2]==='attack'||e[2]==='word');
     const he=last('hero'),me=last('mon');let hp=null,hk=0,sk=null,mp=null,mk=0,mv=null;
-    if(he){hk=t-he[0];sk=SKILLS[he[2]];hp=at(sk?sk.hero:HERO_MOVES[he[2]],hk)}const big=ev.filter(e=>e[1]==='pass'&&PASSIVES[e[2]].hero&&e[0]<=t&&t-e[0]<PASSIVES[e[2]].len&&!(he&&he[0]>e[0])).pop();if(big){const q=at(PASSIVES[big[2]].hero,t-big[0]);if(q)hp=q}
+    if(he){hk=t-he[0];sk=SKILLS[he[2]];hp=at(blow&&(he[2]==='attack'||he[2]==='word')&&blow.hero(he[2])||(sk?sk.hero:HERO_MOVES[he[2]]),hk)}const big=ev.filter(e=>e[1]==='pass'&&PASSIVES[e[2]].hero&&e[0]<=t&&t-e[0]<PASSIVES[e[2]].len&&!(he&&he[0]>e[0])).pop();if(big){const q=at(PASSIVES[big[2]].hero,t-big[0]);if(q)hp=q}
     hp=hp||loop(HERO_MOVES.idle,t);
     if(me){mk=t-me[0];mv=me[2];mp=at(M.moves[mv],mk);if(!mp&&mv==='escape')mp='gone'}else if(show.wait&&(show.events.length||show.empty))mp='gone';mp=mp||loop(M.moves.idle,t);
     const mx=MON_AT+(mp.dx||0),shadow=(x,w)=>{for(let i=-w;i<=w;i++)for(let j=0;j<3;j++)if((i/w)**2+((j-1)/1.6)**2<1)p(x+i,ST_G+j,'#9db4dc')};
+    const field={p,G:ST_G,X:MON_AT-2,Y:ST_G-24,H:HERO_AT,...tools};for(const e of ev)if(hits(e)&&t>=e[0])blow.under(field,t-e[0],e[2]);
     for(const e of ev){const s=e[1]==='hero'&&SKILLS[e[2]];if(s&&s.under&&t>=e[0])s.under(p,t-e[0],MON_AT)}
     if(me&&M.boss&&typeof BOSS_BACK!=='undefined'&&BOSS_BACK[mon])BOSS_BACK[mon](p,mv,mk,t); // a boss can bring its own sky
     for(const e of ev){const s=e[1]==='pass'&&PASSIVES[e[2]];if(s&&s.under&&t>=e[0])s.under({...tools,p,g,look,at,mx:MON_AT,tier:e[3]||1},t-e[0])}
@@ -204,12 +207,12 @@ const Stage=(()=>{
     if(great){if(bigPet)shadow(HERO_AT+16,13);for(const[x,y,c]of LegendArt.scene(look,hp,t,bigPet?{x:-3,y:38+(hp.dy||0),move:petMove,k:petMove==='idle'?t:hk}:null))p(hx+HERO_X+x,hy+HERO_Y+y,c)}
     else if(!show.hide)heroPixels(look,typeof LEGENDS!=='undefined'&&LEGENDS[look.back]?{...hp,clock:t/20,fx:t>>2}:look.evo?{...hp,fx:t>>2}:hp).forEach((r,y)=>r.forEach((c,x)=>p(hx+x,hy+y,c)));
     // the pet stays put beside the character, drawn in front so wings and back pieces never hide it: it hops along with an attack and cheers at a win
-    if(!show.hide&&!bigPet&&look.pet&&typeof PETS!=='undefined'&&PETS[look.pet]){const mv=petMove,q=petPixels(look.pet,mv,mv==='idle'?t:hk),top=ST_G+2-(PET_H-1);
+    if(!show.hide&&!bigPet&&look.pet&&typeof PETS!=='undefined'&&PETS[look.pet]){const mv=petMove,q=petPixels(look.pet,mv,mv==='idle'?t:hk,petStep(look)),top=ST_G+2-(PET_H-1);
       shadow(HERO_AT+12,7);q.forEach((r,y)=>r.forEach((c,x)=>p(HERO_AT+x,top+y,c)))}
     // a skill that stays up for a while (the snow fort): show.fort = how many hits it still blocks, show.fortAt = when it last blocked one
     for(const k in SKILLS)if(SKILLS[k].stay&&show[k]!=null)SKILLS[k].stay(p,t,show[k],show[k+'At'],{hp,hx,hy,mon:MON_AT,he});
     const b=hp.body||[0,0],hd=hp.hand||[20,25],hand={x:hx+HERO_X+b[0]+hd[0],y:hy+HERO_Y+b[1]+hd[1],a:(hp.blade==null?-45:hp.blade)*Math.PI/180};
-    for(const e of ev){const k=t-e[0];if(k<0)continue;const s=e[1]==='hero'&&SKILLS[e[2]];if(s&&k<=s.len+30)s.fx(p,k,MON_AT,e===he?hand:null);
+    for(const e of ev){const k=t-e[0];if(k<0)continue;const s=e[1]==='hero'&&SKILLS[e[2]],mine=hits(e);if(mine)blow.fx(field,k,e[2]);if(mine&&blow.own)continue;if(s&&k<=s.len+30)s.fx(p,k,MON_AT,e===he?hand:null);
       if(e[1]==='hero'&&e[2]==='attack'){star(p,k-5,MON_AT-18,ST_G-20,8,FX_C.gold);bits(p,k-5,MON_AT-16,ST_G-20,8,FX_C.gold,{sp:2,life:8})}
       if(e[1]==='pass'&&PASSIVES[e[2]]&&k<=PASSIVES[e[2]].len)PASSIVES[e[2]].fx({...tools,p,g,look,at,mx:MON_AT,tier:e[3]||1,hand},k);
       if(e[1]==='mon'&&!(e[3]&&k>=e[3]))monFx(p,mon,e[2],k); /* e[3]: the attack was blocked when it landed, so its effect stops there */if(e[1]==='gold')gold(p,k,e[2])}

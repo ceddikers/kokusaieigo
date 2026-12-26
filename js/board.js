@@ -38,18 +38,18 @@ const Board=(()=>{
     const of=g=>all.filter(r=>{const n=String(r[0]);return g?n.startsWith(g):n.startsWith(grade)||n===me});
     const count=(n,k=by)=>k==='right'?[el('b','',n.toLocaleString()),el('small','',t(n===1?'right1':'rightN'))]:[el('b','',n),el('small','',t(n===1?'word1':'wordN'))],score=r=>count(by==='right'?r.right:r.words);
     const podium=el('div','podium'),tabs=el('div','groups'),list=el('ol','ranks'),you=el('div','own');
-    const face=look=>{const c=el('canvas','hero head');heroPaint(c,cleanLook(look),{},'hat');c.setAttribute('aria-hidden','true');return c};
+    const face=look=>heroBust(cleanLook(look));
     const line=r=>[el('span','place',r.place),face(r.look),el('span','who',r.num),el('span','more',t('stage',{n:r.stage})),el('span','extra',t('level',{n:r.level})),grade==='1'&&el('span','extra',t('quizN',{n:r.quizzes})),el('span','words',score(r))];
     // everyone after the top three, in one list that scrolls; it starts at the top whenever the board changes
     function fill(){
       const rest=ranked(of(group)).slice(3);list.scrollTop=0;
-      list.replaceChildren(...rest.map(r=>el('li',r.num===me?'me':'',line(r))));
+      list.replaceChildren(...rest.map(r=>glowRow(el('li',r.num===me?'me':'',line(r)),cleanLook(r.look))));
       if(!rest.length)list.append(el('li','empty',t(state||'boardEmpty')));
     }
     function draw(){
       const l=ranked(of(group));
       podium.replaceChildren(...[1,0,2].map(i=>{const r=l[i];if(!r)return el('div','stand p'+(i+1)+' none',el('div','block',el('i','',i+1)));
-        return el('div','stand p'+(i+1)+(r.num===me?' me':''),heroCanvas(cleanLook(r.look),''),el('div','block',el('i','',r.place),el('span','who',r.num),el('span','words',score(r))))}));
+        return el('div','stand p'+(i+1)+(r.num===me?' me':''),heroCanvas(cleanLook(r.look),mythGlow(cleanLook(r.look))?'live-hero':''),el('div','block',el('i','',r.place),el('span','who',r.num),el('span','words',score(r))))}));
       years.replaceChildren(...teacher?['1','2'].map(y=>{const b=button('group'+(y===grade?' on':''),t('yearN',{n:y}),()=>{if(grade===y)return;grade=y;group='';draw()});b.setAttribute('aria-pressed',y===grade);return b}):[]);years.hidden=!teacher;
       tabs.replaceChildren(...['',...classes()].map(g=>{const b=button('group'+(g===group?' on':''),[el('span','',g?t('classN',{n:g[1]}):t('everyone')),el('small','',of(g).reduce((a,r)=>a+(by==='right'?r[6]||0:r[1]),0).toLocaleString())],()=>{group=g;draw()});b.setAttribute('aria-pressed',g===group);return b}));
       // your own place is always in view; pressing it scrolls the list to your line

@@ -26,7 +26,7 @@ function look(){const out=[],say=(e,why)=>out.push(why+' | '+(e.innerText||'').t
   for(const t of['pet','outfit','hat','face','back','weapon'])if(want('shop-'+t)){await open('shop',t);await pages('shop-'+t)}
   for(const t of['pet','outfit','hat','face','back','weapon'])if(want('mythic-'+t)){await open('shop',t,null,null,true);await pages('mythic-'+t)}
   if(want('worlds')){await open('shop','pet',null,'');await pages('worlds')}const keys=await p.evaluate(()=>WORLDS.map(w=>w.key));for(const k of keys)if(want('world-'+k)){await open('shop','pet',null,k);await pages('world-'+k)}
-  for(const t of['outfit','hat','back','weapon'])if(want('evolve-'+t)){await open('evolve',t);await pages('evolve-'+t)}
+  for(const t of['outfit','hat','back','weapon','face','pet'])if(want('evolve-'+t)){await open('evolve',t);await pages('evolve-'+t)}
   if(want('board')){await open('board');await p.waitForTimeout(1800);await see('board')}
  })));
  await b.close();for(const[k,z]of found)console.log(k+'  ['+z.join()+']');console.log(seen+' pages looked at, '+found.size+' problems');process.exit(found.size?1:0)})().catch(e=>{console.error(e);process.exit(1)});

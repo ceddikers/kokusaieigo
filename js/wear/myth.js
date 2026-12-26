@@ -77,7 +77,7 @@ const Myth=(()=>{
   // ---- adding pieces
   const add=(part,key,o)=>LEGENDS[key]={part,wide:1,secs:o.secs||3,make:o.make};
   // o: {secs, sweep, z (full size), small, make(z,snug)}
-  const weapon=(key,o)=>{add('weapon',key,{...o,make:snug=>o.make(snug?o.small||.56:o.z||1,snug)});HERO_ARMS[key]={sweep:o.sweep,draw:K=>LegendArt.snugArm(key,{...K,bx:K.P.body[0],by:K.P.body[1]})};if(!HERO_WEAPONS.includes(key))HERO_WEAPONS.push(key)};
+  const weapon=(key,o)=>{add('weapon',key,{...o,make:(snug,n)=>o.make(snug?o.small||.56:(o.z||1)*(n>2?1.12:1),snug)});HERO_ARMS[key]={sweep:o.sweep,draw:K=>LegendArt.snugArm(key,{...K,bx:K.P.body[0],by:K.P.body[1]})};if(!HERO_WEAPONS.includes(key))HERO_WEAPONS.push(key)};
   const backs=(key,o)=>{add('back',key,o);W0.backs[key]=K=>LegendArt.snug(key,K)};
   // armour: the clothes are drawn with the character (top, collar, sleeve, skirt), what flies behind and in front of it is live.
   // o: {C: ramps of its own, top: {rows,c}, wear: the wardrobe's own fields, collar(K,ph), sleeve(K,elbow,hand,ph), skirt(K,ph), make(z,snug)}

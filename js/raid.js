@@ -110,7 +110,9 @@ const Raid=(()=>{
       if(own){nums.push([T,w,x-6+fxRand(T,7)*12,y-14-fxRand(T,8)*10,big||1,c||'#ffffff']);if((big||1)>1&&calm()&&!falling&&!coming&&T-flinch>70){flinch=T;ev=[T,'hurt']}}else nums.push([T,w,x-18+fxRand(T,3)*36,y-4-fxRand(T,4)*16,1,'#a6e8ff']);
       shots.push({at:T,x:x+(own?fxRand(T,9)*8-4:fxRand(T,3)*24-12),y:y+(own?0:fxRand(T,5)*20-10),pop:own&&big>1?2:1,c});fall()}
     function fall(){if(falling||!boss.B||R.raidAt(shown).n<=boss.n)return;coming=null;ev=[T,'escape'];falling=T+Math.max(boss.B.gone||0,RaidStage.len(boss.B.moves.escape))+12;show.fall();later(26,()=>card(t('raidFell'),boss.kind,true));Sound.play('win');P.news.push(['raidDown',{x:named(boss.kind)}]);for(const c of crowd)later(Math.floor(fxRand(c.seed,9)*14),()=>{c.act=[T,'victory']})}
-    const toss=(c,own,col,dy=0)=>{if(!still)shots.push({at:T,from:[c.x+16,c.y-22],to:boss.B?[boss.B.weak[0],boss.B.weak[1]+dy]:[240,90],own,c:col})};
+    // a mythic weapon in its final form throws its own companion (js/wear/myth-awake.js)
+    const finalOf=c=>{const w=c.look&&c.look.weapon;return typeof MythAwake!=='undefined'&&/w3/.test(c.look&&c.look.evo||'')?MythAwake.of(w):null};
+    const toss=(c,own,col,dy=0)=>{if(!still)shots.push({at:T,m:finalOf(c),from:[c.x+16,c.y-22],to:boss.B?[boss.B.weak[0],boss.B.weak[1]+dy]:[240,90],own,c:col})};
     // what a classmate does, seen from here: the swings in between, a right answer, a skill, a passive. v: the damage that lands with it
     const lands=(d,v,c,big,kind)=>due.push([T+d,()=>land(v,false,c,big,kind),v]);
     function swings(c){if(c.m||c.todo.length||T<c.next)return;c.next=T+c.w;if(still)return land(pay(c,.4),false);c.act=[T,'attack'];later(2,()=>toss(c,false));lands(9,pay(c,.4))}
@@ -211,7 +213,8 @@ const Raid=(()=>{
       sign.put();scene={H:Math.max(168,Math.min(RAID_H*2,Math.round(RAID_W*h/w))),sky:boss.sky,back:boss.back,boss:beast,fx:fx.c,top:sign.c,crowd:people};if(still)show.frame(scene,0);
     }
     // what flies at the boss, and the small burst where it lands
-    function shoot(){for(const o of shots){const k=T-o.at,C=o.c||(o.own?'#ffd766':'#a6d8f8');if(o.pop){const r=1+k*o.pop;for(let a=0;a<8+o.pop*3;a++){const z=a/(8+o.pop*3)*6.283;for(let b=0;b<2;b++)dot(o.x+Math.cos(z)*(r+b),o.y+Math.sin(z)*(r+b)*.8,k<3?'#ffffff':o.c||(o.pop>1?'#ffe27a':'#a6e8ff'))}}
+    function shoot(){for(const o of shots){const k=T-o.at,C=o.c||(o.own?'#ffd766':'#a6d8f8');if(o.m&&k>=0){const f=k/9,at=e=>[o.from[0]+(o.to[0]-o.from[0])*e,o.from[1]+(o.to[1]-o.from[1])*e-Math.sin(e*3.14)*26],[x,y]=at(f),q=o.m.light;for(let i=1;i<10;i++){const[a,b]=at(Math.max(0,f-i*.028)),w=i<4?2:1;for(let j=-w;j<=w;j++)dot(a,b+j,q[i<4?2:1])}for(const[i,j,c]of o.m.mote(T*.05,0,Math.atan2(o.to[1]-o.from[1],o.to[0]-o.from[0]),o.own?2:1.5))dot(x+i,y+j,c)}
+        else if(o.pop){const r=1+k*o.pop;for(let a=0;a<8+o.pop*3;a++){const z=a/(8+o.pop*3)*6.283;for(let b=0;b<2;b++)dot(o.x+Math.cos(z)*(r+b),o.y+Math.sin(z)*(r+b)*.8,k<3?'#ffffff':o.c||(o.pop>1?'#ffe27a':'#a6e8ff'))}}
         else if(k>=0){const f=k/9,x=o.from[0]+(o.to[0]-o.from[0])*f,y=o.from[1]+(o.to[1]-o.from[1])*f-(o.from[1]>0?Math.sin(f*3.14)*26:0),z=o.own?3:2;for(let j=-z;j<=z;j++)for(let i=-z;i<=z;i++)if(i*i+j*j<=z*z+1)dot(x+i,y+j,i+j<0?'#ffffff':C);for(let i=1;i<4;i++)dot(x-(o.to[0]-o.from[0])*.02*i-z,y+i,o.own?C:'#d6ecff')}}}
     // what has happened to this student, drawn on their character: a block of ice, stars going round, a wall of snow, a padlock over the skills
     const tags=()=>{if(mates.size<=14)for(const c of mates.values())if(c.in>=0)Practice.digits(dot,c.num,c.x+13,c.y-40,1,'#d6ecff',RAID_W)}; // their numbers, while there is room for them
@@ -262,7 +265,7 @@ const Raid=(()=>{
       const pick=()=>{const[k,id]=GIFTS[gift];doll.hidden=chip.hidden=!id;shelf.hidden=!!id;name_.textContent=id?itemName(id):t('giftItems');who.textContent=t('giftFor_'+k);picks.forEach((b,i)=>{b.classList.toggle('on',i===gift);b.setAttribute('aria-pressed',i===gift)});stage.setAttribute('aria-label',id?t('giftTap',{x:itemName(id)}):t('giftItems'));if(id)doll.wear(wearing(id,{pet:'none'}))};
       const wake=()=>{setTimeout(()=>{if(!doll.isConnected)return;doll.play('idle');doll.special()},350)};
       shop={e:el('div','rgifts',stage,el('div','rgiven',name_,who),el('div','rpicks',...picks)),wake};pick();wake();return shop.e}
-    const face=n=>{if(!heads[n]){const c=heads[n]=el('canvas','hero head');c.setAttribute('aria-hidden','true');heroPaint(c,cleanLook(n===me?P.look:looks[n]),{},'head')}return heads[n]};
+    const face=n=>{if(!heads[n]){heads[n]=heroBust(cleanLook(n===me?P.look:looks[n]))}return heads[n]};
     const line=(r,top)=>{const b=el('i','rfill');b.style.width=Math.max(1.5,100*r.dmg/top)+'%';const e=el('li','dmgrow'+(r.num===me?' me':'')+(r.place===1?' first':''),b,el('span','place',r.place),face(r.num),el('b','who',r.num===me?t('you'):r.num),el('span','rfights',r.fights?t('raidTimes',{n:r.fights}):''),el('span','rdmg',r.dmg<1e7?r.dmg.toLocaleString():R.short(r.dmg)),el('small','',r.part<.01?'<1%':Math.round(r.part*100)+'%'));return e};
     function camp(){
       if(on||over)return;if(chest)return;const C=liveNow();if(!C)return;drawn=C.sum;campDay=day();nextIn=null;const now=R.raidAt(C.sum).n,n=at_===null?now:Math.max(0,Math.min(now,at_)),beaten=n<now,over_=raidOver(),kind=X.bosses[n%X.bosses.length],l=whole?R.raidChart(C):R.raidChart(C,n),top=l.length?l[0].dmg:1,b=R.raidAt(C.sum),old=side.querySelector('.rlist'),at=whole?'all':String(n),was=old&&side.dataset.n===at?old.scrollTop:0;side.dataset.n=at;

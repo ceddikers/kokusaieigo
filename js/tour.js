@@ -183,7 +183,7 @@ const TOURS={
   // Evolve and the class castle: the first time a student opens each (the castle lies over the page, js/castle.js, with a ? of its own)
   evolve:[
     {at:'.evolve .shop-grid',say:['This is Evolve! Make the things you wear shine. First, tap a piece you have. The tabs above show your outfits, hats and more.','ここは「進化」！持っている服や道具をかがやかせよう。まず、ひとつタップしてね。上のタブで、服やぼうしなどを切りかえられるよ。']},
-    {at:'.evolve .evo-steps',say:['There are 3 steps: gold trim, glow and aura. Tap one to see it on you first. Looking is free! You get them in order.','進化は3段階：金のふち、かがやき、オーラ。タップすると、買う前にためせるよ。見るだけなら無料！順番に進化させてね。']},
+    {at:'.evolve .evo-steps',say:['There are 3 steps, and each one looks better than the last. Tap one to see it on you first. Looking is free! You get them in order.','進化は3段階。進むほどすごくなるよ。タップすると、買う前にためせるよ。見るだけなら無料！順番に進化させてね。']},
     {at:'.evolve .shop-act .main',say:['Like it? Pay with gold here. It is only for looks, so it does not make you stronger in fights.','気に入ったら、ここでゴールドをはらおう。変わるのは見た目だけで、バトルで強くなるわけではないよ。']},
   ],
   castle:[

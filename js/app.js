@@ -260,6 +260,7 @@
   // A tap tries it on; only the big button spends gold. Like the creator, the choices are paged so the screen never scrolls.
   const NEWEST='open3',NEWSHOP='myth1'; // change these when new things come (NEWEST: for the rooms, NEWSHOP: in the shop): the tags on the home screen show again
   const SHOP_PARTS=['pet','outfit','hat','face','back','weapon'];
+  const myth=(b,glow)=>{if(!glow)return b;b.classList.add('myth');b.style.setProperty('--glow',glow);b.style.setProperty('--haze',glow+'66');b.append(Object.assign(icon('crown'),{className:'icon myth-tag'}));return b}; // a mythic piece: a dark frame in the colour of its light
   // The ten worlds (WORLDS in js/unlocks.js) are shown as whole costumes: world is '' for the list of them, or the one that is open.
   // The mythic pieces (MYTHIC there) have a button of their own too: the same six parts, with nothing else in them.
   function shop(tab='pet',trying=null,world=null,mythic=false){
@@ -269,7 +270,6 @@
     const coins=el('span','coins shop-gold',icon('gold'),purse),note=el('p','shop-note');
     const got=()=>progress(),items=(part,m=mythic)=>UNLOCKS.filter(u=>u.part===part&&u.by[0]==='gold'&&!!u.myth===m).sort((a,b)=>a.by[1]-b.by[1]); // pieces earned by studying are in My look
     const has=u=>teacher()||!lockOn(u.part,u.key,got()),winters=()=>load().winter.n,need=k=>teacher()?0:needWinter(k,winters()),price=u=>PracticeCore.shopPrice(u.by[1]),fmt=n=>n.toLocaleString(),brief=n=>n<2e6?fmt(n):PracticeCore.short(n); // brief: what fits on a small picture
-    const myth=(b,glow)=>{if(!glow)return b;b.classList.add('myth');b.style.setProperty('--glow',glow);b.style.setProperty('--haze',glow+'66');b.append(Object.assign(icon('crown'),{className:'icon myth-tag'}));return b}; // a mythic piece: a dark frame in the colour of its light
     const cells=()=>{const g=getComputedStyle(grid),rh=parseFloat(g.gridAutoRows),gap=parseFloat(g.rowGap)||0,h=grid.clientHeight;return h&&rh?Math.max(2,Math.floor((h+gap+1)/(rh+gap)))*4:cap};
     const wearing=u=>look[u.part]===u.key;
     const worldOf=k=>UNLOCKS.filter(u=>u.world===k),costume=(k,l=look)=>({...l,...Object.fromEntries(worldOf(k).map(u=>[u.part,u.key]))}),dress=()=>me.wear(fit(trying?{...look,[trying.part]:trying.key}:world?costume(world):look));
@@ -318,38 +318,46 @@
   }
 
   // evolving (js/wear/evolve.js): a piece the student already has gets a gold trim, then a glow, then a living aura. Everything is tried on first;
-  // only the big button spends gold. Pets stay as they are, and so do the great prizes, which are drawn live already.
+  // only the big button spends gold. The great prizes that are drawn live stay as they are, and so do ordinary faces and pets. Mythic pieces have
+  // steps of their own (js/wear/myth-awake.js): awakened colours, then a final form with companions and a new attack (js/wear/myth-blows.js).
   function evolve(tab='outfit',pick=null,step=null){const leave=()=>show(home);
     {const{date}=now();if(quizFirst(date,Store.quiz(num,date)))return home()}
     const P=PracticeCore,load=()=>P.load(Store.get('prac.'+num)),put=f=>{const v=load(),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r};
-    let look=myLook(),page=null,cap=8;const me=heroCanvas(look,'big-hero'),tabs=el('div','tabs four'),grid=el('div','grid'),act=el('div','shop-act'),steps=el('div','evo-steps'),purse=el('b',''),note=el('p','shop-note'),fmt=n=>n.toLocaleString();
-    const sizeOf=(p,k)=>{const u=UNLOCKS.find(u=>u.part===p&&u.key===k);return u&&u.by[0]==='gold'?u.by[1]:0},can=(p,k)=>k!=='none'&&!LEGENDS[k];
+    let look=myLook(),page=null,cap=8;const me=heroCanvas(look,'big-hero'),tabs=el('div','tabs'),grid=el('div','grid'),act=el('div','shop-act'),steps=el('div','evo-steps'),purse=el('b',''),note=el('p','shop-note'),fmt=n=>n.toLocaleString(),brief=n=>n<2e6?fmt(n):P.short(n),great=k=>typeof MythAwake!=='undefined'?MythAwake.of(k):null;
+    const sizeOf=(p,k)=>{const u=UNLOCKS.find(u=>u.part===p&&u.key===k);return u&&u.by[0]==='gold'?u.by[1]:0},can=(p,k)=>k!=='none'&&(!!great(k)||!LEGENDS[k]&&p!=='pet'&&p!=='face');
     const own=p=>{const got=progress();return LOOK_PARTS.find(x=>x.key===p).list.filter(k=>can(p,k)&&(teacher()||!lockOn(p,k,got))).sort((a,b)=>sizeOf(p,b)-sizeOf(p,a))}; // the dearest first
     const code=(l,p,n)=>{const e=(l.evo||'').replace(new RegExp(p[0]+'\\d'),'')+(n?p[0]+n:'');const o={...l};delete o.evo;return e?{...o,evo:e}:o}; // the look l with its piece p at step n
     const cells=()=>{const g=getComputedStyle(grid),rh=parseFloat(g.gridAutoRows),gap=parseFloat(g.rowGap)||0,h=grid.clientHeight;return h&&rh?Math.max(1,Math.floor((h+gap+1)/(rh+gap)))*4:cap};
+    // a short fight over the picture shows what the final form does: a quick attack, then the great one of a right answer. A tap ends it
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches,see=button('plain small-btn evo-see',t('evoSee'),()=>show_?stopFight():fight());let tried=look,show_=null;
+    function stopFight(){if(show_){clearTimeout(show_.timer);show_.box.remove();show_=null;me.classList.remove('away')}}
+    function fight(){stopFight();const box=el('canvas','evo-fight'),g=box.getContext('2d'),ev=[[8,'hero','attack'],[13,'mon','hurt'],[32,'hero','word'],[42,'mon','hurt']],look=tried,ink={};box.width=ST_W;box.height=ST_H;box.setAttribute('aria-hidden','true');box.addEventListener('click',stopFight);
+      const img=g.createImageData(ST_W,ST_H),px=new Uint32Array(img.data.buffer),num=c=>ink[c]||(ink[c]=(0xff000000|parseInt(c.slice(5,7)+c.slice(3,5)+c.slice(1,3),16))>>>0),me_=show_={box,timer:0};let k=0;me.classList.add('away');me.parentNode.append(box);
+      const tick=()=>{if(show_!==me_)return;if(!box.isConnected||k>84)return stopFight();const at=performance.now(),q=Stage.frame({area:1,wait:1,events:ev.filter(e=>e[0]<=k)},k,look,'snowball');for(let y=0,i=0;y<ST_H;y++)for(let x=0;x<ST_W;x++)px[i++]=num(q[y][x]||'#000000');g.putImageData(img,0,0);if(k===13||k===42)Sound.play('hit');k++;me_.timer=setTimeout(tick,Math.max(4,50-(performance.now()-at)))};tick()}
     function fill(){
       const s=load(),all=own(tab);if(!pick||!all.includes(pick))pick=all.includes(look[tab])?look[tab]:all[0]||null;
-      const id=tab+':'+pick,lv=pick?P.evoLevel(s,id):0;if(step===null)step=Math.min(P.EVO.max,lv+1);view=()=>evolve(tab,pick,step);purse.textContent=fmt(s.gold);
+      const id=tab+':'+pick,lv=pick?P.evoLevel(s,id):0;if(step===null)step=Math.min(P.EVO.max,lv+1);view=()=>evolve(tab,pick,step);purse.textContent=s.gold<1e9?fmt(s.gold):P.short(s.gold);stopFight();
       tabs.replaceChildren(...P.EVO.parts.map(k=>{const b=button('tab'+(k===tab?' on':''),t('part_'+k),()=>{tab=k;page=pick=step=null;fill()});b.setAttribute('aria-pressed',k===tab);return b}));
       const many=all.length>cap,per=cap-1,pages=many?Math.ceil(all.length/per):1;if(page===null)page=many?Math.floor(Math.max(0,all.indexOf(pick))/per):0;page%=pages;
       const part=LOOK_PARTS.find(p=>p.key===tab);grid.className='grid shop-grid '+part.thumb;
       grid.replaceChildren(...(many?all.slice(page*per,page*per+per):all).map(k=>{const n=P.evoLevel(s,tab+':'+k),b=button('pick'+(k===pick?' on':'')+(n===P.EVO.max?' rare':''),'',()=>{pick=k;step=null;Sound.play('tick');fill()}),c=el('canvas','hero');heroPaint(c,fit({...look,[tab]:k}),{},part.thumb);c.setAttribute('aria-hidden','true');
-          b.append(c,nameSpan(LOOK_NAMES[tab][k][lang]),el('small','pips',[1,2,3].map(i=>el('i',i<=n?'got':''))));b.setAttribute('aria-label',LOOK_NAMES[tab][k][lang]+', '+t('evoLevel',{n}));b.setAttribute('aria-pressed',k===pick);return b}),
+          b.append(c,nameSpan(LOOK_NAMES[tab][k][lang]),el('small','pips',[1,2,3].map(i=>el('i',i<=n?'got':''))));b.setAttribute('aria-label',LOOK_NAMES[tab][k][lang]+', '+t('evoLevel',{n}));b.setAttribute('aria-pressed',k===pick);if(great(k)){const u=UNLOCKS.find(u=>u.part===tab&&u.key===k);myth(b,n>1?great(k).light[1]:u&&u.myth)}return b}),
         ...(many?[Object.assign(button('pick more',[el('b','',(page+1)+' / '+pages),el('span','',t('more'))],()=>{page++;fill()}),{style:'grid-area:'+cap/4+'/4'})]:[]));
-      if(!pick){steps.replaceChildren();note.textContent=t('evoNone_'+tab);act.replaceChildren(steps,note,button('main',t('shopDone'),leave));return}
-      const size=sizeOf(tab,pick),worn=look[tab]===pick,shows=P.evoShown(s,id);me.wear(code({...fit({...look,[tab]:pick})},tab,step));
-      steps.replaceChildren(...[0,1,2,3].map(n=>{const b=button('evo-step s'+n+(n===step?' on':'')+(n<=lv?' got':''),[el('b','',t('evo_'+n)),n<=lv?el('small','have',t(n===shows&&worn?'shopWearing':n?'shopHave':'evoFree')):el('small','cost',icon('gold'),fmt(P.evoPrice(size,n)))],()=>{step=n;Sound.play('tick');fill()});b.setAttribute('aria-pressed',n===step);return b}));
-      let main;note.className='shop-note';note.textContent=t('evoDoes_'+step);
+      if(!pick){see.hidden=true;steps.replaceChildren();note.textContent=t('evoNone_'+tab);act.replaceChildren(steps,note,button('main',t('shopDone'),leave));return}
+      const size=sizeOf(tab,pick),worn=look[tab]===pick,shows=P.evoShown(s,id),G=great(pick),name=n=>t((G&&n>1?'evoM_':'evo_')+n);tried=code({...fit({...look,[tab]:pick})},tab,step);me.wear(tried);
+      see.hidden=!G||step<3||still||!MythBlows.of(tried);steps.classList.toggle('myth',!!G);if(G){steps.style.setProperty('--glow',G.light[1]);steps.style.setProperty('--haze',G.light[1]+'66')}
+      steps.replaceChildren(...[0,1,2,3].map(n=>{const b=button('evo-step s'+n+(n===step?' on':'')+(n<=lv?' got':''),[el('b','',name(n)),n<=lv?el('small','have',t(n===shows&&worn?'shopWearing':n?'shopHave':'evoFree')):el('small','cost',icon('gold'),brief(P.evoPrice(size,n)))],()=>{step=n;Sound.play('tick');fill()});b.setAttribute('aria-pressed',n===step);return b}));
+      let main;note.className='shop-note';note.textContent=t(G&&step?'evoMDoes_'+step+(step>2?tab==='weapon'?'w':tab==='pet'?'p':'':''):'evoDoes_'+step);
       if(step<=lv)main=worn&&shows===step?button('main',t('shopDone'),leave):button('main',t('evoShow'),()=>{put(v=>P.showEvo(v,id,step));look=fit({...look,[tab]:pick});keepLook(look);sync(true,true);Sound.play('gear');me.play('victory');fill()});
-      else{const c=P.evoPrice(size,step);main=button('main buy-btn',[icon('gold'),el('span','',t('evoBuy',{n:fmt(c)}))],()=>{
-          if(!put(v=>P.buyEvo(v,id,size))){Sound.play('wrong');return fill()}
+      else{const c=P.evoPrice(size,step);main=button('main buy-btn',[icon('gold'),el('span','',t('evoBuy',{n:c<1e9?fmt(c):P.short(c)}))],()=>{
+          if(!put(v=>P.buyEvo(v,id,size,!!G))){Sound.play('wrong');return fill()}
           look=fit({...look,[tab]:pick});keepLook(look);sync(true,true);Sound.play('level');me.play('victory');const got=step;step=got;fill();note.textContent=t('evoGot',{x:LOOK_NAMES[tab][pick][lang]});note.className='shop-note good';
-          if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const f=el('i','evo-flash');me.parentNode.append(f);setTimeout(()=>f.remove(),900)}});
-        if(step>lv+1){main.disabled=true;note.textContent=t('evoFirst',{x:t('evo_'+(lv+1))})}else if(s.gold<c){main.disabled=true;note.textContent=t('shopPoor',{n:fmt(c-s.gold)})}}
+          if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const f=el('i','evo-flash');me.parentNode.append(f);setTimeout(()=>f.remove(),900);if(G&&got>2&&tab==='weapon')setTimeout(()=>{if(me.isConnected&&!see.hidden)fight()},1000)}});
+        if(step>lv+1){main.disabled=true;note.textContent=t('evoFirst',{x:name(lv+1)})}else if(s.gold<c){main.disabled=true;note.textContent=t('shopPoor',{n:c-s.gold<1e9?fmt(c-s.gold):P.short(c-s.gold)})}}
       act.replaceChildren(steps,note,main);
     }
     fill();new ResizeObserver(()=>{const c=cells();if(c!==cap){cap=c;page=null;fill()}}).observe(grid);
-    return el('div','creator card wear-shop evolve',spot('EVOLVE',me,el('span','coins shop-gold',icon('gold'),purse),button('plain small-btn',t('shopBack'),leave)),el('div','',pop('h1','',t('evolve')),tabs,grid,act));
+    return el('div','creator card wear-shop evolve',spot('EVOLVE',me,el('span','coins shop-gold',icon('gold'),purse),see,button('plain small-btn',t('shopBack'),leave)),el('div','',pop('h1','',t('evolve')),tabs,grid,act));
   }
   // the class castle (js/castle.js) opens over the home screen or the village
   const castleOpen=(done,cls)=>{const n=num,mine=cls||raidClass();setTimeout(()=>castleTour(n),900);return Castle.open({help:teacher()?null:helpBtn(()=>castleTour(n,true)),el,button,t,lang,num,cls:mine,year:cls||!teacher()?mine[0]:'',load:()=>PracticeCore.load(Store.get('prac.'+num)),put:f=>{const v=PracticeCore.load(Store.get('prac.'+num)),r=f(v);v.at=Date.now();Store.set('prac.'+num,v);Practice.reset();return r},sync,done})};
@@ -642,7 +650,7 @@
   const ago=ms=>{if(!(ms>0))return t('rollNever');const m=Math.max(1,Math.round((Date.now()-ms)/60e3));return m<60?t('rollMin',{n:m}):m<1440?t('rollHour',{n:Math.round(m/60)}):m<2880?t('rollDay1'):t('rollDay',{n:Math.floor(m/1440)})};
   const liveOf=n=>who.find(x=>x[0]===String(n));
   const stateOf=(n,last)=>{const w=liveOf(n);return w?w[2]<60?['now',t('onlineActive')]:['open',t('rollOpen')]:['',ago(last)]};
-  const headOf=look=>{const c=el('canvas','hero head');heroPaint(c,cleanLook(look),{},'hat');c.setAttribute('aria-hidden','true');return c};
+  const headOf=look=>heroBust(cleanLook(look));
   function rollList(){
     if(!roll.error)seeRoll(); /* after a failure, only the teacher screen's button asks again */
     const{year,cls,by}=roll,mine=(roll.rows||[]).filter(r=>String(r[0])[0]===year&&(!cls||String(r[0])[1]===cls));

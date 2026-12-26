@@ -309,6 +309,11 @@ main>*{min-height:0;min-width:0}
 .ranks{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3f5cb8 transparent;margin:0;padding:0;list-style:none}
 .ranks li{height:2.55rem;display:flex;align-items:center;gap:.6rem;padding:0 .7rem 0 .2rem;font-size:1.05rem;border-bottom:.13rem solid #2c3c85}.ranks li:nth-child(odd){background:rgba(98,211,255,.08)}.ranks .empty{justify-content:center;color:var(--soft);border:0;background:none!important}
 .place{width:2.2rem;text-align:center;font-weight:900;font-size:1.15rem;flex:none;color:var(--cyan)}.board .head{width:2.5rem;height:2.5rem;flex:none}
+/* somebody in mythic pieces: a wider picture, and a line in the light of the dearest piece (js/hero-view.js, heroBust and glowRow) */
+:is(.ranks,.me-row,.rrow,.dmgrow) .hero.head.mythic{width:auto;flex:0 1 auto;min-width:2.2rem;max-width:4.9rem;aspect-ratio:var(--wide);object-fit:cover;object-position:55% 50%}:root:not(.land) :is(.ranks,.me-row,.rrow,.dmgrow) .hero.head.mythic{max-width:3.5rem}
+/* the top three in mythic pieces are drawn live, wings, weapon and all: small enough to leave their neighbours in view, the winner in front, and all behind the blocks */
+.stand .live-hero{position:relative;z-index:0;filter:none}.stand.p1 .live-hero{z-index:1}.stand .block{position:relative;z-index:2}.land:not(.squat) .stand .hero.live-hero{height:6.4rem}.land:not(.squat) .stand.p1 .hero.live-hero{height:7.6rem}
+.ranks li.mythic{background:linear-gradient(90deg,var(--glow2),transparent 72%),rgba(12,19,53,.35);box-shadow:inset .22rem 0 0 var(--glow),inset 0 -.13rem 0 -.02rem var(--glow2)}
 .ranks .who,.me-row .who{display:block;flex:none;font-weight:800}.more,.extra{font-size:.94rem;color:var(--soft);white-space:nowrap}.extra{display:none}.ranks .words,.me-row .words{margin-left:auto;white-space:nowrap;font-size:1.12rem;color:var(--gold)}
 .turn{display:flex;align-items:center;justify-content:center;gap:1rem}.turn .plain{width:4rem;min-height:2.75rem;padding:0 0 .25rem;font-size:1.5rem;line-height:1}.turn .plain:disabled{--f:var(--f-grey);opacity:.6}
 .me-row{--f:var(--f-red);display:flex;align-items:center;gap:.6rem;width:100%;min-height:3.4rem;padding:0 1rem .3rem .8rem;text-align:left}.me-row .place,.me-row .more,.me-row .extra,.me-row .words{color:#fff}.tagged{font-size:.95rem}
@@ -823,11 +828,15 @@ html:not(.land) .shop-grid{grid-auto-rows:6.5rem;height:13.5rem}html:not(.land) 
 
 /* the shop's other two doors: evolving and the class castle, one under the other on the left of the picture */
 /* evolving */
-.wear-shop .tabs.four{grid-template-columns:repeat(4,minmax(0,1fr))}.evolve .tabs.four .tab{font-size:min(.95rem,calc((100cqw / 4 - .9rem) / 3.9))}
 .evo-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;min-height:3.3rem}
 .evo-step{display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:center;gap:.05rem;min-width:0;padding:.35rem .15rem .4rem;border:0;background:#141d4d;color:#fff;font:inherit;line-height:1.1;cursor:pointer;box-shadow:inset 0 0 0 .13rem #3d56a8}
 .evo-step b{font-size:.84rem}.evo-step small{display:flex;align-items:center;gap:.12rem;font-size:.8rem;font-weight:800;white-space:nowrap;color:#b4c2ec}.evo-step small .icon{width:.75rem;height:.75rem}.evo-step .cost{color:var(--gold,#ffd23f)}.evo-step.got .have{color:#7dffa8}
 .evo-step.s1{box-shadow:inset 0 0 0 .15rem #d0901e}.evo-step.s2{box-shadow:inset 0 0 0 .15rem #62d3ff,inset 0 0 .7rem rgba(98,211,255,.45)}.evo-step.s3{box-shadow:inset 0 0 0 .15rem #ff8fd0,inset 0 -.9rem 1rem -.3rem rgba(255,120,190,.55)}
+.evo-steps.myth .s2{box-shadow:inset 0 0 0 .15rem var(--glow),inset 0 0 .7rem var(--haze)}.evo-steps.myth .s3{box-shadow:inset 0 0 0 .15rem var(--glow),inset 0 -1.1rem 1rem -.3rem var(--glow)}
+.creator .evo-see{top:auto;bottom:.5rem;left:auto;right:.5rem;z-index:5;white-space:nowrap}/* somebody in mythic pieces (wide, js/hero-view.js) stands a little further away, so wings, blade and all are seen */
+.creator :is(.big-hero.wide,.big-hero.wide~.dais).big-hero{height:min(68%,14.5rem,calc(100cqw*58/116));bottom:9%}.land .creator :is(.big-hero.wide,.big-hero.wide~.dais).big-hero{height:min(62%,17rem,calc(100cqw*58/116));bottom:20%}.land .home :is(.big-hero.wide,.big-hero.wide~.dais).big-hero{height:min(66%,14.75rem)}
+.evo-see[hidden]{display:none}.big-hero.away,.big-hero.away~.dais{visibility:hidden}
+.evo-fight{position:absolute;inset:0;z-index:4;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:#070a22;cursor:pointer;animation:up .25s ease-out}
 .evo-step.on{background:#fff;color:#141a3c}.evo-step.on small{color:#4a5a8c}.evo-step.on .cost{color:#7a4a00}.evo-step.on .have{color:#0d6b35}
 .pips{gap:.25rem!important}.pips i{width:.55rem;height:.55rem;transform:rotate(45deg);background:#0c1335;box-shadow:inset 0 0 0 .1rem #6f82c4}.pips i.got{background:#ffd23f;box-shadow:inset 0 0 0 .1rem #fff2b0}.pick.on .pips i:not(.got){background:transparent;box-shadow:inset 0 0 0 .1rem #35508f}
 html:not(.land) .evolve .shop-grid{height:6.5rem}

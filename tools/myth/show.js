@@ -1,5 +1,6 @@
 'use strict';
 // node tools/myth/show.js OUT.png|OUT.mp4 LOOK [options] : mythic pieces as the big picture draws them (js/wear/legends.js, LegendArt.picture).
+// evo=3 (last): all that is worn evolved to step 3, or evo=w3b1.
 // LOOK: outfit=voidarmor,back=blackhole,weapon=horizonblade,pet=voidcat,hat=…  or one key, worn alone, or set:KEY for all that shares the light of the piece KEY.
 // idle=N pictures at rest, sp=N of the special, z=scale, cols=N, from=S to=S of the special; an .mp4 is rest and special as a film (needs ffmpeg).
 const fs=require('fs'),path=require('path'),{spawnSync}=require('child_process'),A=require('../../js/hero-art.js');Object.assign(globalThis,A,require('../../js/pets.js'));
@@ -9,7 +10,7 @@ for(const f of[...'abcdefgh',...fs.readdirSync(path.join(__dirname,'../../js/pet
 const{UNLOCKS}=require('../../js/unlocks.js'),W=LegendArt.W,H=LegendArt.H;
 const BASE={style:'short',hair:'black',skin:0,eyes:'brown',shape:'round',outfit:'uniform',tint:'base',hat:'none',face:'none',weapon:'sword',back:'none',pet:'none'};
 const partOf=k=>LEGENDS[k]?LEGENDS[k].part||'back':WARDROBE.hats[k]?'hat':WARDROBE.faces[k]?'face':WARDROBE.outfits[k]?'outfit':WARDROBE.backs[k]?'back':'weapon';
-function lookOf(s){const l={...BASE};for(const q of s.split(',')){if(q.startsWith('set:')){const m=UNLOCKS.find(u=>u.key===q.slice(4)).myth;for(const u of UNLOCKS.filter(u=>u.myth===m))l[u.part]=u.key;continue}const[k,v]=q.split('=');if(v)l[k]=/^\d+$/.test(v)?+v:v;else l[partOf(k)]=k}return l}
+function lookOf(s){const l={...BASE};for(const q of s.split(',')){if(q.startsWith('set:')){const m=UNLOCKS.find(u=>u.key===q.slice(4)).myth;for(const u of UNLOCKS.filter(u=>u.myth===m))l[u.part]=u.key;continue}const[k,v]=q.split('=');if(k==='evo'){l.evo=/^\d$/.test(v)?['outfit','hat','back','weapon','face','pet'].filter(p=>MythAwake.of(l[p])).map(p=>EVOLVE.CODE[p]+v).join(''):v;continue}if(v)l[k]=/^\d+$/.test(v)?+v:v;else l[partOf(k)]=k}return l}
 const poseAt=(move,t)=>{const M=A.HERO_MOVES[move],all=M.reduce((a,m)=>a+m[1],0);let k=t*20;if(move==='idle')k%=all;for(const[p,d]of M){if(k<d)return p;k-=d}return M[M.length-1][0]};
 // pictures: at each time of the list [t, T (or -1), move, time in the move] ; the piece goes on living between them
 function pictures(look,list,bg='#2a4580'){const L=LegendArt.player(),out=[],px=new Uint32Array(W*H),B=[1,3,5].map(i=>parseInt(bg.slice(i,i+2),16));let was=null;

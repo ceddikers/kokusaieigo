@@ -14,5 +14,7 @@ const PET_KIT={
   outline(g){const o=g.map(r=>r.slice());for(let y=0;y<PET_H;y++)for(let x=0;x<PET_W;x++)if(!g[y][x]){const n=(g[y+1]||[])[x]||g[y][x-1]||g[y][x+1]||(g[y-1]||[])[x];if(n)o[y][x]=PET_KIT.dark(n)}return o},
 };
 // the picture of a pet at tick k of a move; null if there is no such pet
-function petPixels(key,move='idle',k=0){const P=PETS[key];if(!P)return null;const n=PET_MOVES[move];return P.draw(n?move:'idle',n?((k%n)+n)%n:Math.max(0,k))}
-if(typeof module!=='undefined')module.exports={PET_W,PET_H,PET_MOVES,PETS,PET_KIT,petPixels};
+// step: how far a mythic pet is evolved (js/wear/myth-awake.js), see petStep
+function petPixels(key,move='idle',k=0,step=0){const P=PETS[key];if(!P)return null;const n=PET_MOVES[move],g=P.draw(n?move:'idle',n?((k%n)+n)%n:Math.max(0,k));return step&&typeof MythAwake!=='undefined'?MythAwake.petSmall(g,key,step,k):g}
+const petStep=look=>{const m=/p([1-3])/.exec(look&&look.evo||'');return m?+m[1]:0};
+if(typeof module!=='undefined')module.exports={PET_W,PET_H,PET_MOVES,PETS,PET_KIT,petPixels,petStep};

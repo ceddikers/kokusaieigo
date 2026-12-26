@@ -108,6 +108,8 @@ const Square=(()=>{
     {near:[-5,0],far:[4,0],body:[0,1],hand:[22,25],farHand:[13,26],cape:1},{near:[-3,-2],far:[1,0],body:[0,0],hand:[19,27],farHand:[15,26],cape:2},{near:[2,-3],far:[-2,0],body:[0,-1],hand:[15,27],farHand:[19,26],cape:1}];
   const SKATE=[{near:[-7,-1],far:[3,0],body:[2,1],hand:[9,23],farHand:[25,22],cape:4},{near:[-2,0],far:[2,0],body:[1,0],hand:[15,26],farHand:[21,25],cape:3},
     {near:[4,0],far:[-8,-1],body:[2,1],hand:[24,22],farHand:[11,24],cape:4},{near:[1,0],far:[-1,0],body:[1,0],hand:[19,26],farHand:[17,26],cape:3}];
+  // a mythic weapon is carried in the square, too (heroPixels, carry): over the shoulder side, so the face stays free. Not while the hands are busy
+  const CARRY={blade:-52},HANDS={eat:1,warm:1,throw:1,pat:1};
   const REST={hand:[17,27],farHand:[21,26]},BITE=[[24,22],[22,17],[22,17],[22,17],[23,20]],ACTS={
     wave:[[{farHand:[27,18],face:'happy'},2],...[0,1,2].flatMap(()=>[[{farHand:[30,12],body:[0,-1],face:'happy'},4],[{farHand:[26,9],face:'happy'},4]]),[{farHand:[26,20]},2]], // the far arm, so it never hides the face
     cheer:HERO_MOVES.victory,
@@ -120,6 +122,12 @@ const Square=(()=>{
   const lengthOf=l=>l.reduce((n,q)=>n+q[1],0),poseAt=(l,k)=>{for(let i=0;i<l.length;i++){if(k<l[i][1])return i;k-=l[i][1]}return l.length-1};
   const toCanvas=SquareTools.toCanvas;
   const busy=(p,tick)=>p.act&&tick-p.act.at<lengthOf(ACTS[p.act.k]);
+  // mythic pieces are drawn by a worker (DrawHelp.small), one picture at a time for each student or pet: they keep the picture before it until the next
+  // one is there. false: no worker here, so the page draws them itself
+  const paste=(d,w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;if(d.px)c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d.px.buffer),d.w,d.h),d.x,d.y);return c};
+  const byWorker=(who,job,got)=>typeof DrawHelp!=='undefined'&&(!!who.wait||(who.wait=DrawHelp.small(job,d=>{who.wait=false;if(d)got(d)})));
+  // the worker takes a moment to start: until then the page draws one first picture every fifth of a second, so nobody has to wait for it
+  let treat=0;const warmUp=()=>{const n=performance.now();if(typeof DrawHelp==='undefined'||DrawHelp.ready()||n-treat<200)return false;treat=n;return true};
   // hurry: is there still time in this frame to draw somebody in a new pose? If not, they keep the last one a moment longer
   function frameOf(p,tick,hurry=()=>true){
     let name,i,list;
@@ -127,13 +135,17 @@ const Square=(()=>{
     else if(p.go!=null){const ice=onPond(p.x,p.y,.95);name=ice?'skate':'walk';i=ice?Math.floor(p.go/15)%4:Math.floor(p.go/5.2)%6}
     else{name=p.rest||p.to&&p.to.act||'idle';list=name==='idle'?HERO_MOVES.idle:ACTS[name];i=poseAt(list,(tick+p.seed)%lengthOf(list))}
     const key=name+i;let c=p.pics.get(key);
-    if(!c&&!hurry())return p.last;
-    if(!c){const pose=name==='walk'?WALK[i]:name==='skate'?SKATE[i]:list[i][0];c=toCanvas(heroPixels(p.look,{...REST,...pose,bare:true}));p.pics.set(key,c)}
+    const pose=()=>({...REST,...(HANDS[name]?{}:CARRY),...(name==='walk'?WALK[i]:name==='skate'?SKATE[i]:list[i][0]),bare:true,carry:!HANDS[name]});
+    if(!c&&p.glow&&(p.last||!p.mine&&!p.now)&&byWorker(p,{look:p.look,pose:pose()},d=>p.pics.set(key,paste(d,HERO_W,HERO_H))))return p.last;
+    if(!c&&p.last&&!hurry())return p.last;
+    if(!c){c=toCanvas(heroPixels(p.look,pose()));p.pics.set(key,c)}
     return p.last=[c,name,i];
   }
 
   // pets' pictures, made once each
-  const pets=new Map(),petPic=(k,m,t)=>{if(typeof PETS==='undefined'||!PETS[k])return null;const n=PET_MOVES[m]||120,f=Math.floor(t/2)*2%n,key=k+m+f;if(!pets.has(key))pets.set(key,toCanvas(petPixels(k,m,f)));return pets.get(key)};
+  const lately=new Map(),pets=new Map(),petPic=(k,m,t,e=0)=>{if(typeof PETS==='undefined'||!PETS[k])return null;const n=PET_MOVES[m]||120,f=Math.floor(t/2)*2%n,key=k+m+f+'/'+e;if(!pets.has(key)){const id=k+e,L=lately.get(id)||{};lately.set(id,L);if(typeof MythAwake!=='undefined'&&MythAwake.of(k)&&(L.c||!warmUp())&&byWorker(L,{pet:[k,m,f,e]},d=>pets.set(key,paste(d,PET_W,PET_H))))return L.c||null;pets.set(key,toCanvas(petPixels(k,m,f,e)));(lately.get(id)).c=pets.get(key)}const c=pets.get(key),L=lately.get(k+e);if(L)L.c=c;return c};
+  // a soft light on the snow round the feet of somebody in mythic pieces, in their colour
+  const glows=new Map(),glowPic=c=>{if(!glows.has(c)){const q=document.createElement('canvas'),x=q.getContext('2d');q.width=60;q.height=22;x.fillStyle=c;for(let j=0;j<22;j++)for(let i=0;i<60;i++){const d=Math.hypot((i-29.5)/29,(j-10.5)/10.5);if(d<1){x.globalAlpha=d<.45?.42:d<.7?.28:.14;x.fillRect(i,j,1,1)}}glows.set(c,q)}return glows.get(c)};
   // the pictures of a look are kept, for when they come back
   const closet=new Map(),picsOf=look=>{const k=JSON.stringify(look);if(!closet.has(k)){if(closet.size>90)closet.delete(closet.keys().next().value);closet.set(k,new Map())}return closet.get(k)};
 
@@ -185,8 +197,8 @@ const Square=(()=>{
     SquareTools.lang=lang;SquareTools.miss=0;
     const t=(k,v={})=>SQ_TEXT[k][lang].replace(/\{(\w)\}/g,(_,x)=>v[x]),nick=n=>NICK.adj[n[0]][lang]+(lang?'':' ')+NICK.animal[n[1]][lang];
     const A=draw(),floor=groundOf(room),still=matchMedia('(prefers-reduced-motion: reduce)').matches,view=el('canvas','sq-view'),g=view.getContext('2d'),tags=el('div','sq-tags'),toast=el('div','toast sq-toast'),who=el('div','sq-who');
-    const make=p=>{const look=cleanLook(p.look);return{...p,seed:seedOf(p.id),pics:picsOf(look),look,top:0}}; // top: how tall, hat and all (measured when first drawn)
-    let began=0;const spare=()=>performance.now()-began<5,seen=p=>{if(p.top)return true;if(p!==self&&!spare())return false;let h=p.pics.get('top');if(!h)p.pics.set('top',h=52-heroPixels(p.look,{bare:true}).findIndex(r=>r.some(Boolean)));p.top=h;return true};
+    const make=p=>{const look=cleanLook(p.look);return{...p,seed:seedOf(p.id),pics:picsOf(look),look,top:0,glow:typeof mythGlow==='function'?mythGlow(look):''}}; // top: how tall, hat and all (measured when first drawn)
+    let began=0;const spare=()=>performance.now()-began<5,seen=p=>{if(p.top)return true;if(p.glow&&p!==self&&!p.pics.has('top')&&!(p.now=p.now||warmUp())&&byWorker(p,{look:p.look,pose:{bare:true}},d=>p.pics.set('top',52-(d.y||0))))return false;if(p!==self&&!spare())return false;let h=p.pics.get('top');if(!h)p.pics.set('top',h=52-heroPixels(p.look,{bare:true}).findIndex(r=>r.some(Boolean)));p.top=h;return true};
     const start=out([236+Math.random()*90,294+Math.random()*38]),self=Object.assign(make(me),{x:start[0],y:start[1],face:1,mine:true,here:true,go:null}),all=[self,...people.map(make)];
     const tagOn=p=>{p.tag=el('span','sq-tag'+(p.mine?' mine':''),nick(p.nick));tags.append(p.tag)};tagOn(self);
     const extra=el('span','sq-tag');extra.hidden=true;tags.append(extra);
@@ -273,7 +285,7 @@ const Square=(()=>{
         const out=button('sq-out',['‹ ',['Leave','やめる'][lang]],()=>{if(game)game.quit()});if(game&&G!==Home)root.append(out)});
     }
     const unhear=live?live.on(heard):()=>{};
-    function close(){if(!running)return;if(game)game.quit();running=false;unhear();if(live)live.close()}
+    function close(){if(!running)return;if(game)game.quit();running=false;unhear();if(live)live.close();if(typeof DrawHelp!=='undefined')DrawHelp.rest()}
     const hear=n=>{if(!paused&&typeof Sound!=='undefined')Sound.play(n)},throwAt=(a,b)=>balls.push({x:a.x+a.face*12,y:a.y-32,a,b,at:tick,n:Math.max(6,Math.round(far(a,b)/13))});
     function land({a,b}){
       puffs.push({x:b.x,y:b.y-26,at:tick});if(far(b,self)<170)hear('thud');if(b.mine){walk=null;b.go=null;tell()}b.walk=null;act(b,'hit');b.face=a.x<b.x?-1:1;
@@ -332,12 +344,12 @@ const Square=(()=>{
     }
     const px=x=>Math.round(x),dot=(x,y,c,w=1,h=1)=>{g.fillStyle=c;g.fillRect(px(x)-cx,px(y)-cy,w,h)};
     function person(p){
-      if(!seen(p))return;const[c,name,i]=frameOf(p,tick,()=>!p.last||p===self||spare()),x=px(p.x)-cx,y=px(p.y)-cy,f=p.face;
+      if(!seen(p))return;const now=frameOf(p,tick,()=>p===self||spare());if(!now)return;const[c,name,i]=now,x=px(p.x)-cx,y=px(p.y)-cy,f=p.face;
       if(onPond(p.x,p.y,.95)){g.save();g.globalAlpha=.22;g.translate(x,y+1);g.scale(f,-.55);g.drawImage(c,-33,-52);g.restore()} // a reflection in the ice
-      else{g.fillStyle='rgba(52,74,132,.42)';g.fillRect(x-9,y-2,19,4);g.fillRect(x-12,y-1,25,2)}
+      else{if(p.glow){g.globalAlpha=.8+.2*Math.sin(tick*.12+p.seed);g.drawImage(glowPic(p.glow),x-30,y-11);g.globalAlpha=1}g.fillStyle='rgba(52,74,132,.42)';g.fillRect(x-9,y-2,19,4);g.fillRect(x-12,y-1,25,2)}
       g.save();g.translate(x,y);g.scale(f,1);
       g.drawImage(c,f<0?-34:-33,-52);
-      if(p.look.pet&&p.look.pet!=='none'){const q=petPic(p.look.pet,name==='walk'||name==='skate'?'hop':name==='wave'||name==='cheer'?'cheer':'idle',tick+p.seed);if(q)g.drawImage(q,-7-PET_W,3-PET_H)} // the pet trots behind, drawn in front of its owner so wings never hide it
+      if(p.look.pet&&p.look.pet!=='none'){const q=petPic(p.look.pet,name==='walk'||name==='skate'?'hop':name==='wave'||name==='cheer'?'cheer':'idle',tick+p.seed,petStep(p.look));if(q)g.drawImage(q,-7-PET_W,3-PET_H)} // the pet trots behind, drawn in front of its owner so wings never hide it
       if(name==='eat'){const a=BITE[i][0]-14,b=BITE[i][1]-37;g.fillStyle='#7a4426';g.fillRect(a-1,b-3,8,5);g.fillStyle='#e0a02e';g.fillRect(a,b-2,6,3);g.fillStyle='#ffd25e';g.fillRect(a,b-2,4,1)}
       if(name==='throw'&&i<2){const[a,b]=[[5,-5],[-13,-20]][i];g.fillStyle='#8fa9d6';g.fillRect(a-1,b-1,6,6);g.fillStyle='#ffffff';g.fillRect(a,b,4,4)}
       g.restore();
